@@ -311,7 +311,7 @@ export function HowItWorks() {
                   </g>
                 </svg>
               </div>
-              <figcaption className="mt-4 text-[15px] text-ink-2" style={on(3)}>
+              <figcaption className="mt-4 hidden text-[15px] text-ink-2 md:block" style={on(3)}>
                 <span className="text-hit">Окно: вечер, 2,6 м/с.</span> Файл KML, GeoJSON или CSV.
               </figcaption>
             </figure>
