@@ -77,6 +77,8 @@ export type Scene = {
   rateLHa: number;
   /** источник «ветра»: прогноз или вентиляция теплицы */
   windSource: 'forecast' | 'ventilation';
+  /** культура сама цветёт и пчёлы кормятся на ней (undefined - фаза не указана) */
+  cropFlowering?: boolean;
   seedWx: { tMean: number; tAmp: number; dirDay: number; dirEve: number; windDay: number; windEve: number };
 };
 
@@ -167,13 +169,36 @@ export type PlanMetrics = {
   coverage: number;
 };
 
+/** правило цветения: block - культура цветёт, план не выполнять; warn - фаза не указана */
+export type BloomRule = { level: 'ok' | 'warn' | 'block'; text: string };
+
+/** средний сдвиг облака от точки выпуска (по ветру); точки DriftWise стоят на столько же против ветра */
+export type UpwindShift = {
+  meters: number;
+  /** сдвиг в клетках сетки */
+  cells: number;
+  /** м, x на восток, y на юг */
+  dx: number;
+  dy: number;
+  /** куда уходит облако, градусы от севера по часовой */
+  bearingTo: number;
+};
+
 export type Plan = {
   points: SprayPoint[];
   route: number[];
   smart: PlanMetrics;
+  /** точечно без учёта ветра: выпуск прямо над очагом, ложится по той же модели сноса */
+  naive: PlanMetrics;
   blanket: PlanMetrics;
   depSmart: Float32Array;
+  depNaive: Float32Array;
   depBlanket: Float32Array;
+  naivePoints: { col: number; row: number }[];
+  shift: UpwindShift;
+  bloom: BloomRule;
+  /** радиус буфера улья, м (рисовать кольца этим числом) */
+  hiveBufferM: number;
   protectedMask: Uint8Array;
   hardMask: Uint8Array;
   targetMask: Uint8Array;

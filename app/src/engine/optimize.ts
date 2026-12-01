@@ -1,8 +1,11 @@
 // Оптимизатор предписания: жадное покрытие очагов с ограничениями.
-// Цель: максимум препарата на очаги. Жёстко: в буфер ульев, на воду и жильё не больше 3% выпуска точки.
-// Мягко: штраф за здоровые растения и за цветущие зоны. Точка выпуска может стоять с наветренной стороны
-// от очага: облако само донесёт препарат («откуда распылять»).
-import type { Grid, Kernel, Plan, PlanMetrics, Pt, Scene, SprayPoint, VisionResult, Zone } from './types';
+// Оптимизатор выбирает только положение точек выпуска. Высота, капли и час - выбор агронома и правило погоды.
+// Цель: максимум препарата на очаги. Жёстко: в буфер ульев, на воду и жильё не больше 3% выпуска точки
+// и не больше 1% всего выпуска суммарно. Мягко: штраф за здоровые растения и за цветущие зоны.
+// Точка выпуска стоит с наветренной стороны от очага: облако само донесёт препарат («откуда распылять»).
+// Для честного сравнения считаются три варианта: сплошная, точечно без учёта ветра (выпуск прямо над очагом,
+// как будто капли падают отвесно) и DriftWise. Все три оцениваются одной и той же моделью сноса.
+import type { BloomRule, Grid, Kernel, Plan, PlanMetrics, Pt, Scene, SprayPoint, UpwindShift, VisionResult, Zone } from './types';
 
 export const PROT = { none: 0, flower: 1, hive: 2, water: 3, house: 4 } as const;
 
@@ -27,8 +30,60 @@ export function beeRisk(m: PlanMetrics, activity: number): number {
 
 export const riskLabel = (r: number) => (r < 20 ? { t: 'низкий', c: 'safe' } : r < 50 ? { t: 'средний', c: 'warn' } : { t: 'высокий', c: 'danger' });
 
+/**
+ * Буфер улья, м: зона, куда облако не должно ложиться совсем (ульи, летки, поилка рядом).
+ * Это не зона лёта: пчела летает за кормом на 2-3 км, и её на поле защищают другие правила -
+ * час выпуска (активность пчёл), запрет по цветущей культуре и оповещение пасечника.
+ * Ветер учитывается не радиусом, а моделью облака: точка отбрасывается, если её облако задевает буфер.
+ * 30 м - параметр прототипа, а не норматив; на маленьких снимках не больше 15% короткой стороны.
+ */
+export const HIVE_BUFFER_M = 30;
 export function hiveBufferM(scene: Scene) {
-  return Math.min(45, Math.max(3.5, scene.widthM * 0.08));
+  return Math.min(HIVE_BUFFER_M, 0.15 * Math.min(scene.widthM, scene.heightM));
+}
+
+/** доля всего выпуска, которую суммарно можно уронить в жёсткие зоны (ульи, вода, жильё) */
+export const HARD_BUDGET = 0.01;
+
+/**
+ * Правило цветения: по цветущей культуре, на которой кормятся пчёлы, не опрыскиваем.
+ * Движок план считает, но помечает его как недопустимый к выполнению до конца цветения.
+ */
+export function bloomRule(scene: Scene): BloomRule {
+  if (scene.cropFlowering)
+    return {
+      level: 'block',
+      text: 'Культура цветёт, пчёлы кормятся на ней самой. Обработку переносим на после цветения.',
+    };
+  if (scene.cropFlowering === undefined)
+    return { level: 'warn', text: 'Фаза культуры не указана. Если посев цветёт, не опрыскиваем.' };
+  return { level: 'ok', text: 'Культура не цветёт: пчёлы на ней не кормятся.' };
+}
+
+/** диск выпуска без сноса: как считал бы точечный опрыскиватель, не знающий про ветер */
+export function calmKernel(cellM: number, spotR: number): Kernel {
+  const R = Math.max(0.5, spotR / cellM);
+  const n = Math.ceil(R);
+  const dc: number[] = [];
+  const dr: number[] = [];
+  for (let r = -n; r <= n; r++) for (let c = -n; c <= n; c++) if (c * c + r * r <= R * R) (dc.push(c), dr.push(r));
+  const m = new Float32Array(dc.length).fill(1 / dc.length);
+  return { dc: Int16Array.from(dc), dr: Int16Array.from(dr), m, escaped: 0, medianM: 0, p90M: 0 };
+}
+
+/** вектор сдвига: куда в среднем уходит облако от точки выпуска, м (x на восток, y на юг) */
+export function kernelShift(K: Kernel, cellM: number) {
+  let sx = 0;
+  let sy = 0;
+  let sm = 0;
+  for (let i = 0; i < K.m.length; i++) {
+    sx += K.dc[i] * K.m[i];
+    sy += K.dr[i] * K.m[i];
+    sm += K.m[i];
+  }
+  const dx = sm ? (sx / sm) * cellM : 0;
+  const dy = sm ? (sy / sm) * cellM : 0;
+  return { dx, dy, m: Math.hypot(dx, dy) };
 }
 
 export function buildMasks(grid: Grid, zones: Zone[], scene: Scene) {
@@ -117,6 +172,50 @@ function metrics(dep: Float32Array, released: number, out: number, target: Uint8
   };
 }
 
+type Cand = { k: number; f: Dep; bad: number };
+
+/** жадное покрытие: на каждом шаге точка с наибольшим приростом препарата на очагах */
+function greedy(cands: Cand[], target: Uint8Array, need: Float32Array, needSum: number, prot: Uint8Array, release: number, budget: number) {
+  const rem = need.slice();
+  const chosen: Cand[] = [];
+  const gains: number[] = [];
+  let covered = 0;
+  let released = 0;
+  let hardSum = 0;
+  for (let it = 0; it < 140 && covered < 0.94 * needSum; it++) {
+    let best = -1;
+    let bestGain = 0.05 * release;
+    let bestCover = 0;
+    for (let ci = 0; ci < cands.length; ci++) {
+      const { f, bad } = cands[ci];
+      if (budget > 0 && hardSum + bad > budget * (released + release)) continue;
+      let cover = 0;
+      let pen = 0;
+      for (let i = 0; i < f.idx.length; i++) {
+        const k = f.idx[i];
+        const m = f.m[i];
+        if (target[k]) cover += Math.min(rem[k], m);
+        else pen += prot[k] === PROT.flower ? 0.9 * m : 0.14 * m;
+      }
+      const gain = cover - pen - 0.1 * f.out;
+      if (gain > bestGain) {
+        bestGain = gain;
+        best = ci;
+        bestCover = cover;
+      }
+    }
+    if (best < 0) break;
+    const c = cands[best];
+    for (let i = 0; i < c.f.idx.length; i++) if (target[c.f.idx[i]]) rem[c.f.idx[i]] = Math.max(0, rem[c.f.idx[i]] - c.f.m[i]);
+    chosen.push(c);
+    gains.push(bestCover);
+    covered += bestCover;
+    released += release;
+    hardSum += c.bad;
+  }
+  return { chosen, gains, rem };
+}
+
 export function optimize(vis: VisionResult, zones: Zone[], scene: Scene, K: Kernel, spotR: number): Plan {
   const t0 = performance.now();
   const g = vis.grid;
@@ -151,47 +250,27 @@ export function optimize(vis: VisionResult, zones: Zone[], scene: Scene, K: Kern
         near[r * cols + c] = 1;
       }
   }
-  const cands: { k: number; f: Dep }[] = [];
-  for (let k = 0; k < N; k++) {
-    if (!near[k] || hard[k]) continue;
-    const c = k % cols;
-    const r = (k - c) / cols;
-    const f = footprint(c, r, K, cols, rows, release);
-    let bad = 0;
-    for (let i = 0; i < f.idx.length; i++) if (hard[f.idx[i]]) bad += f.m[i];
-    if (bad > 0.03 * release) continue;
-    cands.push({ k, f });
-  }
+  const makeCands = (Kx: Kernel) => {
+    const out: Cand[] = [];
+    for (let k = 0; k < N; k++) {
+      if (!near[k] || hard[k]) continue;
+      const c = k % cols;
+      const r = (k - c) / cols;
+      const f = footprint(c, r, Kx, cols, rows, release);
+      let bad = 0;
+      for (let i = 0; i < f.idx.length; i++) if (hard[f.idx[i]]) bad += f.m[i];
+      if (bad > 0.03 * release) continue;
+      out.push({ k, f, bad });
+    }
+    return out;
+  };
 
-  const rem = need.slice();
+  // DriftWise: облако по модели сноса
+  const sm = greedy(makeCands(K), target, need, needSum, prot, release, HARD_BUDGET);
   const dep = new Float32Array(N);
   let outSmart = 0;
-  let released = 0;
   const points: SprayPoint[] = [];
-  let covered = 0;
-  for (let it = 0; it < 140 && covered < 0.94 * needSum; it++) {
-    let best = -1;
-    let bestGain = 0.05 * release;
-    let bestCover = 0;
-    for (let ci = 0; ci < cands.length; ci++) {
-      const { f } = cands[ci];
-      let cover = 0;
-      let pen = 0;
-      for (let i = 0; i < f.idx.length; i++) {
-        const k = f.idx[i];
-        const m = f.m[i];
-        if (target[k]) cover += Math.min(rem[k], m);
-        else pen += prot[k] === PROT.flower ? 0.9 * m : 0.14 * m;
-      }
-      const gain = cover - pen - 0.1 * f.out;
-      if (gain > bestGain) {
-        bestGain = gain;
-        best = ci;
-        bestCover = cover;
-      }
-    }
-    if (best < 0) break;
-    const { k, f } = cands[best];
+  sm.chosen.forEach(({ k, f }, j) => {
     let hx = 0;
     let hy = 0;
     let hm = 0;
@@ -199,14 +278,11 @@ export function optimize(vis: VisionResult, zones: Zone[], scene: Scene, K: Kern
       const kk = f.idx[i];
       const m = f.m[i];
       dep[kk] += m;
-      if (target[kk]) rem[kk] = Math.max(0, rem[kk] - m);
       hx += (kk % cols) * m;
       hy += Math.floor(kk / cols) * m;
       hm += m;
     }
     outSmart += f.out;
-    released += release;
-    covered += bestCover;
     const c = k % cols;
     points.push({
       id: points.length + 1,
@@ -215,8 +291,23 @@ export function optimize(vis: VisionResult, zones: Zone[], scene: Scene, K: Kern
       hitCol: hm ? hx / hm : c,
       hitRow: hm ? hy / hm : (k - c) / cols,
       liters: release * cellHa * scene.rateLHa,
-      coverGain: bestCover,
+      coverGain: sm.gains[j],
     });
+  });
+
+  // точечно без учёта ветра: точки выбраны так, будто капли падают отвесно (выпуск прямо над очагом),
+  // а ложится облако по той же модели сноса, что и у DriftWise
+  const nv = greedy(makeCands(calmKernel(cellM, spotR)), target, need, needSum, prot, release, 0);
+  const depNaive = new Float32Array(N);
+  let outNaive = 0;
+  const naivePoints: { col: number; row: number }[] = [];
+  for (const { k } of nv.chosen) {
+    const c = k % cols;
+    const r = (k - c) / cols;
+    const f = footprint(c, r, K, cols, rows, release);
+    for (let i = 0; i < f.idx.length; i++) depNaive[f.idx[i]] += f.m[i];
+    outNaive += f.out;
+    naivePoints.push({ col: c, row: r });
   }
 
   // маршрут: ближайший сосед от левого верхнего угла (въезд на поле)
@@ -255,15 +346,30 @@ export function optimize(vis: VisionResult, zones: Zone[], scene: Scene, K: Kern
   }
 
   const untreated: { col: number; row: number }[] = [];
-  for (let k = 0; k < N; k++) if (target[k] && rem[k] > 0.6) untreated.push({ col: k % cols, row: Math.floor(k / cols) });
+  for (let k = 0; k < N; k++) if (target[k] && sm.rem[k] > 0.6) untreated.push({ col: k % cols, row: Math.floor(k / cols) });
+
+  const ks = kernelShift(K, cellM);
+  const shift: UpwindShift = {
+    meters: ks.m,
+    cells: ks.m / cellM,
+    dx: ks.dx,
+    dy: ks.dy,
+    bearingTo: ((Math.atan2(ks.dx, -ks.dy) * 180) / Math.PI + 360) % 360,
+  };
 
   return {
     points,
     route,
-    smart: metrics(dep, released, outSmart, target, prot, cellHa, scene.rateLHa),
+    smart: metrics(dep, sm.chosen.length * release, outSmart, target, prot, cellHa, scene.rateLHa),
+    naive: metrics(depNaive, nv.chosen.length * release, outNaive, target, prot, cellHa, scene.rateLHa),
     blanket: metrics(depB, relB, outB, target, prot, cellHa, scene.rateLHa),
     depSmart: dep,
+    depNaive,
     depBlanket: depB,
+    naivePoints,
+    shift,
+    bloom: bloomRule(scene),
+    hiveBufferM: hiveBufferM(scene),
     protectedMask: prot,
     hardMask: hard,
     targetMask: target,

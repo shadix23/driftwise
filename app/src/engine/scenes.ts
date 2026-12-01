@@ -1,7 +1,8 @@
 import type { Scene, Zone } from './types';
 
-// Демо-снимки сгенерированы для прототипа (tools/codex-image.sh), разметка ульев, воды и жилья сделана вручную.
-// Цветущие зоны дополнительно ищет зрение (auto).
+// Демо-снимки сгенерированы для прототипа (tools/codex-image.sh). Ульи и жильё размечены вручную (зрение их не ищет),
+// воду и цветущие зоны зрение дополнительно ищет по цвету (HSV), арык и пруд тоже размечены.
+// Главная сцена - подсолнечник в бутонизации: до цветения пчёлы на посеве не кормятся (правило bloomRule).
 
 const hives = (xs: number[], ys: number[], prefix: string): Zone[] =>
   xs.map((x, i) => ({ id: `${prefix}-h${i + 1}`, kind: 'hive', label: `Улей ${i + 1}`, center: { x, y: ys[i] ?? ys[0] } }));
@@ -13,6 +14,7 @@ export const SCENES: Scene[] = [
     short: 'Поле',
     place: 'Акмолинская обл., хозяйство у Шортанды',
     crop: 'яровая пшеница, фаза колошения',
+    cropFlowering: false,
     kind: 'field',
     image: '/demo/field-wheat.jpg',
     widthM: 480,
@@ -58,6 +60,7 @@ export const SCENES: Scene[] = [
     short: 'Сад',
     place: 'Алматинская обл., предгорья у Талгара',
     crop: 'яблоня, полное цветение',
+    cropFlowering: true,
     kind: 'orchard',
     image: '/demo/orchard-apple.jpg',
     widthM: 240,
@@ -102,15 +105,16 @@ export const SCENES: Scene[] = [
     title: 'Подсолнечник, 11,8 га',
     short: 'Подсолнечник',
     place: 'Северо-Казахстанская обл., у Петропавловска',
-    crop: 'подсолнечник, цветение',
+    crop: 'подсолнечник, бутонизация (до цветения)',
+    cropFlowering: false,
     kind: 'field',
-    image: '/demo/sunflower.jpg',
+    image: '/demo/sunflower-bud.jpg',
     widthM: 420,
     heightM: 280,
     lat: 54.78,
     lon: 69.05,
     date: '2026-07-22',
-    profile: { whiteIs: 'soil', cropInBloom: true },
+    profile: { whiteIs: 'soil', cropInBloom: false },
     releaseH: 3,
     rateLHa: 10,
     windSource: 'forecast',
