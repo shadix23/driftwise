@@ -1,0 +1,7 @@
+.venv/
+data/
+runs/
+*.pt
+*.pth
+__pycache__/
+runs_train.log

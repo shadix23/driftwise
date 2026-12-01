@@ -1,0 +1,7 @@
+{
+ "input": "image NCHW float32 RGB 0..1",
+ "output": "logits NCHW, sigmoid(x) > threshold = weed",
+ "threshold": 0.95,
+ "trainWidth": 384,
+ "source": "CoFly-WeedDB, CC BY 4.0, https://zenodo.org/records/6697343"
+}
