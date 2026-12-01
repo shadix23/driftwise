@@ -620,7 +620,7 @@ function Compare({ plan, stage, mode, onMode }: { plan: Plan | null; stage: Stag
           </span>
         </button>
         <button type="button" role="radio" aria-checked={mode === 'blanket'} onClick={() => onMode('blanket')} className={`press focus-ring -m-1.5 rounded-[14px] p-1.5 text-right transition-opacity duration-200 ${mode === 'blanket' ? '' : 'opacity-75 hover:opacity-100'}`}>
-          <span className="block text-[13px] text-ink-3">сплошная</span>
+          <span className="block text-[13px] text-ink-2">сплошная</span>
           <span className="mt-1 block text-[24px] font-medium leading-none tracking-[-0.03em] text-plume num">
             <NumberFlow value={fmt(b)} locales="ru-RU" format={nf(b)} />
             <span className="ml-1 text-[15px]">л</span>

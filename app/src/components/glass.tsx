@@ -69,7 +69,7 @@ export function Segmented<T extends string>({
             onClick={() => onChange(o.v)}
             onPointerEnter={onHover ? () => onHover(o.v) : undefined}
             onFocus={onHover ? () => onHover(o.v) : undefined}
-            className={`focus-ring relative whitespace-nowrap rounded-full font-medium transition-colors duration-200 disabled:opacity-35 max-lg:min-h-9 ${pad} ${on ? 'text-ink' : 'text-ink-3 hover:text-ink-2'}`}
+            className={`focus-ring relative whitespace-nowrap rounded-full font-medium transition-colors duration-200 disabled:opacity-35 max-lg:min-h-9 ${pad} ${on ? 'text-ink' : 'text-ink-2 hover:text-ink'}`}
           >
             {on && <motion.span layoutId={`drop-${id}`} className="lg-drop" transition={reduce ? { duration: 0 } : SPRING} />}
             <span className="relative inline-flex items-center justify-center gap-1.5">

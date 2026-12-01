@@ -35,7 +35,7 @@ export default function WindBar({ value, fromForecast, vent, onChange, onReset, 
         </div>
 
         <div className="grid min-w-0 flex-1 gap-x-6 gap-y-1 sm:grid-cols-2">
-          <Range label={vent ? 'Поток' : 'Ветер'} v={value.wind} min={0.2} max={vent ? 2 : 9} step={0.1} on={(x) => onChange({ wind: x, gust: Math.max(value.gust, x) })} />
+          <Range label={vent ? 'Поток' : 'Скорость'} v={value.wind} min={0.2} max={vent ? 2 : 9} step={0.1} on={(x) => onChange({ wind: x, gust: Math.max(value.gust, x) })} />
           <Range label="Порывы" v={value.gust} min={0.2} max={vent ? 3 : 14} step={0.1} on={(x) => onChange({ gust: Math.max(x, value.wind) })} />
         </div>
 
@@ -45,7 +45,7 @@ export default function WindBar({ value, fromForecast, vent, onChange, onReset, 
             <div className="text-[26px] font-medium tracking-[-0.03em] text-ink num">
               <NumberFlow value={Math.round(value.dir)} suffix="°" />
             </div>
-            <div className="mt-0.5 text-[13px] text-ink-3">{vent ? 'вентиляция' : `с ${dirName(value.dir)}`}</div>
+            <div className="mt-0.5 text-[13px] text-ink-2">{vent ? 'вентиляция' : `с ${dirName(value.dir)}`}</div>
           </div>
         </div>
       </div>
@@ -123,8 +123,8 @@ function Compass({ dir, onChange }: { dir: number; onChange: (d: number) => void
       {Array.from({ length: 72 }, (_, i) => (
         <line key={i} x1="0" y1={-41} x2="0" y2={i % 18 === 0 ? -35 : i % 2 ? -39.5 : -38} stroke={i % 18 === 0 ? 'var(--color-ink-2)' : 'var(--color-ink-4)'} strokeWidth={i % 18 === 0 ? 1.4 : 0.7} transform={`rotate(${i * 5})`} />
       ))}
-      {['С', 'В', 'Ю', 'З'].map((l, i) => (
-        <text key={l} x={[0, 26, 0, -26][i]} y={[-22, 4, 30, 4][i]} fontSize="10" textAnchor="middle" fill={i === 0 ? 'var(--color-ink)' : 'var(--color-ink-3)'} fontFamily="Onest" fontWeight={600}>
+      {['С'].map((l, i) => (
+        <text key={l} x={[0, 26, 0, -26][i]} y={[-22, 4, 30, 4][i]} fontSize="11" textAnchor="middle" fill={i === 0 ? 'var(--color-ink)' : 'var(--color-ink-3)'} fontFamily="Onest" fontWeight={600}>
           {l}
         </text>
       ))}

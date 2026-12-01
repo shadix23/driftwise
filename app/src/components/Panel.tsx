@@ -53,7 +53,7 @@ function Big({ value, unit, label, tone = 'text-ink' }: { value: ReactNode; unit
         {value}
         {unit && <span className="ml-1.5 font-sans text-[15px] font-normal tracking-normal text-ink-3">{unit}</span>}
       </div>
-      <div className="mt-1.5 text-[13px] text-ink-3">{label}</div>
+      <div className="mt-1.5 text-[13px] text-ink-2">{label}</div>
     </div>
   );
 }
@@ -62,7 +62,7 @@ function Mini({ k, v }: { k: string; v: ReactNode }) {
   return (
     <div className="text-right">
       <div className="text-[16px] font-medium text-ink num">{v}</div>
-      <div className="text-[13px] text-ink-3">{k}</div>
+      <div className="text-[13px] text-ink-2">{k}</div>
     </div>
   );
 }
@@ -106,7 +106,7 @@ export function VisionCard({ vision, scene }: { vision: VisionResult; scene: Sce
 }
 
 export function DiagnosisCard({ diag, loading }: { diag: Diagnosis | null; loading: boolean }) {
-  const badge = diag?.source === 'vlm' ? { t: 'VLM', c: 'border border-line-2 text-ink-2' } : diag?.source === 'cache' ? { t: 'VLM, кэш', c: 'border border-line-2 text-ink-2' } : { t: 'офлайн', c: 'border border-line text-ink-3' };
+  const badge = diag?.source === 'vlm' ? { t: 'нейросеть', c: 'border border-line-2 text-ink-2' } : diag?.source === 'cache' ? { t: 'нейросеть, кэш', c: 'border border-line-2 text-ink-2' } : { t: 'офлайн', c: 'border border-line text-ink-3' };
   const [top, ...rest] = diag?.items ?? [];
   return (
     <Card
