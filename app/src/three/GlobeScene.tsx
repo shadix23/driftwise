@@ -5,6 +5,7 @@ import { useEffect, useMemo, useRef, useState, type MutableRefObject } from 'rea
 import { Canvas, useFrame, useThree } from '@react-three/fiber';
 import { Bloom, EffectComposer, Vignette } from '@react-three/postprocessing';
 import * as THREE from 'three';
+import { cssColor } from './field';
 
 export const TARGET = { lat: 54.78, lon: 69.05 };
 const D2R = Math.PI / 180;
@@ -28,13 +29,13 @@ function wind(lat: number, lon: number, t: number): [number, number] {
 type GlobeData = { land: number[]; kz: number[]; border: number[][] };
 
 const COL = {
-  bg: '#0c1310',
+  bg: cssColor('--color-night', '#0c1310'),
   ocean: '#101b16',
   land: new THREE.Color('#b9cdbf'),
-  kz: new THREE.Color('#34c77b'),
+  kz: new THREE.Color(cssColor('--color-green', '#34c77b')),
   slow: new THREE.Color('#4a9cf0'),
   fast: new THREE.Color('#d6ecff'),
-  plume: '#ff8a3d',
+  plume: cssColor('--color-plume', '#ff8a3d'),
 };
 
 function Dots({ data }: { data: GlobeData }) {

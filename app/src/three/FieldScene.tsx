@@ -19,6 +19,7 @@ import {
   releaseHeight,
   smooth,
   terrain,
+  cssColor,
   defaultFieldState,
   type FieldState,
   type Release,
@@ -50,13 +51,13 @@ export type FieldSceneProps = Partial<FieldState> & {
 };
 
 const C = {
-  bg: '#0c1310',
-  plume: new THREE.Color('#ff8a3d'),
-  mint: new THREE.Color('#34c77b'),
-  red: new THREE.Color('#ff5a4e'),
-  pollen: new THREE.Color('#ffc83d'),
-  safe: new THREE.Color('#34c77b'),
-  wind: new THREE.Color('#5aa9ff'),
+  bg: cssColor('--color-night', '#0c1310'),
+  plume: new THREE.Color(cssColor('--color-plume', '#ff8a3d')),
+  mint: new THREE.Color(cssColor('--color-green', '#34c77b')),
+  red: new THREE.Color(cssColor('--color-risk', '#ff5a4e')),
+  pollen: new THREE.Color(cssColor('--color-bee', '#ffc83d')),
+  safe: new THREE.Color(cssColor('--color-green', '#34c77b')),
+  wind: new THREE.Color(cssColor('--color-wind', '#5aa9ff')),
 };
 
 /* ---------- поле подсолнечника ---------- */

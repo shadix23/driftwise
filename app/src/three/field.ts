@@ -97,3 +97,10 @@ export const defaultFieldState = (p: Partial<FieldState> = {}): FieldState => ({
   ...p,
 });
 
+
+/** Цвет из CSS-переменной лендинга (одна правка палитры в landing.css), иначе запасной. */
+export function cssColor(name: string, fallback: string) {
+  if (typeof document === 'undefined') return fallback;
+  const v = getComputedStyle(document.documentElement).getPropertyValue(name).trim();
+  return v || fallback;
+}

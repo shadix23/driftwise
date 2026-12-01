@@ -158,7 +158,7 @@ export default function HeroStory() {
               <li
                 key={i}
                 className="h-8 w-[3px] rounded-full transition-colors duration-300"
-                style={{ background: i === beat ? '#34c77b' : 'rgba(234,242,236,0.18)' }}
+                style={{ background: i === beat ? 'var(--color-green)' : 'color-mix(in oklab, var(--color-text) 18%, transparent)' }}
               />
             ))}
           </ol>
