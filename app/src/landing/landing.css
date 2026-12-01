@@ -1,0 +1,92 @@
+@import "tailwindcss";
+
+/* Лендинг DriftWise. Тёмно-зелёная Apple-подача, один белый блок для ритма.
+   Цвет только по смыслу: зелёный = DriftWise и точечный выпуск, оранжевый = облако препарата,
+   красный = риск, жёлтый = пчёлы, синий = ветер. */
+@theme {
+  --color-night: #0c1310;
+  --color-surface: #131d18;
+  --color-surface-2: #1a2620;
+  --color-line: #24332b;
+  --color-text: #eaf2ec;
+  --color-text-2: #8fa398;
+  --color-green: #34c77b;
+  --color-green-2: #2aa866;
+  --color-plume: #ff8a3d;
+  --color-risk: #ff5a4e;
+  --color-bee: #ffc83d;
+  --color-wind: #5aa9ff;
+  --color-white: #ffffff;
+  --color-cool: #f3f6f4;
+  --color-ink: #0c1310;
+  --color-ink-2: #4a5a51;
+  --font-sans: "Onest", ui-sans-serif, system-ui, sans-serif;
+  --font-display: "Literata", Georgia, serif;
+  --font-mono: "JetBrains Mono", ui-monospace, monospace;
+  --ease-out: cubic-bezier(0.2, 0, 0, 1);
+}
+
+html { background: var(--color-night); scroll-behavior: auto; }
+body {
+  margin: 0;
+  background: var(--color-night);
+  color: var(--color-text);
+  font-family: var(--font-sans);
+  -webkit-font-smoothing: antialiased;
+  text-rendering: optimizeLegibility;
+}
+html.lenis, html.lenis body { height: auto; }
+.lenis.lenis-smooth { scroll-behavior: auto !important; }
+
+.wrap { width: min(1200px, 100% - 48px); margin-inline: auto; }
+@media (max-width: 640px) { .wrap { width: calc(100% - 40px); } }
+
+.display { font-family: var(--font-display); font-weight: 500; letter-spacing: -0.025em; line-height: 1.02; }
+.eyebrow { font-family: var(--font-mono); font-size: 12px; letter-spacing: 0.12em; text-transform: uppercase; }
+.tnum { font-variant-numeric: tabular-nums; }
+
+/* кнопки: шаг на наведении, нажатие на клике */
+.btn {
+  display: inline-flex; align-items: center; gap: 10px; min-height: 48px; padding: 0 22px;
+  border-radius: 999px; font-weight: 600; font-size: 16px; text-decoration: none;
+  transition: transform 180ms var(--ease-out), background-color 180ms var(--ease-out), color 180ms var(--ease-out);
+}
+.btn:hover { transform: translateY(-1px); }
+.btn:active { transform: translateY(0) scale(0.97); transition-duration: 80ms; }
+.btn-green { background: var(--color-green); color: #06100b; }
+.btn-green:hover { background: #46d68a; }
+.btn-ghost { color: inherit; box-shadow: inset 0 0 0 1px currentColor; }
+.btn-ghost:hover { background: color-mix(in oklab, currentColor 10%, transparent); }
+.btn .arr { transition: transform 200ms var(--ease-out); }
+.btn:hover .arr { transform: translateX(3px); }
+
+.link { background: linear-gradient(currentColor, currentColor) 0 100% / 0 1px no-repeat; transition: background-size 260ms var(--ease-out); text-decoration: none; }
+.link:hover { background-size: 100% 1px; }
+
+:focus-visible { outline: 2px solid var(--color-bee); outline-offset: 3px; border-radius: 6px; }
+
+.skip { position: fixed; left: 16px; top: -60px; z-index: 100; background: var(--color-bee); color: #0c1310; padding: 10px 16px; border-radius: 10px; font-weight: 600; }
+.skip:focus { top: 12px; }
+
+/* потоки в схеме технологий */
+@keyframes dw-pulse { from { stroke-dashoffset: 120; } to { stroke-dashoffset: 0; } }
+.pulse-line { stroke-dasharray: 6 114; animation: dw-pulse 2.8s linear infinite; }
+@keyframes dw-dash { to { stroke-dashoffset: -40; } }
+.dash-flow { stroke-dasharray: 5 5; animation: dw-dash 1.6s linear infinite; }
+
+/* ползунок ветра */
+.wind-range { -webkit-appearance: none; appearance: none; width: 100%; height: 44px; background: transparent; cursor: pointer; }
+.wind-range::-webkit-slider-runnable-track { height: 6px; border-radius: 99px; background: linear-gradient(90deg, #5aa9ff 0%, #34c77b 45%, #ffc83d 60%, #ff5a4e 100%); }
+.wind-range::-moz-range-track { height: 6px; border-radius: 99px; background: linear-gradient(90deg, #5aa9ff 0%, #34c77b 45%, #ffc83d 60%, #ff5a4e 100%); }
+.wind-range::-webkit-slider-thumb { -webkit-appearance: none; width: 28px; height: 28px; margin-top: -11px; border-radius: 50%; background: #ffffff; box-shadow: 0 2px 10px rgba(0,0,0,.45); transition: transform 150ms var(--ease-out); }
+.wind-range::-moz-range-thumb { width: 28px; height: 28px; border: 0; border-radius: 50%; background: #ffffff; box-shadow: 0 2px 10px rgba(0,0,0,.45); }
+.wind-range:active::-webkit-slider-thumb { transform: scale(1.12); }
+
+@keyframes dw-float { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-8px); } }
+.logo-float { filter: drop-shadow(0 18px 40px rgba(52, 199, 123, 0.35)); animation: dw-float 5s ease-in-out infinite; }
+
+@media (prefers-reduced-motion: reduce) {
+  .logo-float { animation: none; }
+  .pulse-line, .dash-flow { animation: none; }
+  .btn, .btn .arr, .link { transition: none; }
+}
