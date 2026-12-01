@@ -156,7 +156,7 @@ export default function HeroStory() {
                   </motion.h2>
                 )}
                 {beat === 0 && (
-                  <motion.div {...step(2)} className="mt-8 flex flex-wrap items-center gap-x-6 gap-y-4">
+                  <motion.div {...step(2)} className="mt-8 flex flex-col items-start gap-4">
                     <a href="/app" className="btn btn-primary btn-lg">
                       Открыть демо <span className="arr" aria-hidden>→</span>
                     </a>

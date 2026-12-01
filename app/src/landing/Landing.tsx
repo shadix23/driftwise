@@ -67,8 +67,8 @@ export default function Landing() {
       </main>
       <footer className="border-t border-line bg-bg pt-16 pb-10">
         <div className="wrap">
-          <div className="grid gap-10 md:grid-cols-[2fr_1fr_1fr_1fr]">
-            <div>
+          <div className="grid gap-10 md:grid-cols-12 md:gap-x-6">
+            <div className="md:col-span-6">
               <a href="#top" className="flex items-center gap-2.5 text-ink no-underline">
                 <img src="/brand/logo-32.png" alt="" width={24} height={24} className="h-6 w-6 rounded-[6px]" />
                 <span className="text-[17px] font-semibold tracking-[-0.03em]">DriftWise</span>
@@ -77,6 +77,7 @@ export default function Landing() {
             </div>
             <FootCol
               title="Продукт"
+              className="md:col-span-2 md:col-start-7"
               links={[
                 { t: 'Демо', h: '/app' },
                 { t: 'Подвигать ветер', h: '#wind' },
@@ -85,6 +86,7 @@ export default function Landing() {
             />
             <FootCol
               title="Проект"
+              className="md:col-span-2 md:col-start-9"
               links={[
                 { t: 'Код на GitHub', h: GH, ext: true },
                 { t: 'Вопросы', h: '#faq' },
@@ -92,6 +94,7 @@ export default function Landing() {
             />
             <FootCol
               title="Данные"
+              className="md:col-span-2 md:col-start-11"
               links={[
                 { t: 'Natural Earth', h: 'https://www.naturalearthdata.com/', ext: true },
                 { t: 'FAO об опылителях', h: 'https://www.fao.org/newsroom/detail/Pollinators-vital-to-our-food-supply-under-threat/en', ext: true },
@@ -108,9 +111,9 @@ export default function Landing() {
   );
 }
 
-function FootCol({ title, links }: { title: string; links: { t: string; h: string; ext?: boolean }[] }) {
+function FootCol({ title, links, className = '' }: { title: string; links: { t: string; h: string; ext?: boolean }[]; className?: string }) {
   return (
-    <div>
+    <div className={className}>
       <p className="text-[14px] font-semibold text-ink">{title}</p>
       <ul className="mt-4 space-y-1">
         {links.map((l) => (

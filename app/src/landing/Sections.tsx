@@ -29,7 +29,7 @@ const Pause = ({ className = '' }: { className?: string }) => (
 
 export function Idea() {
   return (
-    <section id="idea" className="sec bg-bg-1">
+    <section id="idea" className="sec scr bg-bg-1">
       <div className="wrap">
         <p className="eyebrow">Главная идея</p>
         <h2 className="h2 mt-4">
@@ -133,8 +133,8 @@ export function WindLab() {
           <h2 className="h2 max-w-[18ch]">
             Подвиньте ветер <b>и смотрите, куда ляжет облако.</b>
           </h2>
-          <div className="grid items-end gap-8 md:grid-cols-[minmax(0,520px)_1fr]">
-            <div>
+          <div className="grid items-end gap-8 md:grid-cols-12 md:gap-x-6">
+            <div className="md:col-span-6">
               <label htmlFor="wind" className="flex items-end justify-between gap-4">
                 <span className="text-[15px] font-medium text-ink-3">Скорость ветра</span>
                 <span className="text-[clamp(48px,6vw,80px)] font-semibold leading-none tracking-[-0.035em] text-wind tnum">
@@ -159,7 +159,7 @@ export function WindLab() {
                 {status.t}
               </p>
             </div>
-            <dl className="grid grid-cols-2 gap-8 md:justify-self-end md:text-right">
+            <dl className="grid grid-cols-2 gap-6 md:col-span-4 md:col-start-9 md:text-right">
               <div>
                 <dt className="text-[15px] font-medium text-ink-3">Высота выпуска</dt>
                 <dd className="m-0 mt-2 text-[32px] font-semibold tracking-[-0.03em] tnum">
@@ -216,31 +216,29 @@ export function HowItWorks() {
         <h2 className="h2 mt-4">
           От снимка до вылета <b>за четыре шага.</b>
         </h2>
-        <div className="mt-14 grid gap-10 md:grid-cols-[minmax(0,5fr)_minmax(0,7fr)] md:gap-14">
-          <div className="relative order-2 md:order-1">
-            {/* соединительная линия */}
-            <span className="absolute left-[7px] top-0 bottom-0 w-px bg-line" aria-hidden />
-            <span
-              className="absolute left-[7px] top-0 bottom-0 w-px origin-top bg-accent transition-transform duration-500 ease-[cubic-bezier(.16,1,.3,1)] motion-reduce:transition-none"
-              style={{ transform: `scaleY(${(step + 1) / STEPS.length})` }}
-              aria-hidden
-            />
+        <div className="mt-14 grid gap-10 md:grid-cols-12 md:gap-x-6">
+          <div className="relative order-2 md:order-1 md:col-span-5">
             {STEPS.map((s, i) => (
               <div
                 key={s.n}
                 ref={(r) => void (refs.current[i] = r)}
                 data-i={i}
-                className="relative flex min-h-[44svh] flex-col justify-center py-10 pl-10 transition-opacity duration-300 md:min-h-[68svh]"
+                className="relative flex min-h-[44svh] flex-col justify-center border-t border-line py-10 transition-opacity duration-300 md:min-h-[68svh]"
                 style={{ opacity: step === i ? 1 : 0.35 }}
               >
-                <span className={`absolute left-0 top-1/2 h-[15px] w-[15px] -translate-y-1/2 rounded-full border ${step >= i ? 'border-accent bg-accent' : 'border-line-2 bg-bg-1'}`} aria-hidden />
+                {/* линия шага прорисовывается, когда до него доходит скролл */}
+                <span
+                  className="absolute inset-x-0 -top-px h-px origin-left bg-accent transition-transform duration-500 ease-[cubic-bezier(.16,1,.3,1)] motion-reduce:transition-none"
+                  style={{ transform: `scaleX(${step >= i ? 1 : 0})` }}
+                  aria-hidden
+                />
                 <span className="mono text-ink-3">{s.n}</span>
                 <h3 className="mt-2 text-[clamp(28px,3vw,40px)] font-semibold tracking-[-0.03em]">{s.t}</h3>
                 <p className="mt-3 max-w-[32ch] text-[18px] leading-snug text-ink-2">{s.d}</p>
               </div>
             ))}
           </div>
-          <div className="order-1 md:order-2">
+          <div className="order-1 md:order-2 md:col-span-7">
             <div className="frame sticky top-[max(80px,12svh)]">
               <div className="frame-in relative aspect-[3/2]">
                 <img src="/landing/field.jpg" srcSet="/landing/field-sm.jpg 720w, /landing/field.jpg 1280w" sizes="(max-width: 820px) 100vw, 60vw" alt="Снимок поля подсолнечника с дрона: пасека слева, три очага болезни" className="absolute inset-0 h-full w-full object-cover" loading="lazy" />
@@ -304,10 +302,10 @@ export function Numbers() {
       <div className="pointer-events-none absolute inset-x-0 top-0 h-[480px] bg-[radial-gradient(60%_50%_at_50%_0%,rgba(94,200,180,0.12),transparent_70%)]" aria-hidden />
       <div className="wrap relative">
         <p className="eyebrow">Демо-поле подсолнечника, 420 на 280 м</p>
-        <div className="mt-6 grid items-end gap-x-12 gap-y-4 md:grid-cols-[auto_1fr]">
+        <div className="mt-6 flex flex-col items-start gap-4">
           <p className="grad-num m-0 text-[clamp(84px,13vw,184px)] font-semibold leading-[0.88] tracking-[-0.05em] tnum">14,8 л</p>
-          <p className="lead m-0 max-w-[26ch] pb-3 text-[clamp(18px,1.6vw,22px)]">
-            раствора на четыре очага. <span className="text-ink">Сплошная обработка: 99,8 л.</span>
+          <p className="lead m-0 max-w-[56ch] text-[clamp(18px,1.6vw,22px)]">
+            раствора на четыре очага. <span className="text-ink">Сплошная обработка: 99,8&nbsp;л.</span>
           </p>
         </div>
         <div className="frame reveal mt-14 select-none">
@@ -465,7 +463,7 @@ const PEOPLE = [
 
 export function People() {
   return (
-    <section id="people" className="sec bg-bg">
+    <section id="people" className="sec scr bg-bg">
       <div className="wrap">
         <h2 className="h2">
           Три человека <b>у одного поля.</b>
@@ -497,12 +495,12 @@ const FAQ = [
 
 export function Faq() {
   return (
-    <section id="faq" className="sec bg-bg-1">
-      <div className="wrap grid gap-10 md:grid-cols-[0.8fr_1.2fr] md:gap-16">
-        <h2 className="h2">
+    <section id="faq" className="sec scr bg-bg-1">
+      <div className="wrap grid gap-10 md:grid-cols-12 md:gap-x-6">
+        <h2 className="h2 md:col-span-5">
           Честно <b>о пределах.</b>
         </h2>
-        <div className="faq border-t border-line">
+        <div className="faq border-t border-line md:col-span-7">
           {FAQ.map((f) => (
             <details key={f.q} className="border-b border-line">
               <summary className="flex min-h-[72px] items-center justify-between gap-6 py-5 text-[19px] font-medium tracking-[-0.015em]">
@@ -526,7 +524,7 @@ export function Faq() {
 
 export function Close() {
   return (
-    <section id="demo" className="relative overflow-hidden border-t border-line bg-bg py-[clamp(112px,16vw,200px)] text-center">
+    <section id="demo" className="scr relative overflow-hidden border-t border-line bg-bg py-[clamp(112px,16vw,200px)] text-center">
       <img src="/landing/hero-poster.jpg" alt="" className="absolute inset-0 h-full w-full object-cover opacity-30" loading="lazy" />
       <div className="absolute inset-0 bg-gradient-to-b from-bg via-bg/50 to-bg" />
       <div className="absolute inset-x-0 top-0 h-[420px] bg-[radial-gradient(60%_50%_at_50%_0%,rgba(94,200,180,0.12),transparent_70%)]" aria-hidden />

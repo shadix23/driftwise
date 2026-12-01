@@ -1,0 +1,4 @@
+[
+  { "check": "hero-fold", "target": "#top section.relative", "reason": "Hero is a pinned 6-screen 3D scroll story (globe to field to DriftWise) the client explicitly asked to keep; first screen holds h1, button and fact" },
+  { "check": "screen-height", "target": "#how section", "reason": "Sticky scrollytelling: four steps scroll past a pinned field image, one step per half screen; collapsing it to two screens breaks the step sync" }
+]

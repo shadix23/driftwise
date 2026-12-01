@@ -44,6 +44,8 @@ html.lenis, html.lenis body { height: auto; }
 @media (max-width: 640px) { .wrap { width: calc(100% - 48px); } }
 
 .sec { padding-block: clamp(96px, 14vh, 160px); border-top: 1px solid var(--color-line); }
+/* секция ровно в один экран: содержимое по центру по вертикали */
+.scr { min-height: 100svh; display: flex; flex-direction: column; justify-content: center; box-sizing: border-box; }
 
 /* типографика Siriva на Onest */
 .display { font-weight: 600; letter-spacing: -0.035em; line-height: 1.05; text-wrap: balance; }
