@@ -49,6 +49,8 @@ function Block({ title, hint, children, right }: { title: string; hint?: ReactNo
 const dayMark = (x: number) => (x >= 24 ? ' +1' : '');
 
 type Props = {
+  /** шаг сценария: 0-2 очаги, 3 план, 4 шмели и климат */
+  step: number;
   house: House;
   plan: GhPlan;
   best: VentMode;
@@ -88,6 +90,22 @@ export function GreenhousePanel(p: Props) {
         </section>
       )}
 
+      {p.step < 3 && (
+        <Block title={p.step === 0 ? 'Фото с телефона' : `Очаги: ${h.hotspots.length}`}>
+          <ul className="-mx-1">
+            {h.hotspots.map((s) => (
+              <li key={s.id}>
+                <button type="button" disabled={p.step === 0} onClick={() => p.onSelect(p.selected === s.id ? null : s.id)} className={`press focus-ring flex w-full items-center gap-3 rounded-lg px-1 py-1.5 text-left text-[13px] max-lg:min-h-11 ${p.selected === s.id ? 'bg-surface-2' : 'enabled:hover:bg-surface-2'}`}>
+                  <img src={s.photo.src} alt="" className="size-9 shrink-0 rounded-full border border-white object-cover" style={{ objectPosition: s.photo.pos }} />
+                  <span className="flex-1 truncate text-ink">{GH_CLASS[s.cls].label}</span>
+                  <span className="font-mono text-ink-2 num">ряд {s.row + 1}</span>
+                </button>
+              </li>
+            ))}
+          </ul>
+        </Block>
+      )}
+      {p.step >= 3 && (<>
       <Block title="Раствор" hint={<>Сплошная обработка всей теплицы с той же нормой {ru(h.rateLM2, 2)} л на кв. м против участков по очагам. Модель.</>}>
         <div className="flex items-end justify-between gap-3">
           <div className="font-mono text-[40px] font-medium leading-none tracking-[-0.03em] text-ink num">
@@ -116,26 +134,6 @@ export function GreenhousePanel(p: Props) {
         </div>
       </Block>
 
-      <Block
-        title={beeTitle}
-        hint={<>Шмели возвращаются в улей в сумерках: леток закрывают после этого. Срок возврата зависит от препарата: {PRODUCTS[p.product].reentryH} ч по умолчанию, точный срок - по справочнику производителя биозащиты. Продувка: форточки 30%.</>}
-      >
-        <Segmented label="Препарат" value={p.product} onChange={p.onProduct} options={(['bio', 'selective', 'contact'] as Product[]).map((v) => ({ v, t: PRODUCT_SHORT[v] }))} />
-        <ol className="mt-4 grid grid-cols-4">
-          {times.map(([k, x], i) => (
-            <li key={k} className="relative">
-              <span className={`absolute left-0 right-0 top-[5px] h-px ${i === times.length - 1 ? 'hidden' : ''} bg-line-2`} />
-              <span className={`relative block size-[11px] rounded-full border-2 ${i === 1 ? 'border-plume bg-plume' : i === 3 ? 'border-pollen bg-bg' : 'border-ink-3 bg-bg'}`} />
-              <div className="mt-2 font-mono text-[14px] text-ink num">
-                {hhmm(x)}
-                <span className="text-[10px] text-ink-3">{dayMark(x)}</span>
-              </div>
-              <div className="text-[11px] text-ink-3">{k}</div>
-            </li>
-          ))}
-        </ol>
-      </Block>
-
       <Block title="Участки" right={<span className="font-mono text-[12px] text-ink-3 num">{ru(plan.routeM, 0)} м, {Math.round(bees.sprayMin)} мин</span>}>
         <ul className="-mx-1">
           {plan.route.map((i, n) => {
@@ -160,6 +158,28 @@ export function GreenhousePanel(p: Props) {
             );
           })}
         </ul>
+      </Block>
+
+      </>)}
+      {p.step >= 4 && (<>
+      <Block
+        title={beeTitle}
+        hint={<>Шмели возвращаются в улей в сумерках: леток закрывают после этого. Срок возврата зависит от препарата: {PRODUCTS[p.product].reentryH} ч по умолчанию, точный срок - по справочнику производителя биозащиты. Продувка: форточки 30%.</>}
+      >
+        <Segmented label="Препарат" value={p.product} onChange={p.onProduct} options={(['bio', 'selective', 'contact'] as Product[]).map((v) => ({ v, t: PRODUCT_SHORT[v] }))} />
+        <ol className="mt-4 grid grid-cols-4">
+          {times.map(([k, x], i) => (
+            <li key={k} className="relative">
+              <span className={`absolute left-0 right-0 top-[5px] h-px ${i === times.length - 1 ? 'hidden' : ''} bg-line-2`} />
+              <span className={`relative block size-[11px] rounded-full border-2 ${i === 1 ? 'border-leaf bg-leaf' : 'border-ink-3 bg-bg'}`} />
+              <div className="mt-2 font-mono text-[14px] text-ink num">
+                {hhmm(x)}
+                <span className="text-[10px] text-ink-3">{dayMark(x)}</span>
+              </div>
+              <div className="text-[11px] text-ink-3">{k}</div>
+            </li>
+          ))}
+        </ol>
       </Block>
 
       <Block title="Цветение" hint={<>Индекс 0-100: часы, когда температура, влажность и дефицит давления пара в норме культуры, плюс свет за сутки ({ru(climate.dli)} из {climate.crop.dli} моль/м²). Нормы справочные, уточняются.</>}>
@@ -187,6 +207,7 @@ export function GreenhousePanel(p: Props) {
           ))}
         </ul>
       </Block>
+      </>)}
     </div>
   );
 }

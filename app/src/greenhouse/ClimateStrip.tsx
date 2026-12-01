@@ -24,7 +24,7 @@ export function ClimateStrip({ series, report, now }: { series: ClimateHour[]; r
           })}
           {/* окно обработки */}
           {spray.length > 0 && (
-            <rect x={spray[0] * 10} y={0.5} width={(spray[spray.length - 1] - spray[0] + 1) * 10} height={H - 1} fill="none" stroke="var(--color-plume)" strokeWidth={1.2} strokeDasharray="3 3" vectorEffect="non-scaling-stroke" rx={2} />
+            <rect x={spray[0] * 10} y={0.5} width={(spray[spray.length - 1] - spray[0] + 1) * 10} height={H - 1} fill="none" stroke="var(--color-leaf)" strokeWidth={1.2} strokeDasharray="3 3" vectorEffect="non-scaling-stroke" rx={2} />
           )}
           {/* жара для пыльцы */}
           <line x1={0} x2={240} y1={ty(n.pollenMax)} y2={ty(n.pollenMax)} stroke="var(--color-rust)" strokeWidth={1} strokeDasharray="2 4" vectorEffect="non-scaling-stroke" opacity={0.7} />

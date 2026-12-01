@@ -4,8 +4,8 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import { HIVE_BUFFER_M, hotspotHalf } from '../engine/greenhouse/plan.ts';
 import { houseW, rowCount, rowY } from '../engine/greenhouse/flow.ts';
 import type { Airflow, GhPlan, House, VentMode } from '../engine/greenhouse/types.ts';
-import { rgba, themeRgb } from '../lib/theme';
-import { GH_CLASS } from './labels.ts';
+import { GH_CLASS, GH_HIT, GH_MISS } from './labels.ts';
+import { masks } from '../engine/greenhouse/plan.ts';
 
 type Props = {
   house: House;
@@ -16,6 +16,8 @@ type Props = {
   onSelect: (id: string | null) => void;
   /** доля выпуска у каждого улья, по id */
   hiveLoad: Record<string, number>;
+  /** слои сценария: поток, план (облако, участки, маршрут) */
+  layers?: { flow: boolean; plan: boolean };
 };
 
 const PAD = 1.6;
@@ -66,7 +68,7 @@ function streamlines(h: House, flow: Airflow) {
   return out;
 }
 
-export function GreenhouseTop({ house: h, flow, plan, mode, selected, onSelect, hiveLoad }: Props) {
+export function GreenhouseTop({ house: h, flow, plan, mode, selected, onSelect, hiveLoad, layers = { flow: true, plan: true } }: Props) {
   const box = useRef<HTMLDivElement>(null);
   const narrow = useNarrow(box);
   const L = h.lengthM;
@@ -89,7 +91,10 @@ export function GreenhouseTop({ house: h, flow, plan, mode, selected, onSelect, 
     const ctx = cv.getContext('2d');
     if (!ctx) return null;
     const img = ctx.createImageData(cv.width, cv.height);
-    const [r0, g0, b0] = themeRgb('--color-plume', [224, 144, 111]);
+    // зелёный - осело на очаге, оранжевый - мимо
+    const hex = (c: string) => [1, 3, 5].map((k) => parseInt(c.slice(k, k + 2), 16));
+    const HIT = hex(GH_HIT), MISS = hex(GH_MISS);
+    const tgt = masks(h, flow).target;
     const norm = h.rateLM2 * cellM * cellM;
     // два прохода сглаживания 3x3: частицы дают шум, облако читается пятном
     let src: Float32Array = plan.dep;
@@ -117,6 +122,7 @@ export function GreenhouseTop({ house: h, flow, plan, mode, selected, onSelect, 
         const px = narrow ? rows - 1 - r : c;
         const py = narrow ? c : r;
         const o = (py * cv.width + px) * 4;
+        const [r0, g0, b0] = tgt[r * cols + c] ? HIT : MISS;
         img.data[o] = r0;
         img.data[o + 1] = g0;
         img.data[o + 2] = b0;
@@ -138,7 +144,7 @@ export function GreenhouseTop({ house: h, flow, plan, mode, selected, onSelect, 
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [plan, narrow]);
   const wind = 'var(--color-wind)';
-  const fanOn = mode === 'haf';
+  const fanOn = mode === 'haf' && layers.flow;
 
   return (
     <div ref={box} className="relative w-full">
@@ -189,13 +195,13 @@ export function GreenhouseTop({ house: h, flow, plan, mode, selected, onSelect, 
         {/* очаги вдоль ряда */}
         {h.hotspots.map((s) => {
           const a = hotspotHalf(h, s);
-          return <rect key={s.id} {...R(s.x - a, s.y - h.rowW / 2, a * 2, h.rowW)} rx={0.3} fill={GH_CLASS[s.cls].color} opacity={0.45} />;
+          return <rect key={s.id} {...R(s.x - a, s.y - h.rowW / 2, a * 2, h.rowW)} rx={0.3} fill="none" stroke="#FFFFFF" strokeWidth={1} strokeDasharray="0.3 0.3" opacity={0.8} vectorEffect="non-scaling-stroke" />;
         })}
         {/* осадок тумана */}
-        {heat && <image href={heat} {...R(0, 0, L, W)} preserveAspectRatio="none" style={{ mixBlendMode: 'screen' }} />}
+        {layers.plan && heat && <image href={heat} {...R(0, 0, L, W)} preserveAspectRatio="none" style={{ mixBlendMode: 'screen' }} />}
         {/* поток */}
         <g fill="none" stroke={wind} strokeLinecap="round">
-          {lines.map((l, i) => (
+          {layers.flow && lines.map((l, i) => (
             <path
               key={i}
               d={`M ${l.pts.map((p) => P(p[0], p[1]).join(' ')).join(' L ')}`}
@@ -221,6 +227,7 @@ export function GreenhouseTop({ house: h, flow, plan, mode, selected, onSelect, 
           );
         })}
         {/* маршрут тележки и участки обработки */}
+        {layers.plan && (<>
         <path d={routeD} fill="none" stroke="var(--color-ink-3)" strokeWidth={1} strokeDasharray="0.4 0.6" vectorEffect="non-scaling-stroke" />
         {order.map((s, n) => {
           const [x1, y1] = P(s.x0, s.aisleY);
@@ -236,16 +243,17 @@ export function GreenhouseTop({ house: h, flow, plan, mode, selected, onSelect, 
             </g>
           );
         })}
+        </>)}
         {/* ульи шмелей */}
         {h.hives.map((b) => {
           const [cx, cy] = P(b.x, b.y);
-          const hot = (hiveLoad[b.id] ?? 0) > HIVE_ALERT;
+          const hot = layers.flow && (hiveLoad[b.id] ?? 0) > HIVE_ALERT;
           const c = hot ? 'var(--color-rust)' : 'var(--color-pollen)';
           return (
             <g key={b.id}>
               <circle cx={cx} cy={cy} r={HIVE_BUFFER_M} fill={hot ? 'var(--color-rust-soft)' : 'var(--color-pollen-soft)'} stroke={c} strokeWidth={1} strokeDasharray="0.35 0.45" vectorEffect="non-scaling-stroke" />
               {hot && <circle cx={cx} cy={cy} r={HIVE_BUFFER_M} fill="none" stroke={c} strokeWidth={1.5} className="gh-pulse" vectorEffect="non-scaling-stroke" />}
-              <rect x={cx - 0.6} y={cy - 0.6} width={1.2} height={1.2} rx={0.25} fill={c} />
+              <rect x={cx - 0.6} y={cy - 0.6} width={1.2} height={1.2} rx={0.25} fill="var(--color-bg)" stroke={c} strokeWidth={1.5} vectorEffect="non-scaling-stroke" />
             </g>
           );
         })}

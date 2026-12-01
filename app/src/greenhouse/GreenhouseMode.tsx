@@ -10,7 +10,11 @@ import type { ClimateHour, GhCrop, House, VentMode } from '../engine/greenhouse/
 import { ClimateStrip } from './ClimateStrip.tsx';
 import { GreenhousePanel } from './GreenhousePanel.tsx';
 import { GreenhouseTop } from './GreenhouseTop.tsx';
-import { CROP_LABEL, ru } from './labels.ts';
+import { CROP_LABEL, GH_THEME, ru } from './labels.ts';
+import { PhotoStep } from './PhotoStep.tsx';
+import { ChevronLeft } from 'lucide-react';
+
+export const GH_STEPS = ['Фото', 'Очаги', 'Поток', 'План', 'Шмели и климат'] as const;
 
 export default function GreenhouseMode({ house: base = DEMO_HOUSE, climate: series = DEMO_CLIMATE }: { house?: House; climate?: ClimateHour[] }) {
   const [crop, setCrop] = useState<GhCrop>(base.crop);
@@ -19,6 +23,15 @@ export default function GreenhouseMode({ house: base = DEMO_HOUSE, climate: seri
   const [mode, setMode] = useState<VentMode>(best.mode);
   const [product, setProduct] = useState<Product>('selective');
   const [selected, setSelected] = useState<string | null>(null);
+  // сценарий: фото -> очаги -> поток вентиляции -> план по рядам -> окно для шмелей и микроклимат
+  const [step, setStep] = useState(0);
+  const go = (n: number) => {
+    const k = ((n % GH_STEPS.length) + GH_STEPS.length) % GH_STEPS.length;
+    setStep(k);
+    if (k === 2) setMode('haf'); // как воздух ходит сейчас
+    if (k === 3) setMode(best.mode); // план выбирает режим сам
+    if (k < 2) setSelected(null);
+  };
 
   const plan = useMemo(() => (mode === best.mode ? best : planForMode(base, mode)), [base, best, mode]);
   const flow = useMemo(() => computeFlow(base, mode), [base, mode]);
@@ -40,24 +53,43 @@ export default function GreenhouseMode({ house: base = DEMO_HOUSE, climate: seri
     return out;
   }, [base, plan, flow]);
 
+  const last = step === GH_STEPS.length - 1;
   return (
-    <div className="grid gap-5 lg:grid-cols-[minmax(0,1fr)_380px] lg:gap-6">
+    <div style={GH_THEME} className="grid gap-5 lg:grid-cols-[minmax(0,1fr)_380px] lg:gap-6">
       <div className="min-w-0 space-y-5">
         <div className="card overflow-hidden p-3 sm:p-4">
-          <div className="mb-3 flex items-baseline justify-between gap-3 px-1">
-            <h2 className="truncate text-[15px] font-semibold text-ink">Теплица 1, {CROP_LABEL[crop].toLowerCase()}</h2>
-            <span className="shrink-0 font-mono text-[12px] text-ink-3 num">
+          <div className="mb-3 flex items-center gap-3 px-1">
+            <h2 className="min-w-0 flex-1 truncate text-[15px] font-semibold text-ink">Теплица 1, {CROP_LABEL[crop].toLowerCase()}</h2>
+            <span className="shrink-0 font-mono text-[12px] text-ink-3 num max-sm:hidden">
               {base.lengthM}×{ru(base.spans * base.spanW)} м
             </span>
+            <span className="shrink-0 font-mono text-[12px] text-ink-3 num" aria-live="polite">
+              {step + 1}/{GH_STEPS.length}
+            </span>
+            {step > 0 && (
+              <button type="button" onClick={() => go(step - 1)} aria-label="Назад" className="press focus-ring grid size-8 shrink-0 place-items-center rounded-full border border-line-2 text-ink-2 hover:text-ink max-lg:size-10">
+                <ChevronLeft size={16} />
+              </button>
+            )}
+            <button type="button" onClick={() => go(step + 1)} className="press focus-ring shrink-0 rounded-full bg-leaf px-3.5 py-1.5 text-[13px] font-medium text-bg hover:bg-leaf-hover max-lg:min-h-10">
+              {last ? 'Сначала' : GH_STEPS[step + 1]}
+            </button>
           </div>
-          <GreenhouseTop house={base} flow={flow} plan={plan} mode={mode} selected={selected} onSelect={setSelected} hiveLoad={hiveLoad} />
+          {step === 0 ? (
+            <PhotoStep src={base.hotspots[0].photo.src} />
+          ) : (
+            <GreenhouseTop house={base} flow={flow} plan={plan} mode={mode} selected={selected} onSelect={setSelected} hiveLoad={hiveLoad} layers={{ flow: step >= 2, plan: step >= 3 }} />
+          )}
         </div>
-        <div className="card p-3 sm:p-4">
-          <ClimateStrip series={series} report={climate} />
-        </div>
+        {step >= 4 && (
+          <div className="card p-3 sm:p-4">
+            <ClimateStrip series={series} report={climate} />
+          </div>
+        )}
       </div>
       <aside className="card p-4 sm:p-5">
         <GreenhousePanel
+          step={step}
           house={base}
           plan={plan}
           best={best.mode}
