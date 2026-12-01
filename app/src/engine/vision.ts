@@ -160,7 +160,11 @@ export function analyze(
     const whiteFlower = profile.whiteIs === 'flower' && ss < 0.13 && vv > 0.8;
     if (yellowFlower || pinkFlower || whiteFlower) raw.flower[i] = 1;
     else if (hh >= 170 && hh <= 235 && ss > 0.12 && vv < 0.75) raw.water[i] = 1;
-    else if (hh >= 22 && hh <= 54 && ss > 0.36 && vv > 0.32 && vv < 0.82 && exg[i] < thr + 0.06) raw.stress[i] = 1;
+    else if (hh >= 22 && hh <= 54 && ss > 0.36 && vv > 0.32 && vv < 0.82 && exg[i] < thr + 0.06) {
+      // бурое (тёплый тон, тёмное) - отмершая ткань; жёлтое и светлое - хлороз и ржавчина
+      if (hh < 44 && vv < 0.56 && ss < 0.6) raw.necro[i] = 1;
+      else raw.stress[i] = 1;
+    }
     else if (hh >= 8 && hh <= 40 && ss > 0.18 && ss < 0.7 && vv > 0.12 && vv < 0.55 && !isVeg) raw.necro[i] = 1;
     if (isVeg) {
       raw.veg[i] = 1;
