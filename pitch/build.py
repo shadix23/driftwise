@@ -1,0 +1,757 @@
+"""DriftWise pitch (Abai Bol Hackathon 2026, кейс 2 Smart Bloom, онлайн-этап, 10 слайдов, русский).
+
+python3 build.py   -> assets/img/*, DriftWise-pitch.pptx (живой текст, Onest встроен, заметки, появления), pitch.html
+node export.mjs    -> DriftWise-pitch.pdf (вектор из pitch.html, ссылки кликабельны), preview/slide-NN.png, preview/contact-sheet.jpg
+node shots.mjs     -> свежие кадры прототипа в assets/shots (перед финальной сборкой, после заморозки интерфейса)
+
+Слайд 1920x1080 px (1 px = 0,5 pt). Палитра «Две краски»: графит, белый текст, зелёный = в цель, оранжевый = мимо / снос.
+Метки [..] оранжевым на слайдах = данные ещё не пришли (см. PENDING ниже), перед сдачей их не должно остаться.
+Движок фигур/текста/анимаций взят из fraud-twin/pitch/build.py и упрощён.
+"""
+import html, os, json
+from PIL import Image, ImageDraw
+from lxml import etree
+from pptx import Presentation
+from pptx.util import Emu, Pt
+from pptx.dml.color import RGBColor
+from pptx.enum.shapes import MSO_SHAPE
+from pptx.enum.text import PP_ALIGN, MSO_ANCHOR, MSO_AUTO_SIZE
+
+HERE = os.path.dirname(os.path.abspath(__file__))
+ROOT = os.path.dirname(HERE)
+SHOTS = os.path.join(HERE, "assets", "shots")
+IMG = os.path.join(HERE, "assets", "img")
+FONTS = os.path.join(HERE, "fonts")
+SW, SH = 1920, 1080
+EMU = 6350
+
+# ---------------------------------------------------------------- палитра
+BG = "0A0C0B"
+INK = "F2F5F3"       # основной текст
+INK2 = "B4BDB8"      # второй уровень
+MUTE = "838D88"      # подписи, источники
+LINE = "262C29"
+FIELD = "141917"
+GREEN = "2FCB7E"
+ORANGE = "FF6A2B"
+ML = 120             # левое поле
+
+# ---------------------------------------------------------------- цифры (сверять с продом после заморозки 02.12 14:00)
+# Источник: hackathon/jury/ui-text-fixes.md, блок «Числа для всех (сетка 72)», сцена по умолчанию, ветер 2,6 м/с.
+N = dict(
+    field_ha="11,8", hives="8", wind="2,6", lesion_ha="0,85", shift="10",
+    full_l="101,0", naive_l="10,9", dw_l="12,0",
+    full_cov="100%", naive_cov="85%", dw_cov="94%",
+    full_on="10%", naive_on="83%", dw_on="89%",
+    full_risk="35", naive_risk="3", dw_risk="2",
+    dw_ha="1,20", dw_pts="44", saving="88%",
+    cv_ms="30",
+)
+TEAM = "Shadil Nurmukhammed"   # дополнить именами команды
+VISION = None   # строка метрики зрения из hackathon/vision-metrics.md, например "IoU 0,52 на 24 реальных снимках"
+PENDING = []
+
+
+def pend(label):
+    PENDING.append(label)
+    return f"[{label}]"
+
+
+PPTX_FONT = {300: "Onest Light", 400: "Onest", 500: "Onest Medium", 600: "Onest SemiBold", 700: "Onest Bold"}
+FONT_FILES = {"Onest Light": "Onest-Light.ttf", "Onest": "Onest-Regular.ttf", "Onest Medium": "Onest-Medium.ttf",
+              "Onest SemiBold": "Onest-SemiBold.ttf", "Onest Bold": "Onest-Bold.ttf"}
+
+
+def hexrgb(h):
+    return tuple(int(h[i:i + 2], 16) for i in (0, 2, 4))
+
+
+# ---------------------------------------------------------------- растровые ассеты
+A_ = {}
+
+
+def save(im, key, fmt="JPEG"):
+    ext = "jpg" if fmt == "JPEG" else "png"
+    rel = f"assets/img/{key}.{ext}"
+    if fmt == "JPEG":
+        im.convert("RGB").save(os.path.join(HERE, rel), quality=90, optimize=True)
+    else:
+        im.save(os.path.join(HERE, rel), optimize=True)
+    A_[key] = rel
+
+
+def map_crop(name, fx0=0.0, fy0=0.0, fx1=1.0, fy1=1.0):
+    rects = json.load(open(os.path.join(SHOTS, "rects.json")))
+    r = rects[name]
+    im = Image.open(os.path.join(SHOTS, f"{name}.png"))
+    s = im.width / 1440 if name != "m375" else im.width / 390
+    x, y, w, h = r["x"] * s, r["y"] * s, r["w"] * s, r["h"] * s
+    return im.crop((int(x + w * fx0), int(y + h * fy0), int(x + w * fx1), int(y + h * fy1)))
+
+
+def cover(im, w, h, fx=0.5, fy=0.5):
+    ar, br = im.width / im.height, w / h
+    if ar > br:
+        nw = int(im.height * br)
+        x0 = int((im.width - nw) * fx)
+        im = im.crop((x0, 0, x0 + nw, im.height))
+    else:
+        nh = int(im.width / br)
+        y0 = int((im.height - nh) * fy)
+        im = im.crop((0, y0, im.width, y0 + nh))
+    return im.resize((int(w * 1.5), int(h * 1.5)), Image.LANCZOS)
+
+
+def rounded(im, r):
+    im = im.convert("RGBA")
+    m = Image.new("L", (im.width * 2, im.height * 2), 0)
+    ImageDraw.Draw(m).rounded_rectangle((0, 0, m.width - 1, m.height - 1), r * 2, fill=255)
+    im.putalpha(m.resize(im.size, Image.LANCZOS))
+    return im
+
+
+def build_assets():
+    os.makedirs(IMG, exist_ok=True)
+    # знак логотипа без тёмной подложки
+    src = Image.open(os.path.join(ROOT, "design", "brand", "logo-mark.png")).convert("RGB")
+    px = src.load()
+    out = Image.new("RGBA", src.size)
+    po = out.load()
+    gr = hexrgb(GREEN)
+    for yy in range(src.height):
+        for xx in range(src.width):
+            r, g, b = px[xx, yy]
+            a = max(0, min(255, int((g - max(r, b) - 20) * 5)))
+            po[xx, yy] = (*gr, a)
+    out = out.crop(out.getbbox())
+    save(out, "logo", "PNG")
+    # кадры
+    save(cover(map_crop("plan3d", 0, 0, 1, 0.9), 1160, 1080, fx=0.0), "title")
+    save(cover(map_crop("before", 0, 0, 0.42, 1), 620, 1080, fx=0.0), "hives")
+    save(map_crop("cloud").resize((1260, 840), Image.LANCZOS), "cloud")
+    save(map_crop("plan").resize((1260, 840), Image.LANCZOS), "plan")
+    save(cover(map_crop("plan3d", 0, 0, 1, 0.9), 1140, 760), "app")
+    ph = Image.open(os.path.join(SHOTS, "m375.png"))
+    r = json.load(open(os.path.join(SHOTS, "rects.json")))["m375"]
+    bottom = int((r["y"] + r["h"] + 24) * ph.width / 390)
+    ph = ph.crop((0, 0, ph.width, bottom))
+    save(rounded(ph.resize((495, int(495 * ph.height / ph.width)), Image.LANCZOS), 36), "phone", "PNG")
+
+
+# ---------------------------------------------------------------- модель слайда
+def A(delay=0, fx="rise", dur=None):
+    return dict(step=0, fx=fx, delay=delay, dur=dur or {"rise": 500, "fade": 400, "wipe": 600}[fx])
+
+
+class Slide:
+    def __init__(self, notes=""):
+        self.notes, self.items = notes, []
+
+    def _add(self, kind, d, name, a):
+        d["name"], d["a"] = name, a
+        self.items.append((kind, d))
+
+    def rect(self, x, y, w, h, fill=None, alpha=1.0, line=None, lalpha=1.0, lw=1.0, r=0, oval=False, shape=None,
+             name=None, a=None):
+        self._add("rect", dict(x=x, y=y, w=w, h=h, fill=fill, alpha=alpha, line=line, lalpha=lalpha, lw=lw, r=r,
+                               oval=oval, shape=shape), name, a)
+
+    def img(self, src, x, y, w, h, name=None, a=None):
+        self._add("img", dict(src=src, x=x, y=y, w=w, h=h), name, a)
+
+    def text(self, x, y, w, h, paras, size=34, color=INK, wt=400, align="l", lh=1.25, anchor="t", ls=-0.01,
+             name=None, a=None):
+        if isinstance(paras, str):
+            paras = paras.split("\n")
+        norm = [[(p, {})] if isinstance(p, str) else p for p in paras]
+        self._add("text", dict(x=x, y=y, w=w, h=h, paras=norm, size=size, color=color, wt=wt, align=align, lh=lh,
+                               anchor=anchor, ls=ls), name, a)
+
+
+SLIDES = []
+
+
+def new(n, notes):
+    s = Slide(notes)
+    SLIDES.append(s)
+    if n > 1:
+        s.text(SW - ML - 200, SH - 64, 200, 30, f"{n:02d}", size=22, color=MUTE, align="r")
+        s.text(ML, SH - 64, 600, 30, "DriftWise", size=22, color=MUTE, wt=500)
+    return s
+
+
+def head(s, txt, y=104, size=72, w=1600, a=A(0, "fade")):
+    s.text(ML, y, w, size * 1.15 * (txt.count("\n") + 1) + 10, txt, size=size, wt=600, lh=1.12, ls=-0.022, a=a)
+
+
+def src_line(s, txt, y=SH - 120, w=1500):
+    s.text(ML, y, w, 60, txt, size=22, color=MUTE, lh=1.3)
+
+
+# ---------------------------------------------------------------- слайды
+def slides():
+    # 1. Титул -------------------------------------------------------------------------------------------------
+    s = new(1, (
+        "Здравствуйте. Мы DriftWise, кейс 2 Smart Bloom. "
+        "DriftWise строит для агродрона предписание: препарат ложится на больные растения, а облако не уходит на ульи. "
+        "Покажу, при чём тут рост и цветение и что уже работает в прототипе."))
+    s.img(A_["title"], 760, 0, 1160, 1080, a=A(0, "fade", 900))
+    s.rect(760, 0, 420, 1080, name="fadeL")
+    GRAD["fadeL"] = (BG, 0)
+    s.img(A_["logo"], ML, 104, 116, int(116 * LOGO_AR), a=A(100))
+    s.text(ML, 250, 900, 150, "DriftWise", size=136, wt=600, ls=-0.035, lh=1.0, a=A(150))
+    s.text(ML, 430, 760, 200, [[("Препарат ", {}), ("на очаг.", {"color": GREEN})],
+                               [("Облако ", {}), ("мимо ульев.", {"color": ORANGE})]],
+           size=64, wt=500, lh=1.18, ls=-0.02, a=A(350))
+    s.text(ML, 800, 640, 120, ["Abai Bol Hackathon 2026", "Кейс 2 Smart Bloom"], size=30, color=INK2, lh=1.35,
+           a=A(550))
+    s.text(ML, 930, 640, 80, [[("driftwise.vercel.app", {"link": "https://driftwise.vercel.app/app", "color": GREEN})],
+                              [(TEAM, {"color": MUTE})]], size=26, lh=1.4, a=A(650))
+
+    # 2. Кейс и цветение ---------------------------------------------------------------------------------------
+    s = new(2, (
+        "Кейс Smart Bloom про оптимальные условия для роста и цветения: через состояние растения, рекомендации "
+        "или автоматические действия. "
+        "Цветение держится на двух вещах: на здоровом листе и на живом опылителе. Лист кормит будущую корзинку, "
+        "пчела опыляет, без неё нет завязи. Сплошное опрыскивание бьёт по обоим: лечит всё поле на всякий случай "
+        "и сносит облако туда, где пчёлы. По данным FAO и IPBES, 35 процентов мирового объёма урожая зависит "
+        "от опылителей. "
+        "Поэтому мы лечим лист до цветения, точечно, и не задеваем пчёл. Состояние растения у нас превращается "
+        "в диагноз, рекомендация в точки выпуска и окно по погоде, автоматическое действие в задание для дрона. "
+        "Тот же движок работает в теплице: там ветер делают вентиляторы, а опыляют шмели. Для томата держим "
+        "21-26 градусов днём и 16-18 ночью."))
+    s.text(ML, 104, 1680, 44, [[("Кейс 2 Smart Bloom: ", {"color": MUTE, "wt": 500}),
+                                ("оптимальные условия для роста и цветения", {"color": INK2})]],
+           size=32, a=A(0, "fade"))
+    s.text(ML, 176, 1680, 180, "Цветение держится на здоровом листе\nи живом опылителе",
+           size=68, wt=600, lh=1.12, ls=-0.024, a=A(150))
+    s.text(ML, 356, 1680, 50, "Лечим лист до цветения и не задеваем пчёл. Сплошная обработка бьёт по обоим.",
+           size=34, color=INK2, a=A(300))
+    s.text(ML, 520, 600, 250, "35%", size=230, wt=600, ls=-0.04, lh=1.0, color=GREEN, a=A(450))
+    s.text(ML, 760, 660, 110, "мирового объёма урожая зависит от опылителей", size=34, color=INK, lh=1.3, a=A(500))
+    s.text(ML, 862, 600, 40, "FAO; IPBES 2016", size=22, color=MUTE, a=A(500))
+    rows = [("состояние растения", "диагноз по снимку"),
+            ("рекомендация", "точки выпуска и окно по погоде"),
+            ("автоматическое действие", "задание для агродрона, KML")]
+    s.text(860, 488, 940, 40, "Как это ложится на кейс", size=26, color=MUTE, wt=500, a=A(550))
+    y = 570
+    for k, (l, r) in enumerate(rows):
+        s.rect(860, y - 22, 940, 1, fill=LINE, a=A(600 + 120 * k, "fade"))
+        s.text(860, y, 400, 50, l, size=30, color=MUTE, a=A(600 + 120 * k))
+        s.text(1250, y, 560, 50, r, size=34, color=INK, wt=500, a=A(600 + 120 * k))
+        y += 92
+    s.rect(860, y - 22, 940, 1, fill=LINE, a=A(960, "fade"))
+    s.text(860, y + 4, 940, 100, "Второй сценарий того же движка: теплица, где ветер делают вентиляторы, "
+                                 "а опыляют шмели", size=28, color=INK2, lh=1.35, a=A(1000))
+
+    # 3. Боль в Казахстане -------------------------------------------------------------------------------------
+    s = new(3, (
+        "Казахстан уже в этой истории. У Минсельхоза 46 агродронов на обработку и 57 на мониторинг, "
+        "год назад было семь. "
+        "И в то же время пасечники Туркестанской области жалуются на гибель пчёл после обработок полей. "
+        "Причину официально не установили, но фермеры не всегда предупреждают, а доказать ущерб трудно. "
+        "Дрон знает, где болеет. Куда ветер унесёт облако и где стоят ульи, он не учитывает."))
+    s.img(A_["hives"], 1300, 0, 620, 1080, a=A(0, "fade", 900))
+    s.rect(1300, 0, 240, 1080, name="fadeL3")
+    GRAD["fadeL3"] = (BG, 0)
+    head(s, "Дронов в полях всё больше.\nПасечники жалуются на обработки", size=64, w=1180)
+    s.text(ML, 330, 520, 250, "46", size=240, wt=600, ls=-0.04, lh=1.0, a=A(300))
+    s.text(ML + 330, 372, 500, 200, ["агродронов на обработку", "у Минсельхоза РК.", "Год назад было 7"],
+           size=34, color=INK, lh=1.35, a=A(350))
+    s.text(ML, 600, 1060, 40, "Kapital.kz; ещё 57 дронов на мониторинге", size=22, color=MUTE, a=A(350))
+    s.rect(ML, 680, 6, 170, fill=ORANGE, a=A(550, "fade"))
+    s.text(ML + 36, 676, 1060, 200, [
+        "Пасечники Туркестанской области жалуются на гибель пчёл после обработок полей. "
+        "Фермеры не всегда предупреждают, доказать ущерб трудно."], size=34, color=INK, lh=1.38, a=A(600))
+    s.text(ML + 36, 880, 1060, 40, "Kazpravda, 2026. Причина гибели официально не установлена", size=22,
+           color=MUTE, a=A(600))
+
+    # 4. Решение: обратная задача ------------------------------------------------------------------------------
+    s = new(4, (
+        "Наш ответ: обратная задача, пять шагов. Снимок с дрона или своё фото. Зрение в браузере находит очаги и воду, "
+        "ульи и дом отмечает агроном. Нейросеть объясняет, что с растениями. Модель сноса считает, куда ветер унесёт "
+        "облако капель. И последний шаг, ради которого всё: точки выпуска с наветренной стороны, чтобы ветер сам донёс "
+        "препарат на очаг, окно обработки по прогнозу и запрет по цветущему."))
+    head(s, "Обратная задача: откуда выпустить препарат,\nчтобы ветер сам донёс его до очага", size=64)
+    steps = [("Снимок", "с дрона или своё фото"),
+             ("Зрение", "очаги и вода; ульи и дом отмечает агроном"),
+             ("Диагноз", "VLM объясняет, что с растениями"),
+             ("Снос", "куда ветер унесёт облако капель"),
+             ("Предписание", "точки выпуска против ветра, окно по погоде, не по цветущему")]
+    cw = 336
+    s.rect(ML + 14, 409, cw * 4, 2, fill=LINE, a=A(200, "wipe", 900))
+    for k, (t, d) in enumerate(steps):
+        last = k == 4
+        x = ML + k * cw
+        dl = 300 + 140 * k
+        s.rect(x, 396, 28, 28, fill=GREEN if last else BG, line=None if last else INK2, lw=3, oval=True, a=A(dl, "fade"))
+        s.text(x, 460, 300, 40, f"0{k + 1}", size=26, color=GREEN if last else MUTE, wt=500, a=A(dl))
+        s.text(x, 506, 320, 60, t, size=44, wt=600, color=GREEN if last else INK, ls=-0.02, a=A(dl))
+        s.text(x, 576, 300, 200, d, size=30, color=INK2, lh=1.32, a=A(dl))
+    s.rect(ML, 816, 1680, 1, fill=LINE, a=A(1050, "fade"))
+    s.text(ML, 848, 1680, 60, "На выходе задание для агродрона: KML, GeoJSON, CSV и журнал для пасечника",
+           size=34, color=INK2, a=A(1100, "fade"))
+
+    # 5. Одна цифра --------------------------------------------------------------------------------------------
+    s = new(5, (
+        f"Одна цифра. Поле подсолнечника {N['field_ha']} гектара в бутонах, у края восемь ульев, ветер {N['wind']} метра "
+        f"в секунду с востока. Сплошная обработка: {N['full_l'].replace(',0', '')} литр раствора, облако накрывает пасеку, "
+        f"риск для пчёл {N['full_risk']} баллов. Предписание DriftWise: {N['dw_l'].replace(',0', '')} литров, риск "
+        f"{N['dw_risk']} балла, на очаги попадает {N['dw_on']} препарата вместо {N['full_on']}. "
+        "Это расчёт модели на демо-снимке, не полевое измерение. Внешняя опора: в независимых испытаниях точечное "
+        "распыление экономило от 43 до 59 процентов гербицида. "
+        "Если спросят, не площадь ли это: да, литры экономит точечность. Что даёт ветер, на следующем слайде."))
+    head(s, f"Поле {N['field_ha']} га в бутонах, {N['hives']} ульев у края, ветер {N['wind']} м/с", size=60)
+    for k, (key, ttl, col, l, risk, on) in enumerate([
+            ("cloud", "Сплошная обработка", ORANGE, N["full_l"], N["full_risk"], N["full_on"]),
+            ("plan", "Предписание DriftWise", GREEN, N["dw_l"], N["dw_risk"], N["dw_on"])]):
+        x = ML + k * 860
+        dl = 200 + 300 * k
+        s.text(x, 222, 800, 44, ttl, size=34, wt=600, color=col, a=A(dl))
+        s.img(A_[key], x, 280, 810, 540, a=A(dl, "fade", 700))
+        s.rect(x, 280, 810, 540, line=LINE, lw=2, a=A(dl, "fade", 700))
+        s.text(x, 838, 440, 130, [[(l, {"size": 110, "wt": 600, "color": col}), (" л", {"size": 52, "color": col})]],
+               size=110, lh=1.0, ls=-0.03, a=A(dl + 150))
+        s.text(x + 440, 846, 380, 110, [f"риск для пчёл {risk}", f"на очагах {on}"], size=32, color=INK2, lh=1.4,
+               a=A(dl + 150))
+    src_line(s, f"Расчёт модели DriftWise на демо-снимке, не полевое измерение: капли мелкие, высота 3 м, обработка "
+                f"{N['dw_ha']} га при {N['lesion_ha']} га очагов (запас на снос). Риск для пчёл: балл модели 0-100. "
+                "Точечное распыление в испытаниях: минус 43-59% гербицида (UAEX 2025, соя)", y=SH - 132, w=1680)
+
+    # 6. Новизна: откуда брызгать ------------------------------------------------------------------------------
+    s = new(6, (
+        "Где новизна. Три способа на одном поле, одна и та же модель сноса. "
+        "Сплошная заливает всё, включая пасеку. Точечно над очагом уже экономит литры, но ветер уносит облако "
+        f"на {N['shift']} метров, и очаги закрыты только на {N['naive_cov']}. DriftWise выпускает на те же {N['shift']} "
+        f"метров против ветра: очаги закрыты на {N['dw_cov']}, риск для пчёл {N['dw_risk']}. "
+        "Литры экономит точечность, а куда ляжет облако, решает учёт ветра. "
+        "Аналоги, которые мы нашли: See and Spray, Bilberry, DJI Agras, Plantix, xarvio. Они отвечают, где болезнь "
+        "или сорняк. Учёта сноса и ульев при выборе точек в них мы не нашли, поиск неполный. "
+        "Чем мы лучше карты предписаний DJI: карта отвечает, где обрабатывать, мы добавляем, откуда выпускать "
+        "и когда, чтобы не попасть на пчёл."))
+    head(s, "Не где болеет, а откуда брызгать", size=72)
+    cols = [("Сплошная", "full"), ("Точечно над очагом", "naive"), ("DriftWise с учётом ветра", "dw")]
+    cw, gx = 520, 60
+    for k, (ttl, key) in enumerate(cols):
+        x = ML + k * (cw + gx)
+        y = 230
+        dl = 200 + 250 * k
+        s.rect(x, y, cw, 300, fill=FIELD, a=A(dl, "fade"))
+        for j in range(3):
+            s.rect(x + 22, y + 78 + j * 54, 30, 30, line=INK2, lw=2, a=A(dl, "fade"))
+        s.text(x + 14, y + 248, 120, 30, "ульи", size=22, color=MUTE, a=A(dl, "fade"))
+        s.rect(cw - 140 + x, y + 26, 110, 22, fill=INK2, shape="larrow", a=A(dl, "fade"))
+        s.text(cw - 250 + x, y + 22, 100, 30, "ветер", size=22, color=MUTE, align="r", a=A(dl, "fade"))
+        lx, ly, lw_, lh_ = x + 290, y + 120, 130, 100
+        if key == "full":
+            s.rect(x, y, cw, 300, fill=ORANGE, alpha=0.30, a=A(dl + 150, "fade", 700))
+        elif key == "naive":
+            s.rect(lx - 95, ly - 10, 170, 120, fill=ORANGE, alpha=0.38, oval=True, a=A(dl + 150, "fade", 700))
+        else:
+            s.rect(lx - 18, ly - 8, 166, 116, fill=GREEN, alpha=0.34, oval=True, a=A(dl + 150, "fade", 700))
+        s.rect(lx, ly, lw_, lh_, line=INK, lw=3, oval=True, a=A(dl, "fade"))
+        s.text(lx + 10, ly + lh_ + 14, 140, 30, "очаг", size=22, color=INK2, a=A(dl, "fade"))
+        if key != "full":
+            px_ = lx + lw_ / 2 if key == "naive" else lx + lw_ + 48
+            s.rect(px_ - 10, ly + lh_ / 2 - 10, 20, 20, fill=INK, oval=True, a=A(dl + 150, "fade"))
+            s.text(px_ - 70 if key == "naive" else px_ - 110, ly - 52 if key == "naive" else ly + lh_ / 2 + 22, 140, 30,
+                   "выпуск", size=22, color=INK, align="c" if key == "naive" else "r", a=A(dl + 150, "fade"))
+        s.text(x, y + 324, cw, 50, ttl, size=36, wt=600, color=GREEN if key == "dw" else INK, a=A(dl))
+        vals = [("раствор", N[key + "_l"] + " л"), ("очаги закрыты", N[key + "_cov"]),
+                ("риск для пчёл", N[key + "_risk"])]
+        for j, (lbl, v) in enumerate(vals):
+            yy = y + 392 + j * 58
+            hi = (key == "dw" and j > 0)
+            low = (key == "naive" and j == 1)
+            s.text(x, yy, 270, 44, lbl, size=30, color=MUTE, a=A(dl + 100))
+            s.text(x + 270, yy, 250, 44, v, size=34, wt=600,
+                   color=GREEN if hi else (ORANGE if low else INK), a=A(dl + 100))
+    s.text(ML, 862, 1680, 50, [[(f"Ветер уносит облако на {N['shift']} м. ", {"wt": 600}),
+                                (f"DriftWise выпускает на столько же против ветра.", {})]],
+           size=34, color=INK, a=A(1000, "fade"))
+    s.text(ML, 920, 1680, 40, "Аналоги (See & Spray, Bilberry, DJI Agras, Plantix, xarvio) отвечают, где болезнь. Учёт сноса и ульев "
+                              "в найденных не выявлен", size=26, color=INK2,
+           a=A(1100, "fade"))
+    s.text(ML, SH - 112, 1500, 40, "Все три варианта: одна модель сноса, демо-поле, ветер 2,6 м/с. Обзор аналогов неполный",
+           size=22, color=MUTE)
+
+    # 7. Техника -----------------------------------------------------------------------------------------------
+    vis = VISION or pend("метрика зрения: hackathon/vision-metrics.md")
+    s = new(7, (
+        f"Как это устроено. Зрение работает в браузере, без сервера: индекс зелени ExG, порог Оцу, правила по цвету, "
+        f"плотностной фильтр и связные компоненты, около {N['cv_ms']} миллисекунд на снимок, офлайн. Это цветовые "
+        "правила, не обученная сеть, так и пишем. Диагноз даёт VLM через Groq. Нет сети или лимит: сохранённый ответ, "
+        "затем офлайн-оценка, источник всегда подписан. Модель сноса: 2400 капель с логнормальным спектром, оседание "
+        "по размеру, профиль ветра, поток от винтов. Она упрощённая, не AGDISP. Оптимизатор жадно покрывает очаги, "
+        "не выпускает в буфер ульев, на воду и жильё и не даёт обрабатывать цветущее. Он выбирает положение точек, "
+        "высоту и капли задаёт агроном. Физику и оптимизатор держат 25 автопроверок. Сверху трёхмерный двойник поля. "
+        "Погода из Open-Meteo, экспорт в KML, GeoJSON и CSV. "
+        "Если спросят, это просто пороги по цвету: да, это быстрый слой. Следующий шаг: сегментатор на PlantDoc и "
+        "IP102. Модель сноса настоящая? Упрощённая, но главное показывает верно: мелкая капля и сильный ветер "
+        "уносят облако дальше."))
+    head(s, "Как устроено внутри", size=72)
+    blocks = [("Зрение", ["ExG, порог Оцу,", "правила по цвету,", f"~{N['cv_ms']} мс, офлайн"], vis),
+              ("Диагноз VLM", ["Groq, кэш;", "без сети: кэш", "и офлайн-оценка"], "источник подписан"),
+              ("Снос", ["2 400 капель,", "логнормальный", "спектр, поток винтов"], "упрощённая, не AGDISP"),
+              ("Оптимизатор", ["жадное покрытие,", "запрет: ульи, вода,", "жильё, цветущее"], "выбирает точки выпуска"),
+              ("3D-двойник", ["Three.js: поле,", "облако и маршрут", "в одной сцене"], "2D на слабых устройствах")]
+    cw = 336
+    s.rect(ML + 14, 289, cw * 4, 2, fill=LINE, a=A(150, "wipe", 900))
+    for k, (t, lines, foot) in enumerate(blocks):
+        x = ML + k * cw
+        dl = 250 + 130 * k
+        s.rect(x, 276, 28, 28, fill=BG, line=GREEN, lw=3, oval=True, a=A(dl, "fade"))
+        s.text(x, 340, 320, 60, t, size=42, wt=600, ls=-0.02, a=A(dl))
+        s.text(x, 410, 326, 180, lines, size=30, color=INK2, lh=1.36, a=A(dl))
+        s.text(x, 580, 316, 120, foot, size=26, color=ORANGE if foot.startswith("[") else MUTE, lh=1.3, a=A(dl))
+    s.rect(ML, 720, 1680, 1, fill=LINE, a=A(950, "fade"))
+    s.text(ML, 752, 1680, 160, [
+        [("В браузере: ", {"color": MUTE}), ("зрение, снос, оптимизатор, 3D. ", {}),
+         ("Сервер: ", {"color": MUTE}), ("только VLM.", {})],
+        [("25 автопроверок ", {}), ("физики и оптимизатора. ", {"color": INK2}),
+         ("Погода: ", {"color": MUTE}), ("Open-Meteo. ", {}), ("Экспорт: ", {"color": MUTE}),
+         ("KML, GeoJSON, CSV.", {})]], size=32, lh=1.55, a=A(1000, "fade"))
+
+    # 8. Прототип ----------------------------------------------------------------------------------------------
+    s = new(8, (
+        "Всё это можно открыть прямо сейчас: driftwise точка vercel точка app. Три демо-поля, подсолнечник, сад и "
+        "пшеница, и загрузка своего фото. Ползунок ветра пересчитывает облако и маршрут на глазах. Есть 2D и 3D, "
+        "работает на телефоне, после первой загрузки и без сети. Код открыт на GitHub."))
+    head(s, "Работает сейчас, на ноутбуке и телефоне", size=60)
+    s.img(A_["app"], ML, 230, 1140, 760, a=A(100, "fade", 700))
+    s.rect(ML, 230, 1140, 760, line=LINE, lw=2, a=A(100, "fade", 700))
+    s.img(A_["phone"], 1330, 230, 380, 468, a=A(350))
+    s.text(1330, 726, 470, 180, ["Три демо-поля и своё фото", "Ползунок ветра меняет", "облако и маршрут",
+                                 "2D и 3D, офлайн"], size=30, color=INK2, lh=1.4, a=A(450))
+    s.text(1330, 900, 470, 110, [[("driftwise.vercel.app", {"link": "https://driftwise.vercel.app/app"})],
+                                 [("github.com/shadix23/driftwise",
+                                   {"link": "https://github.com/shadix23/driftwise", "size": 24, "color": MUTE,
+                                    "wt": 400})]],
+           size=36, wt=600, color=GREEN, lh=1.45, a=A(550))
+
+    # 9. Модель и дальше ---------------------------------------------------------------------------------------
+    s = new(9, (
+        "Кто платит. Пока это гипотеза: подписка за гектар для хозяйств и операторов агродронов, а журнал обработок "
+        "для пасечника бесплатный, через него к нам приходят соседи по полю. Хозяйство экономит препарат и снимает "
+        "конфликт с пасечником, оператор получает готовые точки вместо ручной разметки. Государство уже возмещает "
+        "25 процентов стоимости агродронов и опрыскивателей. "
+        "Дальше три шага: сегментатор на PlantDoc и IP102 с метрикой на реальных снимках, проверка сноса в поле "
+        "по ISO 22866, загрузка маршрута в DJI SmartFarm и теплицы со шмелями. "
+        "Наша просьба: пилотное поле и оператор агродрона на сезон 2027."))
+    head(s, "Ищем пилотное поле и оператора\nагродрона на сезон 2027", size=64)
+    s.text(ML, 340, 760, 50, "Модель (гипотеза)", size=30, color=MUTE, wt=500, a=A(250))
+    s.text(ML, 396, 760, 220, ["Подписка за гектар для хозяйств", "и операторов агродронов.",
+                               "Журнал обработок для пасечника", "бесплатно: канал роста."],
+           size=34, color=INK, lh=1.4, a=A(300))
+    s.text(ML, 680, 400, 200, "25%", size=170, wt=600, color=GREEN, ls=-0.04, lh=1.0, a=A(450))
+    s.text(ML + 360, 702, 420, 140, ["стоимости агродронов", "и опрыскивателей", "возмещает МСХ РК"], size=30,
+           color=INK2, lh=1.35, a=A(500))
+    s.text(ML, 880, 700, 40, "gov.kz, МСХ РК", size=22, color=MUTE, a=A(500))
+    road = [("Зрение", "сегментатор на PlantDoc и IP102, метрика на реальных снимках"),
+            ("Снос", "проверка в поле по ISO 22866"),
+            ("Дрон и теплица", "маршрут в DJI SmartFarm; теплицы со шмелями")]
+    s.text(1000, 340, 800, 50, "Дальше", size=30, color=MUTE, wt=500, a=A(600))
+    s.rect(1014, 420, 2, 330, fill=LINE, a=A(650, "wipe"))
+    for k, (t, d) in enumerate(road):
+        y = 404 + k * 160
+        s.rect(1002, y + 4, 26, 26, fill=GREEN if k == 0 else BG, line=None if k == 0 else INK2, lw=3, oval=True,
+               a=A(700 + 150 * k, "fade"))
+        s.text(1064, y - 6, 740, 50, t, size=40, wt=600, a=A(700 + 150 * k))
+        s.text(1064, y + 50, 740, 90, d, size=30, color=INK2, lh=1.32, a=A(700 + 150 * k))
+
+    # 10. Честно о границах ------------------------------------------------------------------------------------
+    s = new(10, (
+        "И честно о границах. Демо-снимки сгенерированы, ульи и дом на них размечены вручную. Зрение пока на цветовых "
+        "правилах. Модель сноса упрощённая и в поле не проверена. Все цифры: расчёт модели на демо-поле. Оптимизатор "
+        "выбирает точки, высоту и капли задаёт агроном. Правила пчелобезопасной обработки взяты из США, нормы "
+        "Казахстана ещё сверяем. Спасибо, ждём вопросов."))
+    head(s, "Честно о границах", size=72)
+    lims = [("Снимки", "демо-снимки сгенерированы; ульи и дом размечены вручную"),
+            ("Зрение", "правила по цвету (ExG, Оцу), не обученная сеть" + (f"; {VISION}" if VISION else "")),
+            ("Снос", "упрощённая модель частиц, не AGDISP, в поле не проверена"),
+            ("Цифры", "расчёт модели на демо-поле, не полевое измерение"),
+            ("Решение", "оптимизатор выбирает точки выпуска; высоту и капли задаёт агроном"),
+            ("Нормы", "пчелобезопасные правила из США (вечер, ветер 1,3-4,5 м/с); нормы РК не сверены")]
+    for k, (t, d) in enumerate(lims):
+        y = 260 + k * 112
+        s.rect(ML, y - 24, 1680, 1, fill=LINE, a=A(150 + 90 * k, "fade"))
+        s.text(ML, y, 300, 50, t, size=32, color=MUTE, wt=500, a=A(150 + 90 * k))
+        s.text(ML + 300, y, 1380, 60, d, size=34, color=INK, a=A(150 + 90 * k))
+
+GRAD = {}
+LOGO_AR = 1.0
+
+# ---------------------------------------------------------------- pptx
+NS_P = "http://schemas.openxmlformats.org/presentationml/2006/main"
+NS_A = "http://schemas.openxmlformats.org/drawingml/2006/main"
+NS_R = "http://schemas.openxmlformats.org/officeDocument/2006/relationships"
+TRANSITION = f'<p:transition xmlns:p="{NS_P}" spd="med"><p:fade/></p:transition>'
+
+
+def E(px):
+    return Emu(int(round(px * EMU)))
+
+
+def clr(hex_, alpha=1.0):
+    al = f'<a:alpha val="{int(round(alpha * 100000))}"/>' if alpha < 1 else ""
+    return f'<a:srgbClr val="{hex_}">{al}</a:srgbClr>'
+
+
+def sp_style(a):
+    if a["name"] in GRAD:
+        c, _ = GRAD[a["name"]]
+        fill = (f'<a:gradFill rotWithShape="1"><a:gsLst><a:gs pos="0">{clr(c)}</a:gs><a:gs pos="100000">{clr(c, 0.0)}'
+                f'</a:gs></a:gsLst><a:lin ang="0" scaled="0"/></a:gradFill>')
+    elif a["fill"]:
+        fill = f'<a:solidFill>{clr(a["fill"], a["alpha"])}</a:solidFill>'
+    else:
+        fill = "<a:noFill/>"
+    ln = (f'<a:ln w="{int(a["lw"] * 6350)}"><a:solidFill>{clr(a["line"], a["lalpha"])}</a:solidFill></a:ln>'
+          if a["line"] else "<a:ln><a:noFill/></a:ln>")
+    return f'<root xmlns:a="{NS_A}">{fill}{ln}<a:effectLst/></root>'
+
+
+def timing_xml(anims):
+    nid = [2]
+
+    def n():
+        nid[0] += 1
+        return nid[0]
+
+    def tgt(sp):
+        return f'<p:tgtEl><p:spTgt spid="{sp}"/></p:tgtEl>'
+
+    def vis(sp):
+        return (f'<p:set><p:cBhvr><p:cTn id="{n()}" dur="1" fill="hold"><p:stCondLst><p:cond delay="0"/></p:stCondLst></p:cTn>{tgt(sp)}'
+                '<p:attrNameLst><p:attrName>style.visibility</p:attrName></p:attrNameLst></p:cBhvr>'
+                '<p:to><p:strVal val="visible"/></p:to></p:set>')
+
+    def eff(sp, filt, dur):
+        return f'<p:animEffect transition="in" filter="{filt}"><p:cBhvr><p:cTn id="{n()}" dur="{dur}"/>{tgt(sp)}</p:cBhvr></p:animEffect>'
+
+    def prop(sp, attr, frm, to, dur):
+        return (f'<p:anim calcmode="lin" valueType="num"><p:cBhvr additive="base"><p:cTn id="{n()}" dur="{dur}" decel="100000" fill="hold"/>{tgt(sp)}'
+                f'<p:attrNameLst><p:attrName>{attr}</p:attrName></p:attrNameLst></p:cBhvr><p:tavLst>'
+                f'<p:tav tm="0"><p:val><p:strVal val="{frm}"/></p:val></p:tav>'
+                f'<p:tav tm="100000"><p:val><p:strVal val="{to}"/></p:val></p:tav></p:tavLst></p:anim>')
+
+    def effect(sp, kind, a, node):
+        fx, d = a["fx"], a["dur"]
+        pid = {"fade": (10, 0), "rise": (42, 0), "wipe": (22, 8)}[fx]
+        grp = ' grpId="0"' if kind != "pic" else ""
+        hd = (f'<p:par><p:cTn id="{n()}" presetID="{pid[0]}" presetClass="entr" presetSubtype="{pid[1]}" fill="hold"{grp} nodeType="{node}">'
+              f'<p:stCondLst><p:cond delay="{a["delay"]}"/></p:stCondLst><p:childTnLst>')
+        if fx == "fade":
+            body = vis(sp) + eff(sp, "fade", d)
+        elif fx == "rise":
+            body = vis(sp) + eff(sp, "fade", d) + prop(sp, "ppt_x", "#ppt_x", "#ppt_x", d) + prop(sp, "ppt_y", "#ppt_y+.03", "#ppt_y", d)
+        else:
+            body = vis(sp) + eff(sp, "wipe(left)", d)
+        return hd + body + "</p:childTnLst></p:cTn></p:par>"
+
+    effs = sorted(anims, key=lambda e: e[2]["delay"])
+    outer, mid = n(), n()
+    inner = "".join(effect(sp, kind, a, "afterEffect" if k == 0 else "withEffect") for k, (sp, kind, a) in enumerate(effs))
+    cond = '<p:cond delay="indefinite"/><p:cond evt="onBegin" delay="0"><p:tn val="2"/></p:cond>'
+    groups = (f'<p:par><p:cTn id="{outer}" fill="hold"><p:stCondLst>{cond}</p:stCondLst><p:childTnLst>'
+              f'<p:par><p:cTn id="{mid}" fill="hold"><p:stCondLst><p:cond delay="0"/></p:stCondLst><p:childTnLst>{inner}'
+              '</p:childTnLst></p:cTn></p:par></p:childTnLst></p:cTn></p:par>')
+    bg_attr = {"shape": ' animBg="1"', "text": ""}
+    bld = "".join(f'<p:bldP spid="{sp}" grpId="0"{bg_attr[kind]}/>' for sp, kind, _ in anims if kind != "pic")
+    return (f'<p:timing xmlns:p="{NS_P}"><p:tnLst><p:par><p:cTn id="1" dur="indefinite" restart="never" nodeType="tmRoot"><p:childTnLst>'
+            f'<p:seq concurrent="1" nextAc="seek"><p:cTn id="2" dur="indefinite" nodeType="mainSeq"><p:childTnLst>{groups}</p:childTnLst></p:cTn>'
+            '<p:prevCondLst><p:cond evt="onPrev" delay="0"><p:tgtEl><p:sldTgt/></p:tgtEl></p:cond></p:prevCondLst>'
+            '<p:nextCondLst><p:cond evt="onNext" delay="0"><p:tgtEl><p:sldTgt/></p:tgtEl></p:cond></p:nextCondLst></p:seq>'
+            f'</p:childTnLst></p:cTn></p:par></p:tnLst>{"<p:bldLst>" + bld + "</p:bldLst>" if bld else ""}</p:timing>')
+
+
+def build_pptx(path):
+    prs = Presentation()
+    prs.slide_width, prs.slide_height = E(SW), E(SH)
+    prs.core_properties.title = "DriftWise: точечная защита растений без вреда для пчёл"
+    blank = prs.slide_layouts[6]
+    for sn, sl in enumerate(SLIDES, 1):
+        p = prs.slides.add_slide(blank)
+        p._element.cSld.insert(0, etree.fromstring(
+            f'<p:bg xmlns:p="{NS_P}" xmlns:a="{NS_A}"><p:bgPr><a:solidFill><a:srgbClr val="{BG}"/></a:solidFill>'
+            '<a:effectLst/></p:bgPr></p:bg>'))
+        anims = []
+        for k, (kind, a) in enumerate(sl.items):
+            if kind == "rect":
+                if a["shape"] == "larrow":
+                    t_ = MSO_SHAPE.LEFT_ARROW
+                else:
+                    t_ = MSO_SHAPE.OVAL if a["oval"] else (MSO_SHAPE.ROUNDED_RECTANGLE if a["r"] else MSO_SHAPE.RECTANGLE)
+                sh = p.shapes.add_shape(t_, E(a["x"]), E(a["y"]), E(a["w"]), E(a["h"]))
+                if a["shape"] == "larrow":
+                    sh.adjustments[0] = 0.36
+                    sh.adjustments[1] = 0.8
+                elif a["r"] and not a["oval"]:
+                    sh.adjustments[0] = min(0.5, a["r"] / min(a["w"], a["h"]))
+                spPr = sh._element.spPr
+                for ch in list(spPr):
+                    if etree.QName(ch).localname in ("solidFill", "gradFill", "noFill", "ln", "effectLst"):
+                        spPr.remove(ch)
+                for ch in etree.fromstring(sp_style(a)):
+                    spPr.append(ch)
+                style = sh._element.find(f"{{{NS_P}}}style")
+                if style is not None:
+                    sh._element.remove(style)
+                akind = "shape"
+            elif kind == "img":
+                sh = p.shapes.add_picture(os.path.join(HERE, a["src"]), E(a["x"]), E(a["y"]), E(a["w"]), E(a["h"]))
+                akind = "pic"
+            else:
+                sh = p.shapes.add_textbox(E(a["x"]), E(a["y"]), E(a["w"]), E(a["h"]))
+                tf = sh.text_frame
+                tf.word_wrap = True
+                tf.auto_size = MSO_AUTO_SIZE.NONE
+                tf.margin_left = tf.margin_right = tf.margin_top = tf.margin_bottom = 0
+                tf.vertical_anchor = {"t": MSO_ANCHOR.TOP, "m": MSO_ANCHOR.MIDDLE, "b": MSO_ANCHOR.BOTTOM}[a["anchor"]]
+                for j, para in enumerate(a["paras"]):
+                    pp = tf.paragraphs[0] if j == 0 else tf.add_paragraph()
+                    pp.alignment = {"l": PP_ALIGN.LEFT, "c": PP_ALIGN.CENTER, "r": PP_ALIGN.RIGHT}[a["align"]]
+                    maxsz = max(o.get("size", a["size"]) for _, o in para)
+                    pp.line_spacing = Pt(maxsz / 2 * a["lh"])
+                    for txt, o in para:
+                        run = pp.add_run()
+                        run.text = txt
+                        sz = o.get("size", a["size"])
+                        f = run.font
+                        f.name = PPTX_FONT[o.get("wt", a["wt"])]
+                        f.size = Pt(sz / 2)
+                        f.bold = False
+                        f.color.rgb = RGBColor.from_string(o.get("color", a["color"]))
+                        if o.get("link"):
+                            run.hyperlink.address = o["link"]
+                        rpr = run._r.get_or_add_rPr()
+                        if a["ls"]:
+                            rpr.set("spc", str(int(round(a["ls"] * sz / 2 * 100))))
+                akind = "text"
+            sh.name = a["name"] or f"s{sn}-{kind}{k}"
+            if a["a"]:
+                anims.append((sh.shape_id, akind, a["a"]))
+        p._element.append(etree.fromstring(TRANSITION))
+        if anims:
+            p._element.append(etree.fromstring(timing_xml(anims)))
+        if sl.notes:
+            p.notes_slide.notes_text_frame.text = sl.notes
+    prs.save(path)
+
+
+def embed_fonts(path):
+    import zipfile, shutil
+    used = sorted({PPTX_FONT[o.get("wt", a["wt"])] for sl in SLIDES for k, a in sl.items if k == "text"
+                   for para in a["paras"] for _, o in para})
+    tmp = path + ".tmp"
+    with zipfile.ZipFile(path) as zin, zipfile.ZipFile(tmp, "w", zipfile.ZIP_DEFLATED) as zout:
+        for it in zin.infolist():
+            data = zin.read(it.filename)
+            if it.filename == "[Content_Types].xml":
+                data = data.replace(b"<Default ", b'<Default Extension="fntdata" ContentType="application/x-fontdata"/><Default ', 1)
+            elif it.filename == "ppt/_rels/presentation.xml.rels":
+                rels = "".join(f'<Relationship Id="rIdFont{i}" Type="{NS_R}/font" Target="fonts/font{i}.fntdata"/>'
+                               for i in range(1, len(used) + 1))
+                data = data.replace(b"</Relationships>", rels.encode() + b"</Relationships>")
+            elif it.filename == "ppt/presentation.xml":
+                root = etree.fromstring(data)
+                root.set("embedTrueTypeFonts", "1")
+                lst = etree.Element(f"{{{NS_P}}}embeddedFontLst")
+                for i, face in enumerate(used, 1):
+                    ef = etree.SubElement(lst, f"{{{NS_P}}}embeddedFont")
+                    etree.SubElement(ef, f"{{{NS_P}}}font", typeface=face, pitchFamily="2", charset="0")
+                    etree.SubElement(ef, f"{{{NS_P}}}regular").set(f"{{{NS_R}}}id", f"rIdFont{i}")
+                root.find(f"{{{NS_P}}}notesSz").addnext(lst)
+                data = etree.tostring(root, xml_declaration=True, encoding="UTF-8", standalone=True)
+            zout.writestr(it, data)
+        for i, face in enumerate(used, 1):
+            zout.write(os.path.join(FONTS, FONT_FILES[face]), f"ppt/fonts/font{i}.fntdata")
+    shutil.move(tmp, path)
+    return used
+
+
+# ---------------------------------------------------------------- html-двойник (PDF и превью)
+FONT_CSS = "".join(f"@font-face{{font-family:'ON';src:url(fonts/{f}) format('truetype');font-weight:{w};}}"
+                   for w, f in [(300, "Onest-Light.ttf"), (400, "Onest-Regular.ttf"), (500, "Onest-Medium.ttf"),
+                                (600, "Onest-SemiBold.ttf"), (700, "Onest-Bold.ttf")])
+CHECK_JS = """<script>
+document.fonts.ready.then(()=>{const bad=[];document.querySelectorAll('.t').forEach(d=>{
+ const s=d.closest('section').id;const c=d.getBoundingClientRect();let mh=0,mw=0;
+ d.querySelectorAll('p').forEach(p=>{const r=p.getBoundingClientRect();mh=Math.max(mh,r.bottom-c.top);
+   const g=document.createRange();g.selectNodeContents(p);[...g.getClientRects()].forEach(q=>{mw=Math.max(mw,q.right-c.left)});});
+ if(mw>c.width+1||mh>c.height+1)bad.push(s+':'+d.textContent.slice(0,50));});
+ document.body.dataset.overflow=bad.join(' | ')||'none';});
+</script>"""
+
+
+def rgba(c, al=1.0):
+    r, g, b = hexrgb(c)
+    return f"rgba({r},{g},{b},{round(al, 3)})"
+
+
+def build_html(path):
+    out = ["<!doctype html><html lang='ru'><head><meta charset='utf-8'><title>DriftWise pitch</title><style>", FONT_CSS,
+           f"@page{{size:{SW}px {SH}px;margin:0}}*{{box-sizing:border-box;margin:0;padding:0}}"
+           f"body{{font-family:'ON',Arial,sans-serif;-webkit-font-smoothing:antialiased;background:#{BG}}}"
+           f".s{{position:relative;width:{SW}px;height:{SH}px;overflow:hidden;break-after:page;background:#{BG}}}"
+           ".a{position:absolute}.t{position:absolute;display:flex;flex-direction:column;white-space:pre-wrap}"
+           ".t p{overflow-wrap:normal;font-variant-numeric:lining-nums}a{color:inherit;text-decoration:none}"
+           "</style></head><body>"]
+    for n, sl in enumerate(SLIDES, 1):
+        out.append(f"<section class='s' id='s{n}'>")
+        for kind, a in sl.items:
+            box = f"left:{a['x']}px;top:{a['y']}px;width:{a['w']}px;height:{a['h']}px;"
+            if kind == "rect":
+                br = "50%" if a["oval"] else f"{a['r']}px"
+                bd = f"border:{a['lw']}px solid {rgba(a['line'], a['lalpha'])};" if a["line"] else ""
+                if a["name"] in GRAD:
+                    c, _ = GRAD[a["name"]]
+                    fill = f"background:linear-gradient(90deg,{rgba(c)},{rgba(c, 0)});"
+                else:
+                    fill = f"background:{rgba(a['fill'], a['alpha'])};" if a["fill"] else ""
+                clip = ""
+                if a["shape"] == "larrow":
+                    hl = a["h"] * 0.8 / a["w"] * 100
+                    clip = (f"clip-path:polygon(0 50%,{hl:.1f}% 0,{hl:.1f}% 32%,100% 32%,100% 68%,{hl:.1f}% 68%,"
+                            f"{hl:.1f}% 100%);")
+                out.append(f"<div class='a' style='{box}border-radius:{br};{fill}{bd}{clip}'></div>")
+            elif kind == "img":
+                out.append(f"<img class='a' src='{a['src']}' style='{box}'>")
+            else:
+                jc = {"t": "flex-start", "m": "center", "b": "flex-end"}[a["anchor"]]
+                ta = {"l": "left", "c": "center", "r": "right"}[a["align"]]
+                ps = []
+                for para in a["paras"]:
+                    maxsz = max(o.get("size", a["size"]) for _, o in para)
+                    runs = ""
+                    for t, o in para:
+                        sp = (f"<span style='font-size:{o.get('size', a['size'])}px;font-weight:{o.get('wt', a['wt'])};"
+                              f"letter-spacing:{a['ls']}em;color:#{o.get('color', a['color'])}'>{html.escape(t)}</span>")
+                        runs += f"<a href='{o['link']}'>{sp}</a>" if o.get("link") else sp
+                    ps.append(f"<p style='font-size:{maxsz}px;line-height:{maxsz * a['lh']:.1f}px;text-align:{ta}'>{runs}</p>")
+                out.append(f"<div class='t' style='{box}justify-content:{jc}'>{''.join(ps)}</div>")
+        out.append("</section>")
+    out.append(CHECK_JS + "</body></html>")
+    open(path, "w").write("\n".join(out))
+
+
+def lint():
+    bad = []
+    for n, sl in enumerate(SLIDES, 1):
+        txt = " ".join(t for k, a in sl.items if k == "text" for para in a["paras"] for t, _ in para) + " " + sl.notes
+        for ch in ("—", "–", "·"):
+            if ch in txt:
+                bad.append(f"slide {n}: {repr(ch)}")
+    return bad
+
+
+if __name__ == "__main__":
+    build_assets()
+    LOGO_AR = Image.open(os.path.join(HERE, A_["logo"])).height / Image.open(os.path.join(HERE, A_["logo"])).width
+    slides()
+    pptx_path = os.path.join(HERE, "DriftWise-pitch.pptx")
+    build_pptx(pptx_path)
+    print("embedded fonts:", embed_fonts(pptx_path))
+    build_html(os.path.join(HERE, "pitch.html"))
+    print("slides:", len(SLIDES), "| lint:", lint() or "ok")
+    print("PENDING:", PENDING or "none")
