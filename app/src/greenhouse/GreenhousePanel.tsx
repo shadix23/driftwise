@@ -11,29 +11,10 @@ import type { ClimateReport } from '../engine/greenhouse/climate.ts';
 import type { GhCrop, GhPlan, House, VentMode } from '../engine/greenhouse/types.ts';
 import { ACTION_COLOR, CROP_LABEL, GH_CLASS, MODE_LABEL, PRODUCT_SHORT, ru } from './labels.ts';
 
-export function Segmented<T extends string>({ value, options, onChange, label, mark }: { value: T; options: { v: T; t: string }[]; onChange: (v: T) => void; label: string; mark?: T }) {
-  const id = useId();
-  return (
-    <div className="grid gap-1 rounded-full border border-line-2 p-0.5" style={{ gridTemplateColumns: `repeat(${options.length}, minmax(0, 1fr))` }} role="radiogroup" aria-label={label}>
-      {options.map((o) => (
-        <button
-          key={o.v}
-          type="button"
-          role="radio"
-          aria-checked={value === o.v}
-          onClick={() => onChange(o.v)}
-          className={`press focus-ring relative rounded-full px-1 py-1.5 text-[13px] max-lg:min-h-10 ${value === o.v ? 'text-bg' : 'text-ink-2 hover:text-ink'}`}
-        >
-          {value === o.v && <motion.span layoutId={`seg-${id}`} className="absolute inset-0 rounded-full bg-ink" transition={{ type: 'spring', stiffness: 500, damping: 38 }} />}
-          <span className="relative inline-flex items-center gap-1.5 truncate">
-            {o.t}
-            {mark === o.v && <span className="size-1.5 shrink-0 rounded-full bg-leaf" aria-label="рекомендовано" />}
-          </span>
-        </button>
-      ))}
-    </div>
-  );
-}
+// сегменты теплицы - та же стеклянная капля, что в поле
+import { Segmented } from '../components/glass';
+import { DataTable } from '../components/DataTable';
+export { Segmented };
 
 function Block({ title, hint, children, right }: { title: string; hint?: ReactNode; children: ReactNode; right?: ReactNode }) {
   return (
@@ -52,7 +33,7 @@ const dayMark = (x: number) => (x >= 24 ? ` +${Math.floor(x / 24)}` : '');
 
 function Stepper({ value, onChange, min, max, step, label, fmt }: { value: number; onChange: (v: number) => void; min: number; max: number; step: number; label: string; fmt: (v: number) => string }) {
   const set = (v: number) => onChange(Math.min(max, Math.max(min, Math.round(v / step) * step)));
-  const btn = 'press focus-ring grid size-7 place-items-center rounded-full border border-line-2 text-ink-2 hover:text-ink disabled:opacity-40 max-lg:size-10';
+  const btn = 'lg-chip press focus-ring grid size-7 place-items-center rounded-full text-ink-2 hover:text-ink disabled:opacity-40 max-lg:size-10';
   return (
     <div className="flex items-center gap-2" role="group" aria-label={label}>
       <button type="button" className={btn} onClick={() => set(value - step)} disabled={value <= min} aria-label="Меньше"><Minus size={14} /></button>
@@ -123,7 +104,7 @@ export function GreenhousePanel(p: Props) {
             {h.hotspots.map((s) => (
               <li key={s.id}>
                 <button type="button" disabled={p.step === 0} onClick={() => p.onSelect(p.selected === s.id ? null : s.id)} className={`press focus-ring flex w-full items-center gap-3 rounded-lg px-1 py-1.5 text-left text-[13px] max-lg:min-h-11 ${p.selected === s.id ? 'bg-surface-2' : 'enabled:hover:bg-surface-2'}`}>
-                  <img src={s.photo.src} alt="" className="size-9 shrink-0 rounded-full border border-white object-cover" style={{ objectPosition: s.photo.pos }} />
+                  <img src={s.photo.src} alt="" className="size-9 shrink-0 rounded-full border border-line-2 object-cover" style={{ objectPosition: s.photo.pos }} />
                   <span className="flex-1 truncate text-ink">{GH_CLASS[s.cls].label}</span>
                   <span className="text-ink-2 num">ряд {s.row + 1}</span>
                 </button>
@@ -166,29 +147,28 @@ export function GreenhousePanel(p: Props) {
       </Block>
 
       <Block title="Участки" right={<span className="text-[13px] text-ink-3 num">{ru(plan.routeM, 0)} м, {Math.round(bees.sprayMin)} мин</span>}>
-        <ul className="-mx-1">
-          {plan.route.map((i, n) => {
-            const s = plan.stops[i];
-            const spot = h.hotspots.find((q) => q.id === s.hotspot)!;
-            const on = p.selected === s.hotspot;
-            return (
-              <li key={s.id}>
-                <button
-                  type="button"
-                  onClick={() => p.onSelect(on ? null : s.hotspot)}
-                  className={`press focus-ring flex w-full items-center gap-3 rounded-lg px-1 py-1.5 text-left text-[13px] max-lg:min-h-11 ${on ? 'bg-surface-2' : 'hover:bg-surface-2'}`}
-                >
-                  <span className="grid size-5 shrink-0 place-items-center rounded-full bg-leaf text-[13px] font-semibold text-bg">{n + 1}</span>
-                  <span className="size-1.5 shrink-0 rounded-full" style={{ background: GH_CLASS[spot.cls].color }} />
-                  <span className="flex-1 truncate text-ink-2">
-                    ряд {s.row + 1}, <span className="num">{ru(s.x0, 0)}-{ru(s.x1, 0)} м</span>
-                  </span>
-                  <span className="text-ink num">{ru(s.liters)} л</span>
-                </button>
-              </li>
-            );
-          })}
-        </ul>
+        <DataTable
+          label="Участки"
+          sortable={false}
+          data={plan.route.map((i, n) => ({ n: n + 1, s: plan.stops[i], cls: h.hotspots.find((q) => q.id === plan.stops[i].hotspot)!.cls }))}
+          rowKey={(r) => String(r.s.id)}
+          onRow={(r) => p.onSelect(p.selected === r.s.hotspot ? null : r.s.hotspot)}
+          active={(r) => p.selected === r.s.hotspot}
+          columns={[
+            { id: 'n', header: '№', meta: { cls: 'w-9' }, cell: (c) => <span className="grid size-5 place-items-center rounded-full bg-leaf text-[12px] font-semibold text-bg num">{c.row.original.n}</span> },
+            {
+              id: 'row',
+              header: 'Участок',
+              cell: (c) => (
+                <span className="flex items-center gap-2 text-ink-2">
+                  <span className="size-1.5 shrink-0 rounded-full" style={{ background: GH_CLASS[c.row.original.cls].color }} />
+                  ряд {c.row.original.s.row + 1}, <span className="num">{ru(c.row.original.s.x0, 0)}-{ru(c.row.original.s.x1, 0)} м</span>
+                </span>
+              ),
+            },
+            { id: 'l', header: 'Раствор', meta: { num: true }, cell: (c) => `${ru(c.row.original.s.liters)} л` },
+          ]}
+        />
       </Block>
 
       </>)}

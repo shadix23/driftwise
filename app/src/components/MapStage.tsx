@@ -58,6 +58,7 @@ export default function MapStage(p: Props) {
   const partRef = useRef<HTMLCanvasElement>(null);
   const windRef = useRef<HTMLCanvasElement>(null);
   const [size, setSize] = useState({ w: 0, h: 0 });
+  const [hoverPt, setHoverPt] = useState<number | null>(null);
   const reduce = useReducedMotion();
 
   useEffect(() => {
@@ -449,6 +450,23 @@ export default function MapStage(p: Props) {
     return out;
   }, [plan, vision]);
   const scanning = stage === 'scan';
+  const shiftTag = (() => {
+    if (!plan || mode !== 'smart' || stage !== 'plan' || !vision || !plan.shift || plan.shift.meters < 2 || !vision.detections[0] || (size.w > 0 && size.w < 600)) return null;
+    const d0 = [...vision.detections].sort((a, b) => b.box.w * b.box.h - a.box.w * a.box.h)[0];
+    const fx = d0.box.x + d0.box.w / 2;
+    const fy = d0.box.y + d0.box.h / 2;
+    const tx = fx - plan.shift.dx / scene.widthM;
+    const ty = fy - plan.shift.dy / scene.heightM;
+    const drawS = reduce ? 0 : Math.min(2.2, Math.max(0.9, routePts.length * 0.14));
+    return {
+      x: Math.min(80, Math.max(20, tx * 100)),
+      y: Math.min(94, Math.max(6, ty * 100)),
+      above: ty < fy,
+      angle: (Math.atan2(-plan.shift.dy, -plan.shift.dx) * 180) / Math.PI,
+      m: Math.round(plan.shift.meters),
+      delay: 0.4 + drawS,
+    };
+  })();
 
   return (
     <div
@@ -553,11 +571,13 @@ export default function MapStage(p: Props) {
             const unit = size.w ? VW / size.w : 1;
             return (
               <motion.g key={z.id} initial={{ opacity: 0, scale: 0.6 }} animate={{ opacity: 1, scale: 1 }} transition={{ delay: 0.3 + i * 0.05, type: 'spring', stiffness: 260, damping: 22 }} style={{ transformOrigin: `${cx}px ${cy}px` }}>
-                <circle cx={cx} cy={cy} r={rr} fill={hot ? 'var(--color-rust)' : 'none'} fillOpacity={0.08} stroke={hot ? 'var(--color-rust)' : 'var(--color-pollen)'} strokeOpacity={hot ? 1 : 0.55} strokeWidth={1.5} strokeDasharray="6 6" vectorEffect="non-scaling-stroke" />
+                <circle cx={cx} cy={cy} r={rr} fill={hot ? 'var(--color-rust)' : 'none'} fillOpacity={0.06} stroke={hot ? 'var(--color-rust)' : 'var(--color-pollen)'} strokeOpacity={hot ? 0.75 : 0.32} strokeWidth={1.2} strokeDasharray="3 5" vectorEffect="non-scaling-stroke" />
                 {hot && <circle cx={cx} cy={cy} r={16 * unit} fill="none" stroke="var(--color-rust)" strokeWidth={2} className="pulse-ring" vectorEffect="non-scaling-stroke" />}
                 {/* улей: белый шестиугольник-контур со значком соты, без заливки цветом */}
-                <path d={hex(cx, cy, 10 * unit)} fill="var(--color-night)" fillOpacity={0.75} stroke="var(--color-ink)" strokeWidth={1.6} vectorEffect="non-scaling-stroke" />
-                <path d={hex(cx, cy, 3.4 * unit)} fill="var(--color-ink)" />
+                <path d={hex(cx, cy, 8.5 * unit)} fill="var(--color-night)" fillOpacity={0.82} stroke={hot ? 'var(--color-rust)' : 'var(--color-ink)'} strokeOpacity={0.9} strokeWidth={1.3} vectorEffect="non-scaling-stroke" />
+                <path d={hex(cx, cy - 1.6 * unit, 2 * unit)} fill="none" stroke="var(--color-ink)" strokeWidth={1} vectorEffect="non-scaling-stroke" />
+                <path d={hex(cx - 1.75 * unit, cy + 1.4 * unit, 2 * unit)} fill="none" stroke="var(--color-ink)" strokeWidth={1} vectorEffect="non-scaling-stroke" />
+                <path d={hex(cx + 1.75 * unit, cy + 1.4 * unit, 2 * unit)} fill="none" stroke="var(--color-ink)" strokeWidth={1} vectorEffect="non-scaling-stroke" />
               </motion.g>
             );
           })}
@@ -637,10 +657,11 @@ export default function MapStage(p: Props) {
               const far = Math.hypot(hx - sx, hy - sy) > 10;
               return (
                 <motion.g key={pt.id} initial={{ opacity: 0, scale: 0.4 }} animate={{ opacity: 1, scale: 1 }} transition={{ delay: at(order), type: 'spring', stiffness: 380, damping: 24 }} style={{ transformOrigin: `${sx}px ${sy}px` }}>
-                  {far && <line x1={sx} y1={sy} x2={hx} y2={hy} stroke="var(--color-ink)" strokeWidth={1.6} markerEnd="url(#arrow)" vectorEffect="non-scaling-stroke" />}
-                  {/* на телефоне точки мельче и без номеров: 24 номера на 350 px превращаются в россыпь */}
-                  <circle cx={sx} cy={sy} r={(narrow ? 5 : 10) * unit} fill="var(--color-leaf)" stroke="var(--color-night)" strokeWidth={1.5} vectorEffect="non-scaling-stroke" />
-                  {!narrow && <text x={sx} y={sy + 3.9 * unit} fontSize={11 * unit} textAnchor="middle" fontFamily="Onest" fontWeight={600} fill="var(--color-forest-ink)">{order + 1}</text>}
+                  {far && (!narrow || hoverPt === order) && <line x1={sx} y1={sy} x2={hx} y2={hy} stroke="var(--color-ink)" strokeOpacity={hoverPt === order ? 0.95 : 0.4} strokeWidth={1.1} markerEnd="url(#arrow)" vectorEffect="non-scaling-stroke" />}
+                  {/* точки мелкие и без номеров: номер и литры по наведению, иначе 46 кружков с цифрами превращаются в россыпь */}
+                  {hoverPt === order && <circle cx={sx} cy={sy} r={9 * unit} fill="none" stroke="var(--color-leaf)" strokeOpacity={0.6} strokeWidth={1.2} vectorEffect="non-scaling-stroke" />}
+                  <circle cx={sx} cy={sy} r={(narrow ? 3.5 : 4.5) * unit} fill="var(--color-leaf)" stroke="var(--color-night)" strokeOpacity={0.7} strokeWidth={1} vectorEffect="non-scaling-stroke" />
+                  <circle cx={sx} cy={sy} r={10 * unit} fill="transparent" onPointerEnter={() => setHoverPt(order)} onPointerLeave={() => setHoverPt((h) => (h === order ? null : h))} style={{ cursor: 'default' }} />
                 </motion.g>
               );
             })}
@@ -652,18 +673,10 @@ export default function MapStage(p: Props) {
               const k = VW / scene.widthM;
               const tx = fx - plan.shift.dx * k;
               const ty = fy - plan.shift.dy * k;
-              const lx = Math.min(VW - 230 * unit, Math.max(8 * unit, tx - 110 * unit));
-              const ly = Math.max(20 * unit, Math.min(VH - 8 * unit, ty + (ty < fy ? -16 : 26) * unit));
               return (
                 <motion.g initial={{ opacity: 0 }} animate={{ opacity: 1 }} transition={{ delay: reduce ? 0 : 0.4 + drawS }}>
                   <line x1={fx} y1={fy} x2={tx} y2={ty} stroke="var(--color-ink)" strokeWidth={2.5} markerEnd="url(#arrow)" vectorEffect="non-scaling-stroke" />
                   <circle cx={fx} cy={fy} r={3.5 * unit} fill="var(--color-ink)" />
-                  {!narrow && (
-                    <g transform={`translate(${lx} ${ly})`}>
-                      <rect x={-6 * unit} y={-14 * unit} width={224 * unit} height={20 * unit} rx={10 * unit} fill="var(--color-surface-2)" opacity={0.88} stroke="var(--color-glass-edge)" vectorEffect="non-scaling-stroke" />
-                      <text x={4 * unit} y={1 * unit} fontSize={13 * unit} fontFamily="Onest" fill="var(--color-ink)">выпуск на {Math.round(plan.shift.meters)} м против ветра</text>
-                    </g>
-                  )}
                 </motion.g>
               );
             })()}
@@ -678,6 +691,33 @@ export default function MapStage(p: Props) {
         })()}
       </svg>
 
+      {/* тег сдвига: стекло со стрелкой по направлению выпуска */}
+      {shiftTag && (
+        <motion.div
+          className="glass pointer-events-none absolute z-10 flex items-center gap-1.5 whitespace-nowrap rounded-full py-1 pl-1.5 pr-3 text-[13px] font-medium text-ink"
+          style={{ left: `${shiftTag.x}%`, top: `${shiftTag.y}%`, translateX: '-50%', translateY: shiftTag.above ? '-140%' : '40%' }}
+          initial={{ opacity: 0 }}
+          animate={{ opacity: 1 }}
+          transition={{ delay: reduce ? 0 : shiftTag.delay, duration: 0.3 }}
+        >
+          <span className="grid size-5 place-items-center rounded-full bg-ink text-bg">
+            <svg width="11" height="11" viewBox="-6 -6 12 12" style={{ transform: `rotate(${shiftTag.angle}deg)` }} aria-hidden>
+              <path d="M-4 0H4M1 -3L4 0L1 3" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" />
+            </svg>
+          </span>
+          выпуск на {shiftTag.m} м против ветра
+        </motion.div>
+      )}
+      {/* точка выпуска под курсором: номер и литры */}
+      {hoverPt !== null && vision && routePts[hoverPt] && mode === 'smart' && stage === 'plan' && (
+        <div
+          className="glass pointer-events-none absolute z-20 whitespace-nowrap rounded-full px-2.5 py-0.5 text-[13px] num"
+          style={{ left: `${((routePts[hoverPt].col + 0.5) / vision.grid.cols) * 100}%`, top: `${((routePts[hoverPt].row + 0.5) / vision.grid.rows) * 100}%`, transform: 'translate(-50%, calc(-100% - 12px))' }}
+        >
+          <span className="font-medium text-ink">Точка {hoverPt + 1}</span>
+          <span className="ml-2 text-ink-2">{routePts[hoverPt].liters.toFixed(2).replace('.', ',')} л</span>
+        </div>
+      )}
       {/* легенда по наведению: на карте только сама картинка */}
       <div className="glass absolute bottom-2 right-2 rounded-full" onClick={(e) => e.stopPropagation()}>
         <Hint label="Легенда карты" up>

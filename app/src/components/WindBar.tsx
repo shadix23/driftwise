@@ -2,6 +2,8 @@
 import { AnimatePresence, motion } from 'motion/react';
 import { Gauge, RotateCcw, Wind } from 'lucide-react';
 import { useRef } from 'react';
+import NumberFlow from '@number-flow/react';
+import { Chip, GlassSlider } from './glass';
 import { dirName } from '../engine/weather';
 
 export type Anemo = { wind: number; gust: number; dir: number; temp: number; rh: number };
@@ -20,34 +22,30 @@ const ru1 = (x: number) => x.toFixed(1).replace('.', ',');
 
 export default function WindBar({ value, fromForecast, vent, onChange, onReset, showMeasure, onMeasure }: Props) {
   return (
-    <section className="border-t border-line pt-4" aria-label="Ветер">
-      <div className="flex flex-col gap-4 md:flex-row md:items-center md:gap-6">
-        <div className="flex items-center gap-2.5 md:w-[104px] md:shrink-0 md:flex-col md:items-start md:gap-2">
+    <section className="border-t border-line pt-3" aria-label="Ветер">
+      <div className="flex flex-col gap-3 md:flex-row md:items-center md:gap-6">
+        <div className="flex items-center gap-2 md:w-[96px] md:shrink-0 md:flex-col md:items-start">
           <span className="cap flex items-center gap-2">
             <Wind size={15} className="text-wind" /> Ветер
           </span>
           <div className="ml-auto flex items-center gap-1 md:ml-0">
-            <button type="button" onClick={() => onMeasure(!showMeasure)} aria-pressed={showMeasure} aria-label="Ручной замер анемометра" title="Замер" className={`press focus-ring grid size-8 place-items-center rounded-full border max-lg:size-9 ${showMeasure ? 'border-ink bg-ink text-bg' : 'border-line-2 text-ink-3 hover:text-ink'}`}>
-              <Gauge size={14} />
-            </button>
-            {!fromForecast && (
-              <button type="button" onClick={onReset} aria-label="Вернуть прогноз" title="Вернуть прогноз" className="press focus-ring grid size-8 place-items-center rounded-full border border-line-2 text-ink-3 hover:text-ink max-lg:size-9">
-                <RotateCcw size={14} />
-              </button>
-            )}
+            <Chip onClick={() => onMeasure(!showMeasure)} aria-pressed={showMeasure} aria-label="Ручной замер анемометра" title="Замер" className="size-8 max-lg:size-9" icon={<Gauge size={14} />} />
+            {!fromForecast && <Chip onClick={onReset} aria-label="Вернуть прогноз" title="Вернуть прогноз" className="size-8 max-lg:size-9" icon={<RotateCcw size={14} />} />}
           </div>
         </div>
 
-        <div className="grid min-w-0 flex-1 gap-3.5">
+        <div className="grid min-w-0 flex-1 gap-x-6 gap-y-1 sm:grid-cols-2">
           <Range label={vent ? 'Поток' : 'Ветер'} v={value.wind} min={0.2} max={vent ? 2 : 9} step={0.1} on={(x) => onChange({ wind: x, gust: Math.max(value.gust, x) })} />
           <Range label="Порывы" v={value.gust} min={0.2} max={vent ? 3 : 14} step={0.1} on={(x) => onChange({ gust: Math.max(x, value.wind) })} />
         </div>
 
-        <div className="flex items-center gap-4 border-line md:border-l md:pl-6">
+        <div className="flex items-center gap-3.5 border-line md:border-l md:pl-6">
           <Compass dir={value.dir} onChange={(d) => onChange({ dir: d })} />
-          <div className="leading-tight">
-            <div className="text-[26px] font-medium tracking-[-0.03em] text-ink num">{Math.round(value.dir)}°</div>
-            <div className="mt-1 text-[13px] text-ink-3">{vent ? 'вентиляция' : `с ${dirName(value.dir)}`}</div>
+          <div className="min-w-[64px] leading-tight">
+            <div className="text-[26px] font-medium tracking-[-0.03em] text-ink num">
+              <NumberFlow value={Math.round(value.dir)} suffix="°" />
+            </div>
+            <div className="mt-0.5 text-[13px] text-ink-3">{vent ? 'вентиляция' : `с ${dirName(value.dir)}`}</div>
           </div>
         </div>
       </div>
@@ -55,7 +53,7 @@ export default function WindBar({ value, fromForecast, vent, onChange, onReset, 
       <AnimatePresence initial={false}>
         {showMeasure && (
           <motion.div initial={{ height: 0, opacity: 0 }} animate={{ height: 'auto', opacity: 1 }} exit={{ height: 0, opacity: 0 }} transition={{ duration: 0.24, ease: [0.16, 1, 0.3, 1] }} className="overflow-hidden">
-            <div className="mt-4 grid grid-cols-2 gap-2 border-t border-line pt-4 sm:grid-cols-5">
+            <div className="mt-3 grid grid-cols-2 gap-2 border-t border-line pt-3 sm:grid-cols-5">
               <Num label="Ветер, м/с" v={value.wind} step={0.1} on={(x) => onChange({ wind: x })} />
               <Num label="Порывы, м/с" v={value.gust} step={0.1} on={(x) => onChange({ gust: x })} />
               <Num label="Откуда, °" v={value.dir} step={1} on={(x) => onChange({ dir: ((x % 360) + 360) % 360 })} />
@@ -69,16 +67,13 @@ export default function WindBar({ value, fromForecast, vent, onChange, onReset, 
   );
 }
 
+// ползунок Radix: подпись слева, значение в стеклянной пилюле над бегунком
 function Range({ label, v, min, max, step, on }: { label: string; v: number; min: number; max: number; step: number; on: (x: number) => void }) {
-  const pct = ((v - min) / (max - min)) * 100;
   return (
-    <label className="grid grid-cols-[64px_74px_minmax(0,1fr)] items-center gap-2 sm:grid-cols-[72px_84px_minmax(0,1fr)]">
-      <span className="text-[14px] text-ink-2">{label}</span>
-      <span className="text-[15px] font-medium text-ink num">
-        {ru1(v)} <span className="text-[13px] text-ink-3">м/с</span>
-      </span>
-      <input type="range" min={min} max={max} step={step} value={v} onChange={(e) => on(Number(e.target.value))} className="sb-range w-full" style={{ background: `linear-gradient(90deg, var(--color-wind) ${pct}%, var(--color-line-2) ${pct}%)` }} />
-    </label>
+    <div className="grid grid-cols-[64px_minmax(0,1fr)] items-end gap-3 pt-6">
+      <span className="pb-1 text-[14px] text-ink-2">{label}</span>
+      <GlassSlider value={v} min={min} max={max} step={step} onChange={on} label={label} valueText={`${ru1(v)} м/с`} />
+    </div>
   );
 }
 
@@ -99,9 +94,9 @@ function Compass({ dir, onChange }: { dir: number; onChange: (d: number) => void
   return (
     <svg
       ref={ref}
-      width="72"
-      height="72"
-      viewBox="-42 -42 84 84"
+      width="80"
+      height="80"
+      viewBox="-44 -44 88 88"
       role="slider"
       tabIndex={0}
       aria-label="Направление ветра, откуда дует"
@@ -117,21 +112,28 @@ function Compass({ dir, onChange }: { dir: number; onChange: (d: number) => void
       onPointerMove={(e) => e.buttons && setFrom(e)}
       className="focus-ring shrink-0 cursor-grab touch-none rounded-full active:cursor-grabbing"
     >
-      <circle r="40" fill="var(--color-surface-2)" stroke="var(--color-line-2)" />
-      {Array.from({ length: 36 }, (_, i) => (
-        <line key={i} x1="0" y1={-40} x2="0" y2={i % 9 ? -36.5 : -34} stroke="var(--color-ink-3)" strokeWidth={i % 9 ? 0.6 : 1.3} transform={`rotate(${i * 10})`} />
+      <defs>
+        <radialGradient id="cmp-bg" cx="50%" cy="30%" r="75%">
+          <stop offset="0%" stopColor="rgba(52,74,124,0.55)" />
+          <stop offset="100%" stopColor="rgba(10,17,38,0.9)" />
+        </radialGradient>
+      </defs>
+      <circle r="42" fill="url(#cmp-bg)" stroke="rgba(230,238,242,0.18)" />
+      <path d="M-30 -29 A42 42 0 0 1 30 -29" fill="none" stroke="rgba(255,255,255,0.28)" strokeWidth="1" strokeLinecap="round" />
+      {Array.from({ length: 72 }, (_, i) => (
+        <line key={i} x1="0" y1={-41} x2="0" y2={i % 18 === 0 ? -35 : i % 2 ? -39.5 : -38} stroke={i % 18 === 0 ? 'var(--color-ink-2)' : 'var(--color-ink-4)'} strokeWidth={i % 18 === 0 ? 1.4 : 0.7} transform={`rotate(${i * 5})`} />
       ))}
       {['С', 'В', 'Ю', 'З'].map((l, i) => (
-        <text key={l} x={[0, 26, 0, -26][i]} y={[-22, 4, 30, 4][i]} fontSize="10" textAnchor="middle" fill="var(--color-ink-2)" fontFamily="Onest" fontWeight={600}>
+        <text key={l} x={[0, 26, 0, -26][i]} y={[-22, 4, 30, 4][i]} fontSize="10" textAnchor="middle" fill={i === 0 ? 'var(--color-ink)' : 'var(--color-ink-3)'} fontFamily="Onest" fontWeight={600}>
           {l}
         </text>
       ))}
       <motion.g animate={{ rotate: dir + 180 }} transition={{ type: 'spring', stiffness: 300, damping: 26 }}>
-        <circle r="26" fill="none" />
-        <path d="M0 -26 L7 -8 L0 -12 L-7 -8 Z" fill="var(--color-wind)" />
-        <line x1="0" y1="-10" x2="0" y2="20" stroke="var(--color-wind)" strokeWidth="2" strokeLinecap="round" />
+        <path d="M0 -30 L6 -14 L0 -17 L-6 -14 Z" fill="var(--color-ink)" />
+        <line x1="0" y1="-15" x2="0" y2="18" stroke="var(--color-ink)" strokeOpacity={0.7} strokeWidth="1.6" strokeLinecap="round" />
+        <circle cy="22" r="2.2" fill="none" stroke="var(--color-ink)" strokeOpacity={0.7} strokeWidth="1.2" />
       </motion.g>
-      <circle r="3" fill="var(--color-ink)" />
+      <circle r="2.5" fill="var(--color-ink)" />
     </svg>
   );
 }
@@ -140,7 +142,7 @@ function Num({ label, v, step, on }: { label: string; v: number; step: number; o
   return (
     <label className="block">
       <span className="text-[13px] text-ink-3">{label}</span>
-      <input type="number" inputMode="decimal" step={step} value={Number.isFinite(v) ? Math.round(v * 10) / 10 : ''} onChange={(e) => e.target.value !== '' && on(Number(e.target.value))} className="focus-ring mt-0.5 w-full rounded-[14px] border border-line bg-surface-2 px-2.5 py-1.5 font-mono text-[13px] text-ink num" />
+      <input type="number" inputMode="decimal" step={step} value={Number.isFinite(v) ? Math.round(v * 10) / 10 : ''} onChange={(e) => e.target.value !== '' && on(Number(e.target.value))} className="lg-chip focus-ring mt-0.5 w-full rounded-[10px] px-2.5 py-1.5 font-mono text-[13px] text-ink num" />
     </label>
   );
 }

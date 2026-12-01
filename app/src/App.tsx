@@ -3,6 +3,7 @@ import { lazy, Suspense, useCallback, useEffect, useId, useMemo, useRef, useStat
 import { AnimatePresence, motion } from 'motion/react';
 import { AlertTriangle, ArrowUpRight, LoaderCircle, Sprout, Camera, Download, Eye, Hexagon, Layers, Plane, RotateCcw, Upload, Wind } from 'lucide-react';
 import { Hint } from './components/ui';
+import { Chip, Segmented } from './components/glass';
 import MapStage, { type Mode, type Stage } from './components/MapStage';
 import WeatherStrip from './components/WeatherStrip';
 import WindBar, { type Anemo } from './components/WindBar';
@@ -285,17 +286,8 @@ export default function App() {
           <img src="/brand/logo-180.png" alt="" width={28} height={28} className="size-7 rounded-[8px]" aria-hidden />
           <span className="text-[19px] font-semibold tracking-[-0.025em] text-ink">DriftWise</span>
         </a>
-        <div className="ml-auto flex rounded-full border border-line-2 p-0.5 sm:ml-2" role="radiogroup" aria-label="Режим">
-          {(
-            [
-              ['field', 'Поле'],
-              ['greenhouse', 'Теплица'],
-            ] as const
-          ).map(([v, t]) => (
-            <button key={v} type="button" role="radio" aria-checked={world === v} onClick={() => setWorld(v)} className={`press focus-ring rounded-full px-3.5 py-1 text-[13.5px] font-medium max-lg:min-h-9 ${world === v ? 'bg-ink text-bg' : 'text-ink-2 hover:text-ink'}`}>
-              {t}
-            </button>
-          ))}
+        <div className="ml-auto sm:ml-2">
+          <Segmented value={world} onChange={setWorld} label="Режим" stretch={false} options={[{ v: 'field', t: 'Поле' }, { v: 'greenhouse', t: 'Теплица' }]} />
         </div>
         {world === 'field' && (
           <nav className="order-3 -mx-3 flex w-[calc(100%+1.5rem)] gap-2 overflow-x-auto px-3 scrollbar-none sm:order-none sm:mx-0 sm:ml-auto sm:w-auto sm:px-0" aria-label="Снимки">
@@ -311,19 +303,20 @@ export default function App() {
                     setSceneId(s.id);
                   }}
                   aria-current={on}
-                  className={`press focus-ring flex shrink-0 items-center gap-2 rounded-full border py-1 pl-1 pr-3 text-[13.5px] ${on ? 'border-ink/50 bg-surface-2 text-ink' : 'border-line bg-surface text-ink-2 hover:border-line-2'}`}
+                  title={s.title}
+                  className="lg-chip press focus-ring flex shrink-0 items-center gap-2 rounded-full py-[3px] pl-[3px] pr-3 text-[13px] font-medium text-ink-2 hover:text-ink aria-[current=true]:text-ink"
                 >
-                  <img src={s.image} alt="" className="size-7 rounded-full object-cover" />
+                  <img src={s.image} alt="" className="size-6 rounded-full object-cover" />
                   {s.short}
                 </button>
               );
             })}
-            <button type="button" onClick={() => fileRef.current?.click()} className={`press focus-ring flex shrink-0 items-center gap-2 rounded-full border px-3 py-1.5 text-[13.5px] ${upload ? 'border-ink/50 bg-surface-2 text-ink' : 'border-dashed border-line-2 bg-transparent text-ink-2 hover:bg-surface'}`}>
-              <Upload size={15} /> {upload ? 'Свой снимок' : 'Загрузить фото'}
-            </button>
-            <button type="button" onClick={() => camRef.current?.click()} className="press focus-ring flex shrink-0 items-center gap-2 rounded-full border border-dashed border-line-2 px-3 py-1.5 text-[13.5px] text-ink-2 lg:hidden">
-              <Camera size={15} /> Камера
-            </button>
+            <Chip onClick={() => fileRef.current?.click()} aria-current={!!upload} className="h-[32px] px-3" icon={<Upload size={14} />}>
+              {upload ? 'Свой снимок' : 'Фото'}
+            </Chip>
+            <Chip onClick={() => camRef.current?.click()} className="h-[32px] px-3 lg:hidden" icon={<Camera size={14} />}>
+              Камера
+            </Chip>
             <input ref={fileRef} type="file" accept="image/*" className="hidden" onChange={(e) => void onFile(e.target.files?.[0])} />
             <input ref={camRef} type="file" accept="image/*" capture="environment" className="hidden" onChange={(e) => void onFile(e.target.files?.[0])} />
           </nav>
@@ -343,25 +336,19 @@ export default function App() {
             <h1 className="min-w-0 truncate max-sm:basis-full text-[17px] font-medium tracking-[-0.02em] sm:text-[19px]">{scene.title}</h1>
             <span className="hidden min-w-0 truncate text-[13.5px] text-ink-3 2xl:inline">{scene.place}</span>
             <div className="ml-auto flex shrink-0 items-center gap-1.5">
-              <div className="flex rounded-full border border-line-2 p-0.5" role="group" aria-label="Вид карты">
-                {(['2d', '3d'] as const).map((v) => (
-                  <button
-                    key={v}
-                    type="button"
-                    aria-pressed={view === v}
-                    onPointerEnter={v === '3d' ? () => void loadTwin() : undefined}
-                    onFocus={v === '3d' ? () => void loadTwin() : undefined}
-                    onClick={() => {
-                      setView(v);
-                      if (v === '3d') setTwinOn(true);
-                    }}
-                    className={`press focus-ring rounded-full px-2.5 py-0.5 text-[13px] font-semibold uppercase max-lg:min-h-8 ${view === v ? 'bg-ink text-bg' : 'text-ink-3 hover:text-ink'}`}
-                  >
-                    {v}
-                  </button>
-                ))}
-              </div>
-              <button type="button" disabled={!vision} onClick={() => setShowMask((v) => !v)} aria-pressed={showMask && !!vision} aria-label="Маска" title="Маска очагов" className={`press focus-ring flex items-center gap-1.5 rounded-full border px-3 py-1 text-[13px] disabled:opacity-40 max-lg:size-9 max-lg:justify-center max-lg:px-0 ${showMask && vision ? 'border-ink/40 bg-surface-2 text-ink' : 'border-line-2 text-ink-3 hover:text-ink'}`}>
+              <Segmented
+                value={view}
+                size="sm"
+                stretch={false}
+                label="Вид карты"
+                onHover={(v) => v === '3d' && void loadTwin()}
+                onChange={(v) => {
+                  setView(v);
+                  if (v === '3d') setTwinOn(true);
+                }}
+                options={[{ v: '2d', t: '2D' }, { v: '3d', t: '3D' }]}
+              />
+              <button type="button" disabled={!vision} onClick={() => setShowMask((v) => !v)} aria-pressed={showMask && !!vision} aria-label="Маска" title="Маска очагов" className="lg-chip press focus-ring flex h-8 items-center gap-1.5 rounded-full px-3 text-[13px] font-medium text-ink-2 hover:text-ink aria-pressed:text-ink disabled:opacity-40 max-lg:size-9 max-lg:justify-center max-lg:px-0">
                 <Layers size={14} /> <span className="max-lg:hidden">Маска</span>
               </button>
               {showMask && vision && (
@@ -372,15 +359,15 @@ export default function App() {
                   aria-pressed={showNn && nnState === 'ready'}
                   aria-label="Сорняки (нейросеть)"
                   title={nnState === 'ready' ? `Сорняки (нейросеть): ${Math.round((nn?.weedShare ?? 0) * 100)}% кадра` : nnState === 'loading' ? 'Нейросеть загружается' : 'Нейросеть недоступна'}
-                  className={`press focus-ring flex items-center gap-1.5 rounded-full border px-3 py-1 text-[13px] disabled:opacity-40 max-lg:size-9 max-lg:justify-center max-lg:px-0 ${showNn && nnState === 'ready' ? 'border-ink/40 bg-surface-2 text-ink' : 'border-line-2 text-ink-3 hover:text-ink'}`}
+                  className="lg-chip press focus-ring flex h-8 items-center gap-1.5 rounded-full px-3 text-[13px] font-medium text-ink-2 hover:text-ink aria-pressed:text-ink disabled:opacity-40 max-lg:size-9 max-lg:justify-center max-lg:px-0"
                 >
                   {nnState === 'loading' ? <LoaderCircle size={14} className="animate-spin" /> : <Sprout size={14} />} <span className="max-xl:hidden">Сорняки (нейросеть)</span>
                 </button>
               )}
-              <button type="button" disabled={stage === 'scan'} onClick={() => setAddingHive((v) => !v)} aria-pressed={addingHive} aria-label="Добавить улей" title="Добавить улей" className={`press focus-ring flex items-center gap-1.5 rounded-full border px-3 py-1 text-[13px] disabled:opacity-40 max-lg:size-9 max-lg:justify-center max-lg:px-0 ${addingHive ? 'border-ink bg-ink text-bg' : 'border-line-2 text-ink-3 hover:text-ink'}`}>
+              <button type="button" disabled={stage === 'scan'} onClick={() => setAddingHive((v) => !v)} aria-pressed={addingHive} aria-label="Добавить улей" title="Добавить улей" className="lg-chip press focus-ring flex h-8 items-center gap-1.5 rounded-full px-3 text-[13px] font-medium text-ink-2 hover:text-ink aria-pressed:text-ink disabled:opacity-40 max-lg:size-9 max-lg:justify-center max-lg:px-0">
                 <Hexagon size={14} /> <span className="max-lg:hidden">Улей +</span>
               </button>
-              <button type="button" disabled={stage === 'pick' || stage === 'scan'} onClick={() => setStage('pick')} aria-label="Начать заново" title="Начать заново" className="press focus-ring grid size-8 place-items-center rounded-full border border-line-2 text-ink-3 hover:text-ink disabled:opacity-40 max-lg:size-9">
+              <button type="button" disabled={stage === 'pick' || stage === 'scan'} onClick={() => setStage('pick')} aria-label="Начать заново" title="Начать заново" className="lg-chip press focus-ring grid size-8 place-items-center rounded-full text-ink-2 hover:text-ink disabled:opacity-40 max-lg:size-9">
                 <RotateCcw size={14} />
               </button>
               <div className="ml-1.5 hidden lg:block">
@@ -452,9 +439,9 @@ export default function App() {
 
         {/* правая колонка: итог, риск, окно и детали по вкладкам; высота колонки не больше экрана */}
         <aside className="order-2 flex min-w-0 flex-col lg:order-none lg:col-start-2 lg:row-span-2 lg:row-start-1 lg:max-h-[calc(100svh-84px)]" aria-label="Итог">
-          <div className="flex min-h-0 flex-col divide-y divide-line rounded-[14px] border border-line bg-surface">
+          <div className="panel-glow flex min-h-0 flex-col divide-y divide-line rounded-[14px] border border-line">
             <div className="px-5 py-4">
-              <Compare plan={plan} stage={stage} mode={mode} onMode={setMode} onExport={onExport} />
+              <Compare plan={plan} stage={stage} mode={mode} onMode={setMode} />
             </div>
             <div className="px-5 py-4">
               <BeeRisk risk={riskNow} ready={!!plan && sprayed} blanket={riskB} showBlanket={stage === 'plan' && mode === 'smart'} hives={hiveCount} />
@@ -477,25 +464,12 @@ export default function App() {
           {/* детали по вкладкам: появляются после анализа, в той же панели под разделителем */}
           {tabs.some((t) => t.ok) && (
           <div className="flex min-h-0 shrink flex-col p-2">
-            <div className="flex shrink-0 gap-1" role="tablist" aria-label="Детали">
-              {tabs.filter((t) => t.ok).map((t) => (
-                <button
-                  key={t.id}
-                  type="button"
-                  role="tab"
-                  disabled={!t.ok}
-                  aria-selected={activeTab === t.id}
-                  onClick={() => setTab(activeTab === t.id ? null : t.id)}
-                  className={`press focus-ring relative flex-1 rounded-full px-2 py-2 text-[14px] disabled:opacity-35 max-lg:min-h-10 ${activeTab === t.id ? 'text-ink' : 'text-ink-2 hover:text-ink'}`}
-                >
-                  {activeTab === t.id && <motion.span layoutId="tab-pill" className="absolute inset-0 rounded-full border border-line-2 bg-surface-2" transition={{ type: 'spring', stiffness: 500, damping: 40 }} />}
-                  <span className="relative">{t.label}</span>
-                </button>
-              ))}
+            <div className="shrink-0">
+              <Segmented role="tablist" label="Детали" value={activeTab} onChange={(v) => setTab(activeTab === v ? null : v)} options={tabs.filter((t) => t.ok).map((t) => ({ v: t.id, t: t.label }))} />
             </div>
             <AnimatePresence initial={false} mode="wait">
               {activeTab && (
-                <motion.div key={activeTab} role="tabpanel" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} transition={{ duration: 0.18 }} className="min-h-0 overflow-y-auto">
+                <motion.div key={activeTab} role="tabpanel" aria-label={tabs.find((t) => t.id === activeTab)?.label} initial={{ opacity: 0, y: 4 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, transition: { duration: 0.1 } }} transition={{ duration: 0.2, ease: [0.16, 1, 0.3, 1] }} className="min-h-0 overflow-y-auto">
                   <div className="px-3 pb-3 pt-4">
                     <FlatCard.Provider value={true}>
                       {activeTab === 'vision' && vision && <VisionCard vision={vision} scene={scene} />}
@@ -603,15 +577,14 @@ function UploadPanel({ info, stage, onWidth }: { info: UploadInfo; stage: Stage;
   );
 }
 
-// одно сильное число экрана. Сплошная (99,8 л) появляется только после шага «сплошная», DriftWise - после предписания.
-function Compare({ plan, stage, mode, onMode, onExport }: { plan: Plan | null; stage: Stage; mode: Mode; onMode: (m: Mode) => void; onExport: (k: 'kml' | 'csv' | 'geojson') => void }) {
+// одно сильное число экрана. Сплошная появляется после шага «сплошная», DriftWise - после предписания.
+function Compare({ plan, stage, mode, onMode }: { plan: Plan | null; stage: Stage; mode: Mode; onMode: (m: Mode) => void }) {
   const fmt = (v: number) => (v < 100 ? Math.round(v * 10) / 10 : Math.round(v));
   const nf = (v: number) => ({ minimumFractionDigits: v < 100 ? 1 : 0, maximumFractionDigits: v < 100 ? 1 : 0 });
-  const label = <h2 className="cap">Расход раствора</h2>;
   if (!plan || (stage !== 'drift' && stage !== 'plan')) {
     return (
-      <section aria-label="Расход раствора" className="min-h-[124px]">
-        {label}
+      <section aria-label="Расход раствора" className="min-h-[112px]">
+        <h2 className="cap">Расход раствора</h2>
         <p className="mt-3 max-w-[300px] text-[15px] leading-snug text-ink-2">
           {stage === 'vision' ? 'Очаги найдены. Дальше посмотрим, куда ветер унесёт сплошную обработку.' : 'Сначала найдём очаги на снимке, потом сравним сплошную обработку с точечной.'}
         </p>
@@ -621,36 +594,36 @@ function Compare({ plan, stage, mode, onMode, onExport }: { plan: Plan | null; s
   if (stage === 'drift') {
     const v = plan.blanket.liters;
     return (
-      <section aria-label="Расход раствора" className="min-h-[124px]">
+      <section aria-label="Расход раствора" className="min-h-[112px]">
         <span className="block text-[14px] font-medium text-ink-2">Сплошная обработка</span>
-        <span className="mt-1.5 block text-[48px] font-medium leading-none tracking-[-0.035em] text-plume num">
+        <span className="mt-2 flex items-baseline text-[56px] font-medium leading-[0.9] tracking-[-0.045em] text-plume num">
           <NumberFlow value={fmt(v)} locales="ru-RU" format={nf(v)} />
-          <span className="ml-1.5 text-[24px] font-medium">л</span>
+          <span className="ml-1.5 text-[24px] tracking-[-0.02em]">л</span>
         </span>
-        <p className="mt-2 text-[14px] text-ink-2">Коралловое облако на карте: всё это уходит мимо очагов.</p>
+        <p className="mt-3 text-[14px] text-ink-2">Облако на карте: всё это уходит мимо очагов.</p>
       </section>
     );
   }
   const s = plan.smart.liters;
   const b = plan.blanket.liters;
-  // третий столбец таблицы честности: точечно, но без учёта ветра. Сравниваем долю препарата на очагах, а не литры
   const nt = plan.naive ? Math.round(plan.naive.coverage * 100) : undefined;
   const st = Math.round(plan.smart.coverage * 100);
+  const save = b > 0 ? Math.round((1 - s / b) * 100) : 0;
   return (
-    <section aria-label="Расход раствора" className="min-h-[124px]">
+    <section aria-label="Расход раствора" className="min-h-[112px]">
       <div className="grid grid-cols-[1fr_auto] items-end gap-3" role="radiogroup" aria-label="Что показать на карте">
-        <button type="button" role="radio" aria-checked={mode === 'smart'} onClick={() => onMode('smart')} className={`press focus-ring -m-1.5 rounded-[14px] p-1.5 text-left transition-opacity ${mode === 'smart' ? '' : 'opacity-55'}`}>
+        <button type="button" role="radio" aria-checked={mode === 'smart'} onClick={() => onMode('smart')} className={`press focus-ring -m-1.5 rounded-[14px] p-1.5 text-left transition-opacity duration-200 ${mode === 'smart' ? '' : 'opacity-50 hover:opacity-80'}`}>
           <span className="block text-[14px] font-medium text-ink-2">DriftWise, в цель</span>
-          <span className="mt-1 block text-[68px] font-medium leading-[0.95] tracking-[-0.045em] text-leaf num">
+          <span className="mt-2 flex items-baseline text-[64px] font-medium leading-[0.86] tracking-[-0.05em] text-leaf num">
             <NumberFlow value={fmt(s)} locales="ru-RU" format={nf(s)} />
-            <span className="ml-1.5 text-[28px] font-medium tracking-[-0.02em]">л</span>
+            <span className="ml-1.5 text-[26px] tracking-[-0.02em]">л</span>
           </span>
         </button>
-        <button type="button" role="radio" aria-checked={mode === 'blanket'} onClick={() => onMode('blanket')} className={`press focus-ring -m-1.5 rounded-[14px] p-1.5 pb-2 text-right transition-opacity ${mode === 'blanket' ? '' : 'opacity-70'}`}>
-          <span className="block text-[14px] text-ink-2">сплошная</span>
-          <span className="block text-[26px] font-medium leading-none text-plume num">
-            {fmt(b).toLocaleString('ru-RU')}
-            <span className="ml-1 text-[16px] font-medium">л</span>
+        <button type="button" role="radio" aria-checked={mode === 'blanket'} onClick={() => onMode('blanket')} className={`press focus-ring -m-1.5 rounded-[14px] p-1.5 text-right transition-opacity duration-200 ${mode === 'blanket' ? '' : 'opacity-75 hover:opacity-100'}`}>
+          <span className="block text-[13px] text-ink-3">сплошная</span>
+          <span className="mt-1 block text-[24px] font-medium leading-none tracking-[-0.03em] text-plume num">
+            <NumberFlow value={fmt(b)} locales="ru-RU" format={nf(b)} />
+            <span className="ml-1 text-[15px]">л</span>
           </span>
         </button>
       </div>
@@ -660,60 +633,64 @@ function Compare({ plan, stage, mode, onMode, onExport }: { plan: Plan | null; s
           {plan.bloom.text}
         </p>
       )}
-      <div className="mt-3 flex flex-wrap items-center gap-x-3 gap-y-1 text-[13.5px] text-ink-2">
-        {nt !== undefined && (
-          <span>
-            очаги закрыты на <span className="font-medium text-leaf num">{st}%</span>, без учёта ветра <span className="font-medium text-ink num">{nt}%</span>
-          </span>
-        )}
-        <span className="ml-auto flex gap-1">
-          {(['csv', 'geojson'] as const).map((k) => (
-            <button key={k} type="button" onClick={() => onExport(k)} className="press focus-ring rounded-full border border-line-2 px-2.5 py-0.5 text-[13px] uppercase text-ink-2 hover:text-ink max-lg:min-h-8">
-              {k === 'csv' ? 'CSV' : 'GeoJSON'}
-            </button>
-          ))}
+      <p className="mt-3.5 flex flex-wrap items-baseline gap-x-3 gap-y-0.5 text-[14px] text-ink-2 num">
+        <span>
+          <span className="font-medium text-ink">-{save}%</span> раствора
         </span>
-      </div>
+        <span>
+          очаги <span className="font-medium text-leaf">{st}%</span>
+        </span>
+        {nt !== undefined && <span className="text-[13px] text-ink-3">без учёта ветра {nt}%</span>}
+      </p>
     </section>
   );
 }
 
+// риск для пчёл: одно число и тонкий сравнительный индикатор DriftWise против сплошной, без колец
 function BeeRisk({ risk, ready, blanket, showBlanket, hives }: { risk: number; ready: boolean; blanket: number; showBlanket: boolean; hives: number }) {
   const lv = riskLabel(risk);
-  // низкий риск зелёным («в цель»), всё, что выше, кораллом «мимо»
   const color = lv.c === 'safe' ? 'var(--color-ok)' : 'var(--color-rust)';
+  const rows = ready ? (showBlanket ? [{ k: 'DriftWise', v: risk, c: color }, { k: 'сплошная', v: blanket, c: 'var(--color-plume)', dash: true }] : [{ k: 'сплошная', v: risk, c: color }]) : [];
   return (
     <section aria-label="Риск для пчёл">
       <div className="flex items-center gap-2">
         <h2 className="cap">Риск для пчёл</h2>
-        <Hint side="right">Балл 0-100: какая доля препарата долетает до ульев и цветения, с поправкой на то, летают ли пчёлы в выбранный час. До 20 низкий, до 50 средний. Оценка модели на этом снимке.</Hint>
+        <Hint side="right">Балл 0-100: какая доля препарата долетает до ульев и цветения, с поправкой на то, летают ли пчёлы в выбранный час. До 20 низкий, до 50 средний. Отметки на шкале - эти пороги. Оценка модели на этом снимке.</Hint>
+        <span className="ml-auto flex items-center gap-1.5 text-[13px] text-ink-2 num" title="Ульи на снимке">
+          <svg width="13" height="13" viewBox="-7 -7 14 14" aria-hidden>
+            <path d="M5.2 -3V3L0 6L-5.2 3V-3L0 -6Z" fill="none" stroke="var(--color-ink-2)" strokeWidth="1.6" />
+          </svg>
+          {hives} {hives === 1 ? 'улей' : hives >= 2 && hives <= 4 ? 'улья' : 'ульев'}
+        </span>
       </div>
-      <div className="mt-3 flex items-end gap-8">
-        {/* одно главное число: балл риска, без кольца */}
-        <div className="min-w-[96px]" role="img" aria-label={ready ? `Риск для пчёл ${risk} из 100, ${lv.t}` : 'Риск для пчёл появится после шага «сплошная»'}>
-          <div className="text-[40px] font-medium leading-none tracking-[-0.03em] num" style={{ color: ready ? color : 'var(--color-ink-3)' }}>
+      <div className="mt-2.5 flex items-center gap-5">
+        <div className="w-[72px] shrink-0" role="img" aria-label={ready ? `Риск для пчёл ${risk} из 100, ${lv.t}` : 'Риск для пчёл появится после шага «сплошная»'}>
+          <div className="text-[40px] font-medium leading-none tracking-[-0.04em] num" style={{ color: ready ? color : 'var(--color-ink-4)' }}>
             {ready ? <NumberFlow value={risk} /> : '-'}
           </div>
-          <div className="mt-1.5 text-[13.5px]" style={{ color: ready ? color : 'var(--color-ink-3)' }}>{ready ? lv.t : 'после шага «сплошная»'}</div>
-        </div>
-        <div className="flex gap-8">
-          <div>
-            <div className="flex items-center gap-2 text-[24px] font-medium leading-none text-ink num">
-              <svg width="15" height="15" viewBox="-7 -7 14 14" aria-hidden>
-                <path d="M5.2 -3V3L0 6L-5.2 3V-3L0 -6Z" fill="none" stroke="var(--color-ink)" strokeWidth="1.6" />
-              </svg>
-              {hives}
-            </div>
-            <div className="text-[13.5px] text-ink-2">{hives === 1 ? 'улей рядом' : hives >= 2 && hives <= 4 ? 'улья рядом' : 'ульев рядом'}</div>
+          <div className="mt-1 text-[13px]" style={{ color: ready ? color : 'var(--color-ink-3)' }}>
+            {ready ? lv.t : 'после сплошной'}
           </div>
-          <AnimatePresence initial={false}>
-            {showBlanket && (
-              <motion.div initial={{ opacity: 0, x: -6 }} animate={{ opacity: 1, x: 0 }} exit={{ opacity: 0 }} transition={{ duration: 0.24 }}>
-                <div className="text-[24px] font-medium leading-none text-plume line-through decoration-2 num">{blanket}</div>
-                <div className="text-[13.5px] text-ink-2">при сплошной</div>
-              </motion.div>
-            )}
-          </AnimatePresence>
+        </div>
+        <div className="grid min-w-0 flex-1 gap-2" aria-hidden>
+          {rows.length === 0 && <div className="relative h-[3px] rounded-full bg-line" />}
+          {rows.map((r) => (
+            <div key={r.k} className="grid grid-cols-[68px_minmax(0,1fr)_24px] items-center gap-2 text-[13px] num">
+              <span className="text-ink-3">{r.k}</span>
+              <span className="relative h-[3px] rounded-full bg-line">
+                <span className="absolute inset-y-[-3px] left-[20%] w-px bg-line-2" />
+                <span className="absolute inset-y-[-3px] left-[50%] w-px bg-line-2" />
+                <motion.span
+                  className="absolute inset-y-0 left-0 rounded-full"
+                  style={{ background: r.dash ? `repeating-linear-gradient(90deg, ${r.c} 0 4px, transparent 4px 6px)` : r.c }}
+                  initial={{ width: 0 }}
+                  animate={{ width: `${Math.max(2, Math.min(100, r.v))}%` }}
+                  transition={{ type: 'spring', stiffness: 220, damping: 30 }}
+                />
+              </span>
+              <span className="text-right text-ink-2">{r.v}</span>
+            </div>
+          ))}
         </div>
       </div>
     </section>

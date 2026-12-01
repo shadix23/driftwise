@@ -8,6 +8,8 @@ import { DROPLET_LABEL } from '../engine/drift';
 import { dirName } from '../engine/weather';
 import type { Mode, Stage } from './MapStage';
 import { Hint } from './ui';
+import { GlassSlider, Segmented } from './glass';
+import { DataTable, type Col } from './DataTable';
 
 const ru = (x: number, d = 0) => x.toLocaleString('ru-RU', { maximumFractionDigits: d, minimumFractionDigits: d });
 
@@ -15,15 +17,16 @@ const ru = (x: number, d = 0) => x.toLocaleString('ru-RU', { maximumFractionDigi
 export const FlatCard = createContext(false);
 const CLS_COLOR: Record<string, string> = { rust: 'var(--color-rust)', necrosis: 'var(--color-necrosis)', mildew: 'var(--color-mildew)', weed: 'var(--color-weed)' };
 
-export function Card({ icon, title, children, right, hint }: { icon: ReactNode; title: string; children: ReactNode; right?: ReactNode; hint?: ReactNode }) {
+export function Card({ icon, title, children, right, hint, hintAt = 'right' }: { icon: ReactNode; title: string; children: ReactNode; right?: ReactNode; hint?: ReactNode; hintAt?: 'left' | 'right' }) {
   const flat = useContext(FlatCard);
   if (flat)
     return (
-      <section aria-label={title}>
+      <section aria-label={title} className="relative">
+        {/* подсказка в углу поверх контента, без отдельной строки: место в панели дорого */}
         {(hint || right) && (
-          <div className="mb-3 flex items-center justify-end gap-2">
+          <div className={`absolute -top-1 z-10 flex items-center gap-2 ${hintAt === 'left' ? 'left-0' : 'right-0'}`}>
             {right}
-            {hint && <Hint>{hint}</Hint>}
+            {hint && <Hint side={hintAt === 'left' ? 'right' : 'left'}>{hint}</Hint>}
           </div>
         )}
         {children}
@@ -64,6 +67,24 @@ function Mini({ k, v }: { k: string; v: ReactNode }) {
   );
 }
 
+type Det = VisionResult['detections'][number];
+const VISION_COLS: Col<Det>[] = [
+  { id: 'id', accessorKey: 'id', header: '№', meta: { num: true, cls: 'w-8 text-ink-3' }, cell: (c) => <span className="text-ink-3">{c.getValue() as number}</span> },
+  {
+    id: 'cls',
+    accessorFn: (d) => CLASS_INFO[d.cls].label,
+    header: 'Очаг',
+    cell: (c) => (
+      <span className="flex min-w-0 items-center gap-2">
+        <span className="size-1.5 shrink-0 rounded-full" style={{ background: CLS_COLOR[c.row.original.cls] }} />
+        <span className="truncate">{c.getValue() as string}</span>
+      </span>
+    ),
+  },
+  { id: 'sev', accessorFn: (d) => d.severity, header: 'Тяжесть', meta: { num: true }, cell: (c) => <span className="text-ink-2">{Math.round((c.getValue() as number) * 100)}%</span> },
+  { id: 'area', accessorFn: (d) => d.areaM2, header: 'м²', meta: { num: true }, cell: (c) => ru(c.getValue() as number, 0) },
+];
+
 export function VisionCard({ vision, scene }: { vision: VisionResult; scene: Scene }) {
   const haTotal = (scene.widthM * scene.heightM) / 1e4;
   const sickHa = vision.stressShare * haTotal;
@@ -77,17 +98,9 @@ export function VisionCard({ vision, scene }: { vision: VisionResult; scene: Sce
           <Mini k="растения" v={<NumberFlow value={Math.round(vision.vegCover * 100)} suffix="%" />} />
         </div>
       </div>
-      <ul className="mt-4 divide-y divide-line">
-        {vision.detections.slice(0, 6).map((d, i) => (
-          <motion.li key={d.id} initial={{ opacity: 0, x: -6 }} animate={{ opacity: 1, x: 0 }} transition={{ delay: 0.2 + i * 0.05 }} className="flex items-center gap-3 py-2" title={`тяжесть ${Math.round(d.severity * 100)}%`}>
-            <span className="w-6 text-[13px] text-ink-3 num">{d.id}</span>
-            <span className="size-2 shrink-0 rounded-full" style={{ background: CLS_COLOR[d.cls] }} />
-            <span className="min-w-0 flex-1 truncate text-[13.5px] text-ink">{CLASS_INFO[d.cls].label}</span>
-            <span className="text-[13px] text-ink-3 num">{ru(d.areaM2, 0)} м²</span>
-          </motion.li>
-        ))}
-        {vision.detections.length === 0 && <li className="py-2 text-[13.5px] text-ink-3">Очагов нет</li>}
-      </ul>
+      <div className="mt-4">
+        <DataTable label="Очаги" data={vision.detections} columns={VISION_COLS} rowKey={(d) => String(d.id)} initialSort={[{ id: 'area', desc: true }]} empty="Очагов нет" />
+      </div>
     </Card>
   );
 }
@@ -121,7 +134,7 @@ export function DiagnosisCard({ diag, loading }: { diag: Diagnosis | null; loadi
                   <span className="ml-0.5 text-[17px]">%</span>
                 </div>
                 <div className="min-w-0 flex-1">
-                  <div className="text-[15px] font-semibold leading-snug text-ink">{top.name}</div>
+                  <div className="pr-[92px] text-[15px] font-semibold leading-snug text-ink">{top.name}</div>
                   <div className="mt-1 flex items-center gap-1 text-[13px] text-ink-3">
                     уверенность модели
                     <Hint side="right" label="Что видно на снимке">{top.evidence}</Hint>
@@ -194,47 +207,18 @@ export function DriftCard(p: DriftProps) {
           </div>
         )}
         <Slider label="Высота" value={p.releaseH} min={0.5} max={6} step={0.1} unit="м" onChange={p.onH} />
-        <div className="grid grid-cols-3 gap-1 rounded-full border border-line-2 p-0.5" role="radiogroup" aria-label="Размер капель">
-          {(['fine', 'medium', 'coarse'] as Droplet[]).map((d) => (
-            <button
-              key={d}
-              type="button"
-              role="radio"
-              aria-checked={p.droplet === d}
-              onClick={() => p.onDroplet(d)}
-              className={`press focus-ring relative rounded-full py-1.5 text-[13.5px] max-lg:min-h-10 ${p.droplet === d ? 'text-bg' : 'text-ink-2 hover:text-ink'}`}
-            >
-              {p.droplet === d && <motion.span layoutId="drop-pill" className="absolute inset-0 rounded-full bg-ink" transition={{ type: 'spring', stiffness: 500, damping: 38 }} />}
-              <span className="relative">{DROPLET_LABEL[d]}</span>
-            </button>
-          ))}
-        </div>
+        <Segmented label="Размер капель" value={p.droplet} onChange={p.onDroplet} options={(['fine', 'medium', 'coarse'] as Droplet[]).map((d) => ({ v: d, t: DROPLET_LABEL[d] }))} />
       </div>
     </Card>
   );
 }
 
-function Slider({ label, value, min, max, step, unit, onChange, fmt }: { label: string; value: number; min: number; max: number; step: number; unit: string; onChange: (v: number) => void; fmt?: (v: number) => string }) {
-  const pct = ((value - min) / (max - min)) * 100;
+function Slider({ label, value, min, max, step, unit, onChange }: { label: string; value: number; min: number; max: number; step: number; unit: string; onChange: (v: number) => void }) {
   return (
-    <label className="block">
-      <div className="mb-1 flex items-baseline justify-between text-[13px]">
-        <span className="text-ink-3">{label}</span>
-        <span className="text-ink num">
-          {fmt ? fmt(value) : value.toFixed(1).replace('.', ',')} {unit}
-        </span>
-      </div>
-      <input
-        type="range"
-        min={min}
-        max={max}
-        step={step}
-        value={value}
-        onChange={(e) => onChange(Number(e.target.value))}
-        className="sb-range w-full"
-        style={{ background: `linear-gradient(90deg, var(--color-ink-2) ${pct}%, var(--color-line-2) ${pct}%)` }}
-      />
-    </label>
+    <div className="grid grid-cols-[64px_minmax(0,1fr)] items-end gap-3 pt-6">
+      <span className="pb-1 text-[14px] text-ink-2">{label}</span>
+      <GlassSlider value={value} min={min} max={max} step={step} onChange={onChange} label={label} valueText={`${value.toFixed(1).replace('.', ',')} ${unit}`} />
+    </div>
   );
 }
 
@@ -263,30 +247,23 @@ export function PlanCard({ plan, scene, mode, onMode, stage, riskB, riskS, onExp
       setTimeout(() => setCopied(false), 1800);
     });
   };
-  const beeLeft = b.beeLoad > 1e-6 ? (s.beeLoad / b.beeLoad) * 100 : 0;
+  const rows: PlanRow[] = [
+    { k: 'Раствор', a: `${ru(b.liters, unitL)} л`, c: `${ru(s.liters, 1)} л` },
+    { k: 'Площадь', a: `${ru(b.areaHa, 2)} га`, c: `${ru(s.areaHa, 2)} га` },
+    { k: 'На очагах', a: `${ru(b.onTarget * 100, 0)}%`, c: `${ru(s.onTarget * 100, 0)}%`, good: true },
+    { k: 'Покрытие очагов', a: `${ru(b.coverage * 100, 0)}%`, c: `${ru(s.coverage * 100, 0)}%` },
+    { k: 'Риск для пчёл', a: String(riskB), c: String(riskS), good: true },
+    { k: 'За поле', a: `${ru(b.offField * 100, 1)}%`, c: `${ru(s.offField * 100, 1)}%` },
+  ];
+  const pts: PtRow[] = plan.route.map((i, n) => ({ n: n + 1, cell: `${plan.points[i].col}:${plan.points[i].row}`, l: plan.points[i].liters }));
   return (
     <Card
       icon={<Plane size={15} />}
       title={isPlan ? `Предписание: ${plan.points.length} точек` : 'Сплошная обработка'}
+      hintAt="left"
       hint={<>Оценка модели сноса на этом снимке при текущем ветре, не полевое измерение. В независимых испытаниях точечное распыление гербицида экономило 43-76% (UAEX 2025, Iowa State 2024).</>}
     >
-      <table className="w-full text-[13px]">
-        <thead>
-          <tr className="text-left text-[13px] text-ink-3">
-            <th className="pb-1.5 font-normal" />
-            <th className="pb-1.5 text-right font-normal">Сплошное</th>
-            <th className="pb-1.5 text-right font-normal">{isPlan ? 'DriftWise' : ''}</th>
-          </tr>
-        </thead>
-        <tbody className="num">
-          <Row k="Раствор" a={`${ru(b.liters, unitL)} л`} c={isPlan ? `${ru(s.liters, 1)} л` : ''} />
-          <Row k="Площадь" a={`${ru(b.areaHa, 2)} га`} c={isPlan ? `${ru(s.areaHa, 2)} га` : ''} />
-          <Row k="На очагах" a={`${ru(b.onTarget * 100, 0)}%`} c={isPlan ? `${ru(s.onTarget * 100, 0)}%` : ''} good={isPlan} />
-          <Row k="Покрытие очагов" a={`${ru(b.coverage * 100, 0)}%`} c={isPlan ? `${ru(s.coverage * 100, 0)}%` : ''} />
-          <Row k="Риск для пчёл" a={String(riskB)} c={isPlan ? String(riskS) : ''} good={isPlan} />
-          <Row k="За поле" a={`${ru(b.offField * 100, 1)}%`} c={isPlan ? `${ru(s.offField * 100, 1)}%` : ''} />
-        </tbody>
-      </table>
+      <DataTable label="Сравнение" sortable={false} data={rows} columns={isPlan ? PLAN_COLS : PLAN_COLS.slice(0, 2)} rowKey={(r) => r.k} />
       {isPlan && plan.naive && (
         <p className="mt-3 text-[13.5px] leading-snug text-ink-2">
           Без учёта ветра: очаги закрыты на {ru(plan.naive.coverage * 100, 0)}% вместо {ru(plan.smart.coverage * 100, 0)}%. Ветер уносит облако на {ru(plan.shift.meters, 0)} м, DriftWise выпускает на столько же против ветра.
@@ -306,28 +283,38 @@ export function PlanCard({ plan, scene, mode, onMode, stage, riskB, riskS, onExp
         </div>
       )}
       {isPlan && (
-        <div className="mt-3 flex gap-2">
-          <button type="button" onClick={journal} className="press focus-ring flex h-10 flex-1 items-center justify-center gap-2 rounded-full border border-line-3 px-3 text-[13.5px] font-medium text-ink hover:bg-surface-2">
-            {copied ? <Check size={15} className="text-leaf" /> : <ClipboardCopy size={15} />}
+        <div className="mt-4 flex flex-wrap items-center gap-1.5">
+          <button type="button" onClick={journal} className="lg-chip press focus-ring flex h-8 items-center gap-1.5 rounded-full px-3 text-[13px] font-medium text-ink hover:text-ink">
+            {copied ? <Check size={14} className="text-leaf" /> : <ClipboardCopy size={14} />}
             {copied ? 'Скопировано' : 'Журнал пасечнику'}
           </button>
-          {(['kml', 'geojson', 'csv'] as const).map((k) => (
-            <button key={k} type="button" onClick={() => onExport(k)} className="press focus-ring flex h-10 items-center justify-center gap-1.5 rounded-full border border-line-2 px-3 font-mono text-[13px] uppercase text-ink-2 hover:bg-surface-2 hover:text-ink" aria-label={`Скачать предписание ${k}`}>
-              <Download size={13} /> {k === 'geojson' ? 'json' : k}
-            </button>
-          ))}
+          <span className="ml-auto flex gap-1.5">
+            {(['kml', 'geojson', 'csv'] as const).map((k) => (
+              <button key={k} type="button" onClick={() => onExport(k)} className="press focus-ring flex h-8 items-center gap-1 rounded-full border border-line-2 px-2.5 text-[13px] font-medium uppercase tracking-[0.04em] text-ink-2 transition-colors hover:border-line-3 hover:text-ink" aria-label={`Скачать предписание ${k}`}>
+                <Download size={12} /> {k === 'geojson' ? 'GeoJSON' : k}
+              </button>
+            ))}
+          </span>
+        </div>
+      )}
+      {isPlan && pts.length > 0 && (
+        <div className="mt-4 border-t border-line pt-2">
+          <DataTable label="Точки выпуска" data={pts} columns={PT_COLS} rowKey={(r) => String(r.n)} />
         </div>
       )}
     </Card>
   );
 }
 
-function Row({ k, a, c, good }: { k: string; a: string; c: string; good?: boolean }) {
-  return (
-    <tr className="border-t border-line">
-      <td className="py-1.5 text-ink-2">{k}</td>
-      <td className="py-1.5 text-right text-[13.5px] text-plume">{a}</td>
-      <td className={`py-1.5 text-right text-[13.5px] ${good ? 'font-medium text-leaf' : 'text-ink'}`}>{c}</td>
-    </tr>
-  );
-}
+type PlanRow = { k: string; a: string; c: string; good?: boolean };
+const PLAN_COLS: Col<PlanRow>[] = [
+  { id: 'k', accessorKey: 'k', header: '', cell: (c) => <span className="text-ink-2">{c.getValue() as string}</span> },
+  { id: 'a', accessorKey: 'a', header: 'Сплошная', meta: { num: true }, cell: (c) => <span className="text-plume">{c.getValue() as string}</span> },
+  { id: 'c', accessorKey: 'c', header: 'DriftWise', meta: { num: true }, cell: (c) => <span className={c.row.original.good ? 'font-medium text-leaf' : 'text-ink'}>{c.getValue() as string}</span> },
+];
+type PtRow = { n: number; cell: string; l: number };
+const PT_COLS: Col<PtRow>[] = [
+  { id: 'n', accessorKey: 'n', header: 'Точка', meta: { num: true, cls: 'w-16' }, cell: (c) => <span className="text-ink-3">{c.getValue() as number}</span> },
+  { id: 'cell', accessorKey: 'cell', header: 'Клетка', cell: (c) => <span className="text-ink-2 num">{c.getValue() as string}</span> },
+  { id: 'l', accessorKey: 'l', header: 'Раствор, л', meta: { num: true }, cell: (c) => ru(c.getValue() as number, 2) },
+];

@@ -122,19 +122,69 @@ button:disabled { cursor: default; }
   .sb-range::-moz-range-thumb { width: 24px; height: 24px; }
 }
 
-/* liquid glass: полупрозрачное стекло с размытием и насыщением, блик по верхней кромке, лёгкий внутренний градиент,
-   без тяжёлых теней. Только для плавающих поверх карты элементов с данными. */
-.glass {
-  background: linear-gradient(180deg, var(--color-glass-top), var(--color-glass-bottom));
-  -webkit-backdrop-filter: blur(18px) saturate(180%);
-  backdrop-filter: blur(18px) saturate(180%);
+/* liquid glass (решение пользователя 02.12): все переключатели и мелкие детали интерфейса, данные поверх карты.
+   Размытие с насыщением, светлая кромка-блик сверху, лёгкий внутренний градиент, тонкая обводка, без тяжёлых теней.
+   Тот же рецепт, что у стекла лендинга (src/landing/landing.css), но классы свои: лендинг не трогаем. */
+@layer components {
+.glass, .lg-chip, .lg-seg {
+  position: relative; isolation: isolate;
+  background: linear-gradient(180deg, rgba(36,54,96,0.46) 0%, rgba(20,33,61,0.36) 55%, rgba(14,24,48,0.5) 100%);
+  -webkit-backdrop-filter: blur(16px) saturate(180%); backdrop-filter: blur(16px) saturate(180%);
   border: 1px solid var(--color-glass-edge);
-  box-shadow: inset 0 1px 0 var(--color-glass-glint), inset 0 -1px 0 rgba(230,238,242,0.04);
+  box-shadow: inset 0 1px 0 var(--color-glass-glint), inset 0 -1px 0 rgba(230,238,242,0.04), inset 0 0 18px rgba(191,208,255,0.05);
   color: var(--color-ink);
 }
-@supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
-  .glass { background: var(--color-surface-2); }
+.glass::before, .lg-chip::before, .lg-drop::before {
+  content: ""; position: absolute; inset: 0; border-radius: inherit; pointer-events: none; z-index: -1;
+  background: radial-gradient(120% 70% at 30% -20%, rgba(255,255,255,0.14), transparent 60%);
 }
+/* дорожка сегментов: тише кнопки, капля внутри ярче */
+.lg-seg { background: linear-gradient(180deg, rgba(20,33,61,0.5), rgba(5,11,30,0.42)); box-shadow: inset 0 1px 0 rgba(255,255,255,0.10), inset 0 1px 6px rgba(0,4,18,0.35); }
+/* активный пункт: стеклянная капля, переезжает между пунктами (layoutId) */
+.lg-drop {
+  position: absolute; inset: 0; border-radius: 999px; isolation: isolate;
+  background: linear-gradient(180deg, rgba(120,146,200,0.34) 0%, rgba(52,74,124,0.30) 60%, rgba(36,54,96,0.42) 100%);
+  border: 1px solid rgba(230,238,242,0.24);
+  box-shadow: inset 0 1px 0 rgba(255,255,255,0.42), inset 0 -1px 0 rgba(255,255,255,0.08), 0 4px 14px -6px rgba(0,4,18,0.8);
+}
+.lg-chip { transition: background-color 200ms, border-color 200ms, color 200ms, transform 120ms var(--ease-out); }
+.lg-chip:hover:not(:disabled) { border-color: rgba(230,238,242,0.28); }
+.lg-chip[aria-pressed="true"], .lg-chip[aria-current="true"] { background: linear-gradient(180deg, rgba(120,146,200,0.32), rgba(36,54,96,0.42)); border-color: rgba(230,238,242,0.28); box-shadow: inset 0 1px 0 rgba(255,255,255,0.42), inset 0 -1px 0 rgba(255,255,255,0.08); }
+@supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
+  .glass, .lg-chip, .lg-seg { background: var(--color-surface-2); }
+}
+}
+/* подсветка за стеклом: на сплошном синем стекло не читается, поэтому под шапкой и панелью едва заметный свет */
+body {
+  background:
+    radial-gradient(60% 40% at 82% -8%, rgba(43,79,191,0.16), transparent 70%),
+    radial-gradient(40% 30% at 8% -6%, rgba(43,79,191,0.10), transparent 70%),
+    var(--color-bg);
+  background-attachment: fixed;
+}
+.panel-glow { background: radial-gradient(120% 60% at 100% 0%, rgba(43,79,191,0.10), transparent 60%), var(--color-surface); }
+
+/* таблица в стиле shadcn/ui: без рамок клеток, тонкие разделители строк, hover, числа вправо */
+.dt { width: 100%; border-collapse: collapse; font-size: 13.5px; }
+.dt th { height: 32px; padding: 0 8px; text-align: left; font-weight: 500; color: var(--color-ink-3); font-size: 13px; white-space: nowrap; border-bottom: 1px solid var(--color-line); }
+.dt td { height: 36px; padding: 0 8px; border-bottom: 1px solid var(--color-line); color: var(--color-ink); }
+.dt tr:last-child td { border-bottom: 0; }
+.dt tbody tr { transition: background-color 150ms; }
+.dt tbody tr:hover { background: rgba(230,238,242,0.04); }
+.dt th:first-child, .dt td:first-child { padding-left: 4px; }
+.dt th:last-child, .dt td:last-child { padding-right: 4px; }
+.dt .r { text-align: right; font-variant-numeric: tabular-nums; }
+
+/* слайдер Radix: дорожка с заливкой, значение в стеклянной пилюле над бегунком */
+.rs-root { position: relative; display: flex; align-items: center; height: 28px; touch-action: none; user-select: none; }
+.rs-track { position: relative; flex: 1; height: 4px; border-radius: 99px; background: var(--color-line-2); overflow: hidden; }
+.rs-range { position: absolute; height: 100%; border-radius: 99px; background: linear-gradient(90deg, rgba(195,206,218,0.35), var(--color-wind)); }
+.rs-thumb { display: block; width: 18px; height: 18px; border-radius: 50%; background: var(--color-ink); box-shadow: 0 0 0 4px rgba(20,33,61,0.9), 0 2px 8px rgba(0,4,18,0.6); transition: transform 120ms var(--ease-out); outline: none; }
+.rs-thumb:hover { transform: scale(1.08); }
+.rs-thumb:active { transform: scale(1.14); }
+.rs-thumb:focus-visible { box-shadow: 0 0 0 4px rgba(20,33,61,0.9), 0 0 0 6px var(--color-focus); }
+.rs-pill { position: absolute; bottom: calc(100% + 8px); left: 50%; transform: translateX(-50%); padding: 2px 8px; border-radius: 99px; font-size: 13px; font-weight: 500; line-height: 18px; white-space: nowrap; font-variant-numeric: tabular-nums; pointer-events: none; }
+@media (max-width: 1023px) { .rs-root { height: 40px; } .rs-thumb { width: 26px; height: 26px; } }
 
 /* подсказка: детали прячутся сюда вместо серых абзацев */
 .hint-pop { position: absolute; z-index: 40; width: max-content; max-width: min(260px, 72vw); padding: 10px 12px; border-radius: 14px; background: linear-gradient(180deg, var(--color-glass-top), var(--color-glass-bottom)), var(--color-glass-bottom); -webkit-backdrop-filter: blur(18px) saturate(180%); backdrop-filter: blur(18px) saturate(180%); color: var(--color-ink); font-size: 13.5px; line-height: 1.45; border: 1px solid var(--color-glass-edge); box-shadow: inset 0 1px 0 var(--color-glass-glint); opacity: 0; transform: translateY(4px); pointer-events: none; transition: opacity 150ms var(--ease-out), transform 150ms var(--ease-out); }
