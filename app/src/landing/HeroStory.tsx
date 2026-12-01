@@ -7,7 +7,7 @@ import { AnimatePresence, motion, useMotionValueEvent, useScroll } from 'motion/
 import NumberFlow from '@number-flow/react';
 import { ArrowUpRight } from 'lucide-react';
 import Aurora from './Aurora';
-import { DEMO_WX, useLiveWind, type LiveWind } from './liveWind';
+import { DEMO_WX, fromName } from './liveWind';
 import { defaultFieldState, smooth, type FieldState } from '../three/field';
 import { hasWebGL, useMedia, useQuality, useReducedMotion } from './env';
 import { FIELD_POSTER, NUM, STORY_VIDEO, ru, type StoryVideo } from './story';
@@ -48,7 +48,6 @@ export default function HeroStory() {
   const [gl] = useState(() => hasWebGL());
   const video = STORY_VIDEO;
   const wide = useMedia('(min-width: 768px)');
-  const live = useLiveWind();
   const chromium = typeof window !== 'undefined' && 'chrome' in window;
   const { scrollYProgress } = useScroll({ target: section, offset: ['start start', 'end end'] });
 
@@ -146,7 +145,7 @@ export default function HeroStory() {
         <LiquidGlassDefs />
 
         <div hidden={POSTER_MODE} className="wrap relative flex h-full flex-col pt-16">
-          <WindCard live={live} warp={chromium} className="mt-4 md:absolute md:right-0 md:top-[96px] md:mt-0 md:w-[280px]" />
+          <WindCard warp={chromium} className="mt-4 md:absolute md:right-0 md:top-[96px] md:mt-0 md:w-[280px]" />
 
           <div className="flex flex-1 flex-col justify-end pb-6 md:justify-center md:pb-0">
             <div className="grid items-end gap-6 md:grid-cols-12 md:gap-x-6">
@@ -263,11 +262,8 @@ function LiquidGlassDefs() {
   );
 }
 
-const FROM = ['с севера', 'с северо-востока', 'с востока', 'с юго-востока', 'с юга', 'с юго-запада', 'с запада', 'с северо-запада'];
-const fromName = (deg: number) => FROM[Math.round((((deg % 360) + 360) % 360) / 45) % 8];
-
-/** Стеклянная карточка: условия демо-поля (числа сюжета) и мелкой строкой живой ветер над тем же полем. */
-function WindCard({ live, warp, className = '' }: { live: LiveWind; warp: boolean; className?: string }) {
+/** Стеклянная карточка: только сценарий демо-поля (ветер и окно). Живой ветер - в секции «Подвиньте ветер». */
+function WindCard({ warp, className = '' }: { warp: boolean; className?: string }) {
   const d = DEMO_WX;
   return (
     <div className={`glass ${warp ? 'lg-warp' : ''} px-4 py-3 md:px-5 md:py-4 ${className}`}>
@@ -281,21 +277,6 @@ function WindCard({ live, warp, className = '' }: { live: LiveWind; warp: boolea
       <p className="m-0 mt-1 text-[14px] text-ink-2">
         <span className="md:hidden">Демо-поле, {d.hour}, </span>
         {fromName(d.dir)}, {d.dir}°. Окно <span className="whitespace-nowrap text-hit">{d.window}</span>
-      </p>
-      <p className="m-0 mt-2 border-t border-white/10 pt-2 text-[13px] text-ink-2 tnum" role="status" aria-live="polite">
-        {live.state === 'loading' && 'Сейчас над полем: загружаем'}
-        {live.state === 'error' && 'Живой прогноз сейчас недоступен'}
-        {live.state === 'ok' && (
-          <>
-            Сейчас над полем: {ru(live.wind)} м/с, {fromName(live.dir)}
-            <span className="block">
-              прогноз{' '}
-              <a href="https://open-meteo.com/" target="_blank" rel="noreferrer" className="text-ink-2 underline decoration-white/25 underline-offset-2 hover:text-ink">
-                Open-Meteo
-              </a>
-            </span>
-          </>
-        )}
       </p>
     </div>
   );

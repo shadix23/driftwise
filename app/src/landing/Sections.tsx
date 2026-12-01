@@ -5,6 +5,7 @@ import { ArrowUpRight } from 'lucide-react';
 import { beeRisk, offsetMeters, releaseHeight } from '../three/field';
 import { hasWebGL, useInView, useQuality, useReducedMotion } from './env';
 import { NUM, ru } from './story';
+import { fromName, useLiveWind } from './liveWind';
 
 const FieldScene = lazy(() => import('../three/FieldScene'));
 const GlobeScene = lazy(() => import('../three/GlobeScene'));
@@ -46,10 +47,9 @@ export function WindOverKz() {
       <div className="wrap grid items-center gap-10 md:grid-cols-12 md:gap-x-6">
         <div className="md:col-span-5">
           <h2 className="h2">Над Казахстаном ветер меняется каждый час.</h2>
-          <p className="lead mt-6 max-w-[40ch]">
-            18 июля 2025, 14:00. У демо-поля ветер с юго-запада, около 3&nbsp;м/с.
+          <p className="mt-6 max-w-[40ch] text-[14px] text-ink-3">
+            Снимок реанализа ERA5 за 18 июля 2025, 14:00, не текущий ветер. Open-Meteo, 10 м, сетка 2,5°.
           </p>
-          <p className="mt-6 text-[14px] text-ink-3">Open-Meteo, реанализ ERA5, 10 м, сетка 2,5°</p>
         </div>
         <div ref={ref} className="relative aspect-square overflow-hidden md:col-span-7 md:aspect-[5/4]">
           {gl ? (
@@ -132,6 +132,8 @@ function DriftDiagram({ mode }: { mode: 'over' | 'upwind' }) {
 
 export function WindLab() {
   const [wind, setWind] = useState(3);
+  const live = useLiveWind();
+  const liveV = live.state === 'ok' ? Math.min(7, Math.max(0.5, Math.round(live.wind * 10) / 10)) : null;
   const [ref, inView] = useInView<HTMLDivElement>('100px');
   const quality = useQuality();
   const reduced = useReducedMotion();
@@ -175,7 +177,7 @@ export function WindLab() {
           <h2 className="h2 max-w-[18ch]">Подвиньте ветер и смотрите, куда ляжет облако.</h2>
           <div className="grid items-end gap-8 md:grid-cols-12 md:gap-x-6">
             <div className="md:col-span-6">
-              <label htmlFor="wind" className="flex items-end justify-between gap-4">
+              <label htmlFor="wind-speed" className="flex items-end justify-between gap-4">
                 <span className="text-[15px] font-medium text-ink-2">Скорость ветра</span>
                 <span className="text-[clamp(48px,6vw,80px)] font-medium leading-none tracking-[-0.035em] text-ink tnum">
                   <NumberFlow value={wind} locales="ru-RU" format={{ minimumFractionDigits: 1, maximumFractionDigits: 1 }} />
@@ -183,7 +185,7 @@ export function WindLab() {
                 </span>
               </label>
               <input
-                id="wind"
+                id="wind-speed"
                 type="range"
                 min={0.5}
                 max={7}
@@ -198,6 +200,21 @@ export function WindLab() {
                 <status.I />
                 {status.t}
               </p>
+              {live.state === 'ok' && liveV !== null ? (
+                <p className="m-0 mt-2 flex flex-wrap items-baseline gap-x-3 text-[14px] text-ink-2 tnum">
+                  <span>
+                    Сейчас над полем: {ru(live.wind)}&nbsp;м/с, {fromName(live.dir)}
+                  </span>
+                  <button
+                    type="button"
+                    onClick={() => setWind(liveV)}
+                    className="cursor-pointer rounded-sm text-ink underline decoration-white/30 underline-offset-4 transition-colors hover:decoration-white focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ink"
+                    aria-label={`Подставить живой ветер ${ru(liveV)} метра в секунду`}
+                  >
+                    подставить
+                  </button>
+                </p>
+              ) : null}
             </div>
             <dl className="grid grid-cols-2 gap-6 md:col-span-4 md:col-start-9 md:text-right">
               <div>
