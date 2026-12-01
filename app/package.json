@@ -11,8 +11,8 @@
   },
   "dependencies": {
     "@fontsource/jetbrains-mono": "^5.2.0",
+    "@fontsource/literata": "^5.3.0",
     "@fontsource/onest": "^5.3.1",
-    "@fontsource/unbounded": "^5.2.0",
     "@number-flow/react": "^0.6.2",
     "lucide-react": "^1.78.0",
     "motion": "^14.14.0",

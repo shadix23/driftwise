@@ -193,7 +193,7 @@ export default function App() {
         <a href="#" className="flex items-center gap-2.5" aria-label="DriftWise">
           <Logo />
           <div className="leading-none">
-            <div className="font-display text-[17px] font-semibold tracking-[-0.01em] text-ink">DriftWise</div>
+            <div className="font-display text-[20px] font-semibold tracking-[-0.01em] text-ink">DriftWise</div>
             <div className="mt-1 hidden text-[12px] text-ink-3 sm:block">точечная защита растений без вреда для пчёл</div>
           </div>
         </a>
@@ -228,7 +228,7 @@ export default function App() {
           {/* карта */}
           <div className="card rounded-[22px] p-2 sm:p-2.5">
             <div className="flex flex-wrap items-center gap-x-3 gap-y-1 px-2 pb-2 pt-1 text-ink sm:px-2.5">
-              <h1 className="font-display text-[15px] font-medium sm:text-[17px]">{scene.title}</h1>
+              <h1 className="font-display text-[17px] font-semibold sm:text-[19px]">{scene.title}</h1>
               <span className="text-[12.5px] text-ink-3">{scene.place}</span>
               <span className="hidden text-[12.5px] text-ink-3 md:inline">{scene.crop}</span>
               <div className="ml-auto flex items-center gap-1.5">
@@ -308,7 +308,7 @@ export default function App() {
           <AnimatePresence initial={false}>
             {!vision && (
               <motion.div key="intro" exit={{ opacity: 0, height: 0 }} className="card overflow-hidden p-5">
-                <p className="font-display text-[19px] font-medium leading-snug text-ink">Не где болеет, а откуда брызгать, чтобы ветер сам донёс препарат на очаг.</p>
+                <p className="font-display text-[22px] font-semibold leading-snug text-ink">Не где болеет, а откуда брызгать, чтобы ветер сам донёс препарат на очаг.</p>
                 <p className="mt-2 text-[14px] leading-relaxed text-ink-2">
                   DriftWise находит очаги на снимке с дрона, моделирует, куда ветер унесёт облако, и решает обратную задачу: точки, высоту и курс выпуска, при которых препарат ложится на очаг и не долетает до ульев, цветения и жилья.
                 </p>
@@ -370,7 +370,7 @@ function CtaButton({ label, icon, on, disabled, compact }: { label: string; icon
       onClick={on}
       disabled={disabled}
       whileHover={disabled ? undefined : { y: -1 }}
-      className={`press focus-ring group flex items-center justify-center gap-2.5 rounded-full bg-pollen font-medium text-night shadow-[0_1px_0_rgba(255,255,255,.5)_inset,0_10px_24px_-10px_rgba(227,170,58,.9)] disabled:opacity-60 ${compact ? 'h-[52px] w-full text-[15px]' : 'h-11 px-5 text-[14px]'}`}
+      className={`press focus-ring group flex items-center justify-center gap-2.5 rounded-full bg-forest font-medium text-forest-ink shadow-[0_8px_24px_rgba(32,56,42,0.28)] hover:bg-[#2a4736] disabled:opacity-60 ${compact ? 'h-[52px] w-full text-[15px]' : 'h-11 px-5 text-[14px]'}`}
     >
       <AnimatePresence mode="popLayout" initial={false}>
         <motion.span key={label} className="flex items-center gap-2.5" initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: -8 }} transition={{ duration: 0.22, ease: [0.2, 0, 0, 1] }}>
@@ -386,15 +386,21 @@ function CtaButton({ label, icon, on, disabled, compact }: { label: string; icon
 function Steps({ idx, scanning }: { idx: number; scanning: boolean }) {
   const labels = ['Зрение', 'Диагноз', 'Снос', 'Предписание'];
   return (
-    <div className="card flex items-center gap-1 p-1.5" aria-label="Прогресс">
+    <div className="card flex items-start gap-0 px-2 py-2" aria-label="Прогресс">
       {labels.map((l, i) => {
         const done = i < idx || (i === idx && idx === 3);
         const cur = i === idx && !done;
         return (
-          <div key={l} className="relative flex flex-1 items-center justify-center gap-1.5 rounded-[12px] py-2 text-[12.5px]">
-            {cur && <motion.span layoutId="step-pill" className="absolute inset-0 rounded-[12px] bg-night" transition={{ type: 'spring', stiffness: 420, damping: 36 }} />}
-            <span className={`relative grid size-[18px] place-items-center rounded-full font-mono text-[10px] ${done ? 'bg-mist text-white' : cur ? 'bg-pollen text-night' : 'bg-surface-2 text-ink-3'} ${cur && scanning ? 'animate-pulse' : ''}`}>{done ? '✓' : i + 1}</span>
-            <span className={`relative hidden sm:inline ${cur ? 'text-surface' : done ? 'text-ink' : 'text-ink-3'}`}>{l}</span>
+          <div key={l} className="relative flex flex-1 flex-col items-center gap-1.5 py-1.5 text-[12px]">
+            {i > 0 && <span className={`absolute right-1/2 top-[19px] h-[2px] w-full -translate-x-[13px] rounded ${i <= idx ? 'bg-forest' : 'bg-line'}`} style={{ width: 'calc(100% - 26px)' }} />}
+            <motion.span
+              animate={{ scale: cur ? 1.15 : 1 }}
+              transition={{ type: 'spring', stiffness: 300, damping: 24 }}
+              className={`relative grid size-[22px] place-items-center rounded-full font-mono text-[10.5px] ${done ? 'bg-forest text-forest-btn' : cur ? 'bg-pollen text-ink ring-4 ring-pollen/25' : 'border border-line-2 bg-surface text-ink-3'} ${cur && scanning ? 'animate-pulse' : ''}`}
+            >
+              {done ? '✓' : i + 1}
+            </motion.span>
+            <span className={`relative ${cur ? 'font-medium text-ink' : done ? 'text-ink-2' : 'text-ink-3'}`}>{l}</span>
           </div>
         );
       })}

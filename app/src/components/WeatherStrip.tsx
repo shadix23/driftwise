@@ -27,7 +27,7 @@ export default function WeatherStrip({ hours, scene, selected, onSelect, live, l
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div>
           <div className="text-[12px] font-medium uppercase tracking-[0.08em] text-ink-3">Пчелобезопасное окно</div>
-          <div className="mt-1 font-display text-[17px] font-medium leading-tight text-ink sm:text-[19px]">
+          <div className="mt-1 font-display text-[19px] font-semibold leading-tight text-ink sm:text-[22px]">
             {first ? (
               <>
                 {first.start >= 24 ? 'Завтра' : 'Сегодня'} {fmt(hours[first.start].hour)} - {fmt((hours[first.end].hour + 1) % 24)}

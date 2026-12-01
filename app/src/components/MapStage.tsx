@@ -5,6 +5,7 @@ import { L, CLASS_INFO } from '../engine/vision';
 import { spawn, step, turbulence, windTo, mulberry32, type Particle, type Turb } from '../engine/drift';
 import { hiveBufferM, PROT } from '../engine/optimize';
 import { dirName } from '../engine/weather';
+import NumberFlow from '@number-flow/react';
 
 export type Mode = 'blanket' | 'smart';
 export type Stage = 'pick' | 'scan' | 'vision' | 'drift' | 'plan';
@@ -46,6 +47,7 @@ export default function MapStage(p: Props) {
   const maskRef = useRef<HTMLCanvasElement>(null);
   const heatRef = useRef<HTMLCanvasElement>(null);
   const partRef = useRef<HTMLCanvasElement>(null);
+  const windRef = useRef<HTMLCanvasElement>(null);
   const [size, setSize] = useState({ w: 0, h: 0 });
   const reduce = useReducedMotion();
 
@@ -122,7 +124,7 @@ export default function MapStage(p: Props) {
     const { cols, rows, cellM } = vision.grid;
     type P = Particle & { ox: number; oy: number };
     const parts: P[] = [];
-    const color = mode === 'smart' ? '25, 190, 168' : '240, 128, 48';
+    const color = mode === 'smart' ? '25, 190, 168' : '232, 131, 58';
     const speed = 2.2;
 
     // источники выпуска
@@ -134,7 +136,7 @@ export default function MapStage(p: Props) {
       if (ra !== rb) return ra - rb;
       return ra % 2 ? (b % cols) - (a % cols) : (a % cols) - (b % cols);
     });
-    const route = plan && mode === 'smart' ? plan.route.map((i) => plan.points[i]) : [];
+    const route = plan && mode === 'smart' ? plan.route.map((i) => plan.points[i]).filter(Boolean) : [];
     let tSim = 0;
     let raf = 0;
     let last = performance.now();
@@ -172,6 +174,10 @@ export default function MapStage(p: Props) {
         const i = Math.min(route.length - 1, Math.floor(tt / (hover + fly)));
         const local = tt - i * (hover + fly);
         const a = route[i];
+        if (!a) {
+          raf = requestAnimationFrame(frame);
+          return;
+        }
         const ax = (a.col + 0.5) * cellM;
         const ay = (a.row + 0.5) * cellM;
         if (local < hover && tt < route.length * (hover + fly)) {
@@ -199,9 +205,9 @@ export default function MapStage(p: Props) {
         const sx = wx * pxPerM;
         const sy = wy * pxPerM;
         const zr = Math.min(1, pt.z / Math.max(0.5, T.H));
-        ctx.fillStyle = `rgba(${color}, ${0.25 + 0.45 * zr})`;
+        ctx.fillStyle = `rgba(${color}, ${0.4 + 0.5 * zr})`;
         ctx.beginPath();
-        ctx.arc(sx, sy, (1 + 1.6 * zr) * dpr, 0, Math.PI * 2);
+        ctx.arc(sx, sy, (1.6 + 2.2 * zr) * dpr, 0, Math.PI * 2);
         ctx.fill();
       }
       // аппарат
@@ -217,6 +223,60 @@ export default function MapStage(p: Props) {
     raf = requestAnimationFrame(frame);
     return () => cancelAnimationFrame(raf);
   }, [vision, showDrift, size, mode, plan, p.drift, p.blanketMask, scene, p.spotR, reduce]);
+
+  // частицы ветра: тонкие штрихи с длинным следом, цвет по скорости (синий -> лесной)
+  useEffect(() => {
+    const c = windRef.current;
+    if (!c || !vision || !size.w || reduce || stage === 'pick' || stage === 'scan') {
+      if (c) c.getContext('2d')?.clearRect(0, 0, c.width, c.height);
+      return;
+    }
+    const dpr = Math.min(2, window.devicePixelRatio || 1);
+    c.width = Math.round(size.w * dpr);
+    c.height = Math.round(size.h * dpr);
+    const ctx = c.getContext('2d')!;
+    const W = c.width;
+    const H = c.height;
+    const { tx, ty } = windTo(p.drift.windDir);
+    const sp = Math.max(0.3, p.drift.wind);
+    const vis = (W / scene.widthM) * sp * 9; // px/с на экране
+    const k = Math.min(1, sp / 8);
+    const col = `rgba(${Math.round(62 + (47 - 62) * k)}, ${Math.round(124 + (107 - 124) * k)}, ${Math.round(177 + (58 - 177) * k)}, 0.85)`;
+    const rnd = mulberry32(5);
+    const tr = Array.from({ length: 420 }, () => ({ x: rnd() * W, y: rnd() * H, life: rnd() * 2.5 }));
+    let raf = 0;
+    let last = performance.now();
+    const frame = (now: number) => {
+      const dt = Math.min(0.05, (now - last) / 1000);
+      last = now;
+      ctx.globalCompositeOperation = 'destination-out';
+      ctx.fillStyle = 'rgba(0,0,0,0.07)';
+      ctx.fillRect(0, 0, W, H);
+      ctx.globalCompositeOperation = 'source-over';
+      ctx.strokeStyle = col;
+      ctx.lineWidth = 1.1 * dpr;
+      ctx.beginPath();
+      for (const t of tr) {
+        const j = 1 + (rnd() - 0.5) * 0.16;
+        const nx = t.x + tx * vis * dt * j;
+        const ny = t.y + ty * vis * dt * j;
+        ctx.moveTo(t.x, t.y);
+        ctx.lineTo(nx, ny);
+        t.x = nx;
+        t.y = ny;
+        t.life -= dt;
+        if (t.life <= 0 || nx < 0 || ny < 0 || nx > W || ny > H) {
+          t.x = rnd() * W;
+          t.y = rnd() * H;
+          t.life = 2 + rnd();
+        }
+      }
+      ctx.stroke();
+      raf = requestAnimationFrame(frame);
+    };
+    raf = requestAnimationFrame(frame);
+    return () => cancelAnimationFrame(raf);
+  }, [vision, size, reduce, stage, p.drift.windDir, p.drift.wind, scene.widthM]);
 
   const buf = hiveBufferM(scene);
   const hiveRisk = useMemo(() => {
@@ -262,11 +322,19 @@ export default function MapStage(p: Props) {
       className={`relative w-full overflow-hidden rounded-[14px] bg-night select-none ${p.addingHive ? 'cursor-crosshair' : ''}`}
       style={{ aspectRatio: `${scene.widthM} / ${scene.heightM}` }}
     >
-      {p.imgUrl && <img src={p.imgUrl} alt={`Снимок: ${scene.title}`} className="absolute inset-0 h-full w-full object-cover" draggable={false} />}
+      {p.imgUrl && (
+        <img
+          src={p.imgUrl}
+          alt={`Снимок: ${scene.title}`}
+          className="absolute inset-0 h-full w-full object-cover transition-[filter] duration-700"
+          style={{ filter: stage === 'pick' ? 'none' : 'grayscale(0.85) contrast(1.05) brightness(1.04)' }}
+          draggable={false}
+        />
+      )}
       <motion.div
         className="absolute inset-0 bg-night"
         initial={false}
-        animate={{ opacity: showDrift ? 0.28 : 0 }}
+        animate={{ opacity: showDrift ? 0.12 : 0 }}
         transition={{ duration: 0.6 }}
       />
       {/* маска: проявляется сканом слева направо */}
@@ -281,6 +349,7 @@ export default function MapStage(p: Props) {
         />
       )}
       <canvas ref={heatRef} className="absolute inset-0 h-full w-full transition-opacity duration-500" style={{ filter: 'blur(10px)', opacity: showDrift ? 1 : 0 }} />
+      <canvas ref={windRef} className="absolute inset-0 h-full w-full" />
       <canvas ref={partRef} className="absolute inset-0 h-full w-full" />
 
       <AnimatePresence>
@@ -419,18 +488,29 @@ export default function MapStage(p: Props) {
         )}
       </svg>
 
-      {/* HUD: ветер и масштаб */}
+      {/* HUD: компас-циферблат ветра */}
       {stage !== 'pick' && (
-        <div className="pointer-events-none absolute right-3 top-3 flex items-center gap-2 rounded-full bg-night/80 py-1.5 pl-1.5 pr-3 text-[12px] text-surface backdrop-blur-sm">
-          <span className="grid size-7 place-items-center rounded-full bg-white/10">
-            <svg width="16" height="16" viewBox="-8 -8 16 16" style={{ transform: `rotate(${Math.atan2(to.ty, to.tx) * (180 / Math.PI)}deg)`, transition: 'transform .5s var(--ease-soft)' }}>
-              <path d="M-6 0H5M1.5 -3.5L5.5 0L1.5 3.5" stroke="#F2C35B" strokeWidth="1.8" fill="none" strokeLinecap="round" />
-            </svg>
-          </span>
-          <span className="font-mono num">
-            {scene.windSource === 'ventilation' ? 'поток вент. ' : `${dirName(p.drift.windDir)} `}
-            {p.drift.wind.toFixed(1).replace('.', ',')} м/с
-          </span>
+        <div className="pointer-events-none absolute right-3 top-3 flex items-center gap-2 rounded-[12px] bg-surface/92 p-1.5 pr-3 shadow-[0_8px_24px_rgba(30,42,31,0.18)]">
+          <svg width="52" height="52" viewBox="-26 -26 52 52" aria-hidden>
+            <circle r="24" fill="#FFFDF7" stroke="#CFC4AB" />
+            {Array.from({ length: 24 }, (_, i) => (
+              <line key={i} x1="0" y1={-24} x2="0" y2={i % 6 ? -21.5 : -19} stroke="#5E6B5C" strokeWidth={i % 6 ? 0.6 : 1.2} transform={`rotate(${i * 15})`} />
+            ))}
+            {['С', 'В', 'Ю', 'З'].map((l, i) => (
+              <text key={l} x={[0, 13.5, 0, -13.5][i]} y={[-11, 3.5, 17, 3.5][i]} fontSize="7.5" textAnchor="middle" fill="#1E2A1F" fontFamily="Onest" fontWeight={600}>{l}</text>
+            ))}
+            <motion.g animate={{ rotate: p.drift.windDir + 180 }} transition={{ type: 'spring', stiffness: 300, damping: 24 }}>
+              <path d="M0 -17 L4 -6 L1.2 -7 L1.2 13 L-1.2 13 L-1.2 -7 L-4 -6 Z" fill="#3E7CB1" />
+            </motion.g>
+            <circle r="2.2" fill="#1E2A1F" />
+          </svg>
+          <div className="leading-tight">
+            <div className="font-sans text-[18px] font-semibold text-ink num">
+              <NumberFlow value={Math.round(p.drift.wind * 10) / 10} format={{ minimumFractionDigits: 1, maximumFractionDigits: 1 }} locales="ru-RU" />
+              <span className="ml-1 text-[11px] font-normal text-ink-3">м/с</span>
+            </div>
+            <div className="text-[11px] text-ink-3">{scene.windSource === 'ventilation' ? 'вентиляция' : `с ${dirName(p.drift.windDir)}, ${Math.round(p.drift.windDir)}°`}</div>
+          </div>
         </div>
       )}
       <div className="pointer-events-none absolute bottom-3 left-3 flex flex-col gap-1 text-[11px] text-surface">

@@ -20,10 +20,10 @@ export function Card({ icon, title, kicker, children, active = true, right }: { 
       className="card p-4 sm:p-5"
     >
       <header className="mb-3 flex items-center gap-2.5">
-        <span className="grid size-8 place-items-center rounded-[10px] bg-night text-pollen">{icon}</span>
+        <span className="grid size-8 place-items-center rounded-[12px] bg-forest text-forest-btn">{icon}</span>
         <div className="min-w-0 flex-1">
           <div className="text-[11px] font-medium uppercase tracking-[0.09em] text-ink-3">{kicker}</div>
-          <h2 className="text-[15.5px] font-semibold leading-tight text-ink">{title}</h2>
+          <h2 className="font-display text-[17px] font-semibold leading-tight text-ink">{title}</h2>
         </div>
         {right}
       </header>
@@ -37,7 +37,7 @@ function Stat({ label, value, unit, tone = 'ink' }: { label: string; value: Reac
   return (
     <div className="min-w-0 rounded-xl bg-surface-2 px-3 py-2.5">
       <div className="truncate text-[11.5px] text-ink-3">{label}</div>
-      <div className={`mt-0.5 font-display text-[20px] font-medium leading-none num ${toneCls}`}>
+      <div className={`mt-0.5 font-sans text-[20px] font-semibold leading-none num ${toneCls}`}>
         {value}
         {unit && <span className="ml-1 font-sans text-[12px] font-normal text-ink-3">{unit}</span>}
       </div>
@@ -262,19 +262,19 @@ export function PlanCard({ plan, scene, mode, onMode, stage, riskB, riskS, onExp
     >
       {isPlan && (
         <div className="mb-3 grid grid-cols-2 gap-2">
-          <div className="rounded-2xl bg-night p-3.5 text-surface">
-            <div className="text-[11.5px] text-surface/60">Раствора меньше</div>
-            <div className="mt-1 font-display text-[30px] font-medium leading-none text-mist-soft num">
+          <div className="rounded-[12px] bg-forest p-3.5 text-forest-ink">
+            <div className="text-[11.5px] text-forest-ink/65">Раствора меньше</div>
+            <div className="mt-1 font-sans text-[30px] font-semibold leading-none text-forest-btn num">
               <NumberFlow value={Math.round(saveL * 100)} prefix="-" suffix="%" />
             </div>
           </div>
-          <div className="rounded-2xl bg-night p-3.5 text-surface">
-            <div className="text-[11.5px] text-surface/60">Пчелиный риск-балл</div>
-            <div className="mt-1 flex items-baseline gap-1.5 font-display text-[30px] font-medium leading-none text-pollen num">
-              <span className="text-[16px] text-surface/45 line-through decoration-1">{riskB}</span>
+          <div className="rounded-[12px] bg-forest p-3.5 text-forest-ink">
+            <div className="text-[11.5px] text-forest-ink/65">Пчелиный риск-балл</div>
+            <div className="mt-1 flex items-baseline gap-1.5 font-sans text-[30px] font-semibold leading-none text-pollen num">
+              <span className="text-[16px] text-forest-ink/45 line-through decoration-1">{riskB}</span>
               <NumberFlow value={riskS} />
             </div>
-            <div className="mt-1 text-[11px] text-surface/55">нагрузка на зоны пчёл -{Math.round(beeCut * 100)}%</div>
+            <div className="mt-1 text-[11px] text-forest-ink/60">нагрузка на зоны пчёл -{Math.round(beeCut * 100)}%</div>
           </div>
         </div>
       )}
@@ -310,7 +310,7 @@ export function PlanCard({ plan, scene, mode, onMode, stage, riskB, riskS, onExp
             {copied ? 'Скопировано' : 'Журнал для пасечника'}
           </button>
           {(['kml', 'geojson', 'csv'] as const).map((k) => (
-            <button key={k} type="button" onClick={() => onExport(k)} className="press focus-ring flex items-center justify-center gap-1.5 rounded-xl border border-line bg-surface-2 px-2.5 py-2.5 font-mono text-[12px] font-medium uppercase text-ink hover:bg-surface" aria-label={`Скачать предписание ${k}`}>
+            <button key={k} type="button" onClick={() => onExport(k)} className="press focus-ring flex items-center justify-center gap-1.5 rounded-[12px] bg-forest px-2.5 py-2.5 font-mono text-[12px] font-medium uppercase text-forest-btn hover:bg-[#2a4736]" aria-label={`Скачать предписание ${k}`}>
               <Download size={13} /> {k === 'geojson' ? 'json' : k}
             </button>
           ))}
