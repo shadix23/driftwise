@@ -23,6 +23,19 @@ node --experimental-strip-types scripts/engine-check.ts   # проверки ф�
 ```
 Для живого VLM положите в `smart-bloom/.env` (пример в `.env.example`) `VLM_API_KEY`. Без ключа всё работает на сохранённых ответах.
 
+## Деплой на Vercel
+- Root Directory проекта: `app`. Настройки сборки в `app/vercel.json`: `npm run build`, затем `scripts/vercel-layout.mjs` кладёт лендинг на `/`, приложение на `/app` (если лендинга в сборке нет, приложение остаётся на `/`).
+- `/api/diagnose` - Node-функция `app/api/diagnose.ts` (тот же код, что в dev: `app/server/diagnose.ts`), до 30 с.
+- Проверка перед деплоем: `npm run build && node scripts/vercel-layout.mjs && npx vite preview --port 5191`, затем открыть `/app/`.
+
+Переменные окружения (Settings, Environment Variables, только на сервере, без префикса `VITE_`):
+
+| Переменная | Обязательна | Значение |
+|---|---|---|
+| `VLM_API_KEY` | нет | ключ Groq или другого OpenAI-совместимого API. Без него диагноз берётся из сохранённых ответов VLM |
+| `VLM_MODEL` | нет | по умолчанию `qwen/qwen3.8-27b` |
+| `VLM_BASE_URL` | нет | по умолчанию `https://api.groq.com/openai/v1` |
+
 ## Честно о данных
 - Демо-снимки сгенерированы для прототипа, ульи и зоны размечены вручную. Работает и на загруженном фото.
 - Цифры экономии в интерфейсе - выход модели на конкретном снимке, а не полевое измерение.

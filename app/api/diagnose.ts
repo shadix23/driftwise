@@ -1,5 +1,6 @@
 // Vercel Node-функция: тот же диагноз, что и в dev-сервере.
-import { diagnose } from '../server/diagnose';
+// Импорт с .js: в рантайме Vercel это ESM ("type": "module"), без расширения модуль не найдётся.
+import { diagnose } from '../server/diagnose.js';
 
 type Req = { method?: string; body?: unknown };
 type Res = { status: (n: number) => Res; json: (b: unknown) => void };
