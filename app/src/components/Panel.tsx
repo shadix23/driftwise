@@ -117,7 +117,7 @@ export function DiagnosisCard({ diag, loading }: { diag: Diagnosis | null; loadi
     >
       <AnimatePresence mode="wait">
         {loading || !diag ? (
-          <motion.div key="sk" exit={{ opacity: 0 }} className="flex items-center gap-4" aria-busy="true" aria-label="VLM смотрит снимок">
+          <motion.div key="sk" exit={{ opacity: 0 }} className="flex items-center gap-4" aria-busy="true" aria-label="Нейросеть смотрит снимок">
             <div className="h-10 w-[72px] animate-pulse rounded-[8px] bg-surface-2" />
             <div className="flex-1 space-y-2">
               {[80, 55].map((w) => (
@@ -129,13 +129,13 @@ export function DiagnosisCard({ diag, loading }: { diag: Diagnosis | null; loadi
           <motion.div key="d" initial={{ opacity: 0 }} animate={{ opacity: 1 }}>
             {top && (
               <div className="flex items-center gap-4">
-                <div className="w-[72px] shrink-0 text-[40px] font-medium leading-none tracking-[-0.03em] text-rust num" aria-label={`уверенность ${Math.round(top.confidence * 100)}%`}>
+                <div className="w-[72px] shrink-0 text-[40px] font-medium leading-none tracking-[-0.03em] text-ink num" aria-label={`уверенность ${Math.round(top.confidence * 100)}%`}>
                   <NumberFlow value={Math.round(top.confidence * 100)} />
                   <span className="ml-0.5 text-[17px]">%</span>
                 </div>
                 <div className="min-w-0 flex-1">
                   <div className="pr-[92px] text-[15px] font-semibold leading-snug text-ink">{top.name}</div>
-                  <div className="mt-1 flex items-center gap-1 text-[13px] text-ink-3">
+                  <div className="mt-1 flex items-center gap-1 text-[13px] text-ink-2">
                     уверенность модели
                     <Hint side="right" label="Что видно на снимке">{top.evidence}</Hint>
                   </div>
