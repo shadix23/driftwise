@@ -82,6 +82,8 @@ const palette = () => ({
   necrosis: themeColor('--color-necrosis', [184, 68, 61]),
   mildew: themeColor('--color-mildew', [218, 218, 218]),
   weed: themeColor('--color-weed', [165, 146, 232]),
+  sky: themeColor('--color-sky', [191, 208, 255]),
+  ground: themeColor('--color-ground', [5, 11, 30]),
 });
 type Pal = ReturnType<typeof palette>;
 
@@ -144,7 +146,7 @@ function Ground({ f, pal, tex, onPick }: { f: Frame; pal: Pal; tex: THREE.Textur
         <meshStandardMaterial vertexColors roughness={1} />
       </mesh>
       <mesh geometry={field} onClick={onPick}>
-        <meshStandardMaterial map={tex} emissiveMap={tex} emissive="#ffffff" emissiveIntensity={0.42} roughness={0.95} />
+        <meshStandardMaterial map={tex} emissiveMap={tex} emissive={pal.ink} emissiveIntensity={0.5} roughness={0.95} />
       </mesh>
     </group>
   );
@@ -879,7 +881,7 @@ function Sim({
       </lineSegments>
       <mesh ref={dShadow} rotation={[-Math.PI / 2, 0, 0]} renderOrder={3}>
         <circleGeometry args={[0.42, 28]} />
-        <meshBasicMaterial color="#000000" transparent opacity={0.4} depthWrite={false} />
+        <meshBasicMaterial color={pal.bg} transparent opacity={0.4} depthWrite={false} />
       </mesh>
       <group ref={drone} scale={0.85}>
         <DroneBody rotorsRef={rotors} />
@@ -1131,9 +1133,9 @@ export default function DriftTwin3D(p: TwinProps) {
     return t;
   }, [depCanvas]);
   useEffect(() => {
-    paintDeposit(depCanvas, dep, vision?.grid.cols ?? 1, vision?.grid.rows ?? 1, mode === 'smart');
+    paintDeposit(depCanvas, dep, vision?.grid.cols ?? 1, vision?.grid.rows ?? 1, mode === 'smart', mode === 'smart' ? plan?.targetMask : null);
     depTex.needsUpdate = true;
-  }, [depCanvas, depTex, dep, vision, mode]);
+  }, [depCanvas, depTex, dep, vision, mode, plan]);
   useEffect(() => () => (fieldTex.dispose(), depTex.dispose()), [fieldTex, depTex]);
 
   const photo = useMemo(() => (vision ? samplePhoto(img, vision.grid.cols, vision.grid.rows) : null), [img, vision]);
@@ -1169,9 +1171,10 @@ export default function DriftTwin3D(p: TwinProps) {
       >
         <color attach="background" args={[pal.bg]} />
         <fog attach="fog" args={[pal.bg, 22, 52]} />
-        <hemisphereLight args={['#e8eef2', '#141412', 1.0]} />
-        <directionalLight position={[-14, 11, -9]} intensity={1.7} color="#fff3e0" />
-        <directionalLight position={[10, 12, 8]} intensity={0.5} color="#cfe0ff" />
+        {/* ночная градация: холодный верхний свет слабее, окружение синее */}
+        <hemisphereLight args={[pal.sky, pal.ground, 1.0]} />
+        <directionalLight position={[-14, 11, -9]} intensity={1.4} color={pal.sky} />
+        <directionalLight position={[10, 12, 8]} intensity={0.4} color={pal.ink2} />
         <Ground f={f} pal={pal} tex={fieldTex} onPick={onPick} />
         <Deposit f={f} tex={depTex} showRef={liveRef} depKey={`${mode}-${showDrift}-${plan?.ms ?? 0}`} />
         {vision && stage !== 'scan' && <Crop f={f} vision={vision} photo={photo} q={q} pal={pal} />}
@@ -1195,7 +1198,7 @@ export default function DriftTwin3D(p: TwinProps) {
       </Canvas>
 
       {/* пресеты камеры */}
-      <div className="absolute bottom-2 left-2 flex gap-1 rounded-full bg-night/70 p-1" role="group" aria-label="Камера">
+      <div className="glass absolute bottom-2 left-2 flex gap-1 rounded-full p-1" role="group" aria-label="Камера">
         {presets.map((b) => {
           const on = preset.k === b.k;
           return (
@@ -1206,7 +1209,7 @@ export default function DriftTwin3D(p: TwinProps) {
               aria-pressed={on}
               aria-label={b.label}
               title={b.label}
-              className={`press focus-ring flex h-8 items-center gap-1.5 rounded-full px-2.5 text-[12px] max-lg:size-9 max-lg:justify-center max-lg:px-0 ${on ? 'bg-surface-2 text-ink' : 'text-ink-3 hover:text-ink'}`}
+              className={`press focus-ring flex h-8 items-center gap-1.5 rounded-full px-3 text-[13px] max-lg:size-9 max-lg:justify-center max-lg:px-0 ${on ? 'bg-ink text-bg' : 'text-ink-2 hover:text-ink'}`}
             >
               {b.icon}
               <span className="max-lg:hidden">{b.label}</span>
@@ -1214,7 +1217,7 @@ export default function DriftTwin3D(p: TwinProps) {
           );
         })}
       </div>
-      <div className="absolute bottom-2 right-2 rounded-full bg-night/70">
+      <div className="glass absolute bottom-2 right-2 rounded-full">
         <Hint label="Легенда 3D" up>
           <span className="grid gap-1.5 py-0.5">
             <span>Тяните, чтобы вращать, колесо или два пальца приближают.</span>
@@ -1223,7 +1226,7 @@ export default function DriftTwin3D(p: TwinProps) {
         </Hint>
       </div>
       {addingHive && (
-        <div className="pointer-events-none absolute inset-x-0 top-3 mx-auto w-fit rounded-full bg-pollen px-3 py-1.5 text-[12.5px] font-medium text-night">Нажмите на поле, где стоит улей</div>
+        <div className="glass pointer-events-none absolute inset-x-0 top-3 mx-auto w-fit rounded-full px-3.5 py-1.5 text-[13.5px] font-medium">Нажмите на поле, где стоит улей</div>
       )}
     </div>
   );

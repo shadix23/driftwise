@@ -31,7 +31,7 @@ function maskColors(): Record<number, RGBA> {
   const t = (n: string, a: number) => [...themeRgb(n), a] as RGBA;
   return {
     [L.soil]: [0, 0, 0, 0],
-    // «Две краски»: культура без заливки, очаги белым, сорняки и вода серым; зелёный и оранжевый только у препарата
+    // «Ночная смена»: культура без заливки, очаги ледяным, сорняки и вода серо-синим; зелёный и коралл только у препарата
     [L.veg]: [0, 0, 0, 0],
     [L.rust]: t('--color-ink', 120),
     [L.necrosis]: t('--color-necrosis', 135),
@@ -90,31 +90,79 @@ export default function MapStage(p: Props) {
   const routePts = useMemo(() => (plan ? plan.route.map((i) => plan.points[i]).filter((q): q is NonNullable<typeof q> => !!q && Number.isFinite(q.col) && Number.isFinite(q.row)) : []), [plan]);
   const dep = plan ? (mode === 'smart' ? plan.depSmart : plan.depBlanket) : null;
 
-  // карта осевшего препарата
+  // карта осевшего препарата: облако красится исходом. Осело на очаге - зелёная заливка («в цель»),
+  // ушло мимо - коралловая штриховка поверх слабой заливки (зелёный и коралл различаются не только цветом).
+  // Сплошная обработка вся коралловая, план DriftWise зелёный с коротким коралловым хвостом.
   useEffect(() => {
     const c = heatRef.current;
-    if (!c || !vision) return;
-    const { cols, rows } = vision.grid;
-    c.width = cols;
-    c.height = rows;
+    if (!c || !vision || !size.w) return;
+    const dpr = Math.min(2, window.devicePixelRatio || 1);
+    const W = (c.width = Math.round(size.w * dpr));
+    const H = (c.height = Math.round(size.h * dpr));
     const ctx = c.getContext('2d')!;
-    ctx.clearRect(0, 0, cols, rows);
+    ctx.clearRect(0, 0, W, H);
     if (!dep || !showDrift) return;
+    const { cols, rows } = vision.grid;
     let mx = 0;
     for (let k = 0; k < dep.length; k++) mx = Math.max(mx, dep[k]);
     const ref = Math.max(mx, 0.6);
-    const cap = mode === 'smart' ? 175 : 120;
-    const im = ctx.createImageData(cols, rows);
-    const rgb = themeRgb('--color-plume');
-    for (let k = 0; k < dep.length; k++) {
-      const a = Math.sqrt(Math.min(1, dep[k] / ref));
-      im.data[k * 4] = rgb[0];
-      im.data[k * 4 + 1] = rgb[1];
-      im.data[k * 4 + 2] = rgb[2];
-      im.data[k * 4 + 3] = Math.round(a * cap);
+    const tgt = mode === 'smart' && plan ? plan.targetMask : null;
+    const small = (hit: boolean) => {
+      const cv = document.createElement('canvas');
+      cv.width = cols;
+      cv.height = rows;
+      const g = cv.getContext('2d')!;
+      const im = g.createImageData(cols, rows);
+      const rgb = themeRgb(hit ? '--color-leaf' : '--color-plume');
+      for (let k = 0; k < dep.length; k++) {
+        if (!!(tgt && tgt[k]) !== hit) continue;
+        const a = Math.sqrt(Math.min(1, dep[k] / ref));
+        im.data[k * 4] = rgb[0];
+        im.data[k * 4 + 1] = rgb[1];
+        im.data[k * 4 + 2] = rgb[2];
+        im.data[k * 4 + 3] = Math.round(a * 255);
+      }
+      g.putImageData(im, 0, 0);
+      return cv;
+    };
+    const blur = `blur(${Math.round(6 * dpr)}px)`;
+    // мимо: слабая заливка
+    const miss = small(false);
+    // сплошная покрывает всё поле: тише, чтобы снимок оставался читаемым
+    const loud = mode === 'smart';
+    ctx.filter = blur;
+    ctx.globalAlpha = loud ? 0.3 : 0.16;
+    ctx.drawImage(miss, 0, 0, W, H);
+    // мимо: штриховка 45°, вырезанная по форме облака
+    const hatch = document.createElement('canvas');
+    hatch.width = W;
+    hatch.height = H;
+    const hg = hatch.getContext('2d')!;
+    hg.filter = blur;
+    hg.drawImage(miss, 0, 0, W, H);
+    hg.filter = 'none';
+    hg.globalCompositeOperation = 'source-in';
+    hg.strokeStyle = rgba(themeRgb('--color-plume'), 1);
+    hg.lineWidth = 1.6 * dpr;
+    const gap = 8 * dpr;
+    hg.beginPath();
+    for (let x = -H; x < W; x += gap) {
+      hg.moveTo(x, H);
+      hg.lineTo(x + H, 0);
     }
-    ctx.putImageData(im, 0, 0);
-  }, [dep, mode, vision, showDrift]);
+    hg.stroke();
+    ctx.filter = 'none';
+    ctx.globalAlpha = loud ? 0.9 : 0.5;
+    ctx.drawImage(hatch, 0, 0);
+    // в цель: сплошная заливка
+    if (tgt) {
+      ctx.filter = blur;
+      ctx.globalAlpha = 0.75;
+      ctx.drawImage(small(true), 0, 0, W, H);
+    }
+    ctx.filter = 'none';
+    ctx.globalAlpha = 1;
+  }, [dep, mode, vision, showDrift, plan, size]);
 
   // живые частицы облака
   useEffect(() => {
@@ -134,20 +182,25 @@ export default function MapStage(p: Props) {
     const { cols, rows, cellM } = vision.grid;
     type P = Particle & { ox: number; oy: number };
     const parts: P[] = [];
-    // шлейф сноса: мягкие оранжевые пятна, из которых складывается облако
-    const pc = themeRgb('--color-plume');
+    // шлейф: мягкие пятна, цвет по исходу. Над очагом зелёные («в цель»), остальное коралловое («мимо»)
     const ink = themeRgb('--color-ink');
     const night = themeRgb('--color-night');
     const sr = Math.round(14 * dpr);
-    const sprite = document.createElement('canvas');
-    sprite.width = sprite.height = sr * 2;
-    const sg = sprite.getContext('2d')!;
-    const grad = sg.createRadialGradient(sr, sr, 0, sr, sr, sr);
-    grad.addColorStop(0, rgba(pc, 0.42));
-    grad.addColorStop(0.4, rgba(pc, 0.18));
-    grad.addColorStop(1, rgba(pc, 0));
-    sg.fillStyle = grad;
-    sg.fillRect(0, 0, sr * 2, sr * 2);
+    const mkSprite = (col: [number, number, number]) => {
+      const sp = document.createElement('canvas');
+      sp.width = sp.height = sr * 2;
+      const sg = sp.getContext('2d')!;
+      const grad = sg.createRadialGradient(sr, sr, 0, sr, sr, sr);
+      grad.addColorStop(0, rgba(col, 0.42));
+      grad.addColorStop(0.4, rgba(col, 0.18));
+      grad.addColorStop(1, rgba(col, 0));
+      sg.fillStyle = grad;
+      sg.fillRect(0, 0, sr * 2, sr * 2);
+      return sp;
+    };
+    const spriteMiss = mkSprite(themeRgb('--color-plume'));
+    const spriteHit = mkSprite(themeRgb('--color-leaf'));
+    const tgt = mode === 'smart' && plan ? plan.targetMask : null;
     const speed = 2.2;
 
     // источники выпуска
@@ -230,7 +283,9 @@ export default function MapStage(p: Props) {
         const zr = Math.min(1, pt.z / Math.max(0.5, T.H));
         const rr = (4 + 7 * (1 - zr)) * dpr;
         ctx.globalAlpha = 0.55 + 0.45 * zr;
-        ctx.drawImage(sprite, sx - rr, sy - rr, rr * 2, rr * 2);
+        const gc = Math.floor(wx / cellM), gr = Math.floor(wy / cellM);
+        const hit = !!tgt && gc >= 0 && gr >= 0 && gc < cols && gr < rows && tgt[gr * cols + gc] === 1;
+        ctx.drawImage(hit ? spriteHit : spriteMiss, sx - rr, sy - rr, rr * 2, rr * 2);
       }
       ctx.globalAlpha = 1;
       // аппарат
@@ -245,7 +300,7 @@ export default function MapStage(p: Props) {
     };
     raf = requestAnimationFrame(frame);
     return () => cancelAnimationFrame(raf);
-  }, [vision, showDrift, size, mode, routePts, p.drift, p.blanketMask, scene, p.spotR, reduce]);
+  }, [vision, showDrift, size, mode, routePts, p.drift, p.blanketMask, scene, p.spotR, reduce, plan]);
 
   // линии тока ветра: плавные кривые поля поперёк снимка, по ним бегут светлые «кометы»
   const scanningWind = stage === 'scan';
@@ -383,10 +438,12 @@ export default function MapStage(p: Props) {
           src={scene.image}
           alt={`Снимок: ${scene.title}`}
           className="absolute inset-0 h-full w-full object-cover transition-[filter] duration-700"
-          style={{ filter: stage === 'pick' ? 'saturate(0.75) brightness(0.78)' : 'grayscale(0.9) brightness(0.55) contrast(1.1)' }}
+          style={{ filter: stage === 'pick' ? 'saturate(0.8)' : 'saturate(0.4) brightness(0.82) contrast(1.05)' }}
           draggable={false}
         />
       )}
+      {/* ночная вуаль: снимок приглушён синим тоном до 30%, слои в цель и мимо читаются на траве */}
+      <div className="absolute inset-0" style={{ background: 'var(--color-veil)' }} />
       <motion.div
         className="absolute inset-0 bg-night"
         initial={false}
@@ -404,7 +461,7 @@ export default function MapStage(p: Props) {
           transition={{ clipPath: { duration: reduce ? 0 : 1.1, ease: [0.65, 0, 0.35, 1] }, opacity: { duration: 0.4 } }}
         />
       )}
-      <canvas ref={heatRef} className="absolute inset-0 h-full w-full transition-opacity duration-500" style={{ filter: 'blur(10px)', opacity: showDrift ? 1 : 0 }} />
+      <canvas ref={heatRef} className="absolute inset-0 h-full w-full transition-opacity duration-500" style={{ opacity: showDrift ? 1 : 0 }} />
       <canvas ref={windRef} className="absolute inset-0 h-full w-full" />
       <canvas ref={partRef} className="absolute inset-0 h-full w-full" />
 
@@ -412,7 +469,7 @@ export default function MapStage(p: Props) {
         {scanning && (
           <motion.div
             key="scan"
-            className="absolute inset-y-0 w-[3px] bg-leaf shadow-[0_0_24px_6px_color-mix(in_oklab,var(--color-leaf)_55%,transparent)]"
+            className="absolute inset-y-0 w-[2px] bg-ink"
             initial={{ left: '0%', opacity: 1 }}
             animate={{ left: '100%' }}
             exit={{ opacity: 0 }}
@@ -578,7 +635,7 @@ export default function MapStage(p: Props) {
                   <circle cx={fx} cy={fy} r={3.5 * unit} fill="var(--color-ink)" />
                   {!narrow && (
                     <g transform={`translate(${lx} ${ly})`}>
-                      <rect x={-6 * unit} y={-14 * unit} width={224 * unit} height={20 * unit} rx={10 * unit} fill="var(--color-night)" opacity={0.86} />
+                      <rect x={-6 * unit} y={-14 * unit} width={224 * unit} height={20 * unit} rx={10 * unit} fill="var(--color-surface-2)" opacity={0.88} stroke="var(--color-glass-edge)" vectorEffect="non-scaling-stroke" />
                       <text x={4 * unit} y={1 * unit} fontSize={13 * unit} fontFamily="Onest" fill="var(--color-ink)">выпуск на {Math.round(plan.shift.meters)} м против ветра</text>
                     </g>
                   )}
@@ -597,26 +654,27 @@ export default function MapStage(p: Props) {
       </svg>
 
       {/* легенда по наведению: на карте только сама картинка */}
-      <div className="absolute bottom-2 right-2 rounded-full bg-night/70" onClick={(e) => e.stopPropagation()}>
+      <div className="glass absolute bottom-2 right-2 rounded-full" onClick={(e) => e.stopPropagation()}>
         <Hint label="Легенда карты" up>
           <span className="grid gap-1.5 py-0.5">
             <Key c="var(--color-leaf)" t="точки выпуска и маршрут" />
-            <Key c="var(--color-plume)" t="облако сноса" soft />
+            <Key c="var(--color-leaf)" t="препарат осел на очаге" soft />
+            <Key c="var(--color-plume)" t="облако ушло мимо" hatch />
             <Key c="var(--color-wind)" t="ветер" line />
             <Key c="var(--color-pollen)" t={`улей и буфер ${Math.round(buf)} м`} ring />
             <Key c="var(--color-ink)" t="очаг болезни" ring />
             <Key c="var(--color-weed)" t="сорняки" />
             <Key c="var(--color-water)" t="вода" />
-            <span className="mt-1 max-w-[240px] whitespace-normal leading-snug text-ink-3">Буфер {Math.round(buf)} м - зона, куда облако не ложится совсем. Пчёл на поле защищают час обработки и запрет по цветущему.</span>
+            <span className="mt-1 max-w-[240px] whitespace-normal leading-snug text-ink-2">Буфер {Math.round(buf)} м - зона, куда облако не ложится совсем. Пчёл на поле защищают час обработки и запрет по цветущему.</span>
           </span>
         </Hint>
       </div>
-      <div className="pointer-events-none absolute bottom-3 left-3 flex flex-col gap-1 text-[13px] text-ink">
+      <div className="glass pointer-events-none absolute bottom-2 left-2 flex flex-col gap-1 rounded-[12px] px-2.5 pb-1.5 pt-2 text-[13px] text-ink">
         <div className="h-[5px] border-x-2 border-b-2 border-ink/90" style={{ width: `${(scaleM / scene.widthM) * 100}%`, minWidth: 28 }} />
-        <span className="font-mono drop-shadow">{scaleM} м</span>
+        <span className="num">{scaleM} м</span>
       </div>
       {p.addingHive && (
-        <div className="pointer-events-none absolute inset-x-0 top-3 mx-auto w-fit rounded-full bg-ink px-3 py-1.5 text-[13px] font-medium text-night">
+        <div className="glass pointer-events-none absolute inset-x-0 top-3 mx-auto w-fit rounded-full px-3.5 py-1.5 text-[13.5px] font-medium">
           Нажмите на снимок, где стоит улей
         </div>
       )}
@@ -624,10 +682,10 @@ export default function MapStage(p: Props) {
   );
 }
 
-function Key({ c, t, soft, line, ring }: { c: string; t: string; soft?: boolean; line?: boolean; ring?: boolean }) {
+function Key({ c, t, soft, line, ring, hatch }: { c: string; t: string; soft?: boolean; line?: boolean; ring?: boolean; hatch?: boolean }) {
   return (
     <span className="flex items-center gap-2 whitespace-nowrap">
-      <i className={line ? 'h-[2px] w-3 rounded' : 'size-2.5 rounded-full'} style={ring ? { border: `1.5px solid ${c}` } : { background: soft ? `radial-gradient(circle, ${c}, transparent 75%)` : c }} />
+      <i className={line ? 'h-[2px] w-3 rounded' : 'size-2.5 rounded-full'} style={ring ? { border: `1.5px solid ${c}` } : hatch ? { background: `repeating-linear-gradient(45deg, ${c} 0 1.5px, transparent 1.5px 4px)`, border: `1px dashed ${c}` } : { background: soft ? `radial-gradient(circle, ${c}, transparent 75%)` : c }} />
       {t}
     </span>
   );

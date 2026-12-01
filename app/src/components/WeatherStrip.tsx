@@ -38,8 +38,8 @@ export default function WeatherStrip({ hours, scene, selected, onSelect, live, l
   return (
     <section aria-label="Безопасное окно">
       <div className="flex items-center gap-2">
-        <h2 className="font-display text-[17px] font-semibold tracking-[-0.015em] text-ink">Безопасное окно</h2>
-        <Hint side="right">Столбик - час, высота - ветер. Можно: вечер и ночь, ветер 1,3-4,5 м/с, без дождя (рекомендации extension-служб США). Медовым - пчёлы летают. Нажмите на час, чтобы подставить его погоду.</Hint>
+        <h2 className="cap">Безопасное окно</h2>
+        <Hint side="right">Столбик - час, высота - ветер. Можно: вечер и ночь, ветер 1,3-4,5 м/с, без дождя (рекомендации extension-служб США). Светлым - пчёлы летают. Нажмите на час, чтобы подставить его погоду.</Hint>
         {scene.windSource === 'forecast' ? (
           <button
             type="button"
@@ -59,7 +59,7 @@ export default function WeatherStrip({ hours, scene, selected, onSelect, live, l
         {first ? (
           <>
             <div className="pointer-events-none absolute -inset-y-1.5 rounded-[10px] border border-leaf/60 bg-leaf-soft" style={{ left: `calc(${winL}% - 3px)`, width: `calc(${winW}% + 4px)` }} />
-            <div className="pointer-events-none absolute -top-8 flex -translate-x-1/2 items-center gap-1 whitespace-nowrap rounded-full border border-leaf/60 bg-surface px-2.5 py-0.5 font-mono text-[13px] text-leaf num" style={{ left: `${pillX}%` }}>
+            <div className="pointer-events-none absolute -top-8 flex -translate-x-1/2 items-center gap-1 whitespace-nowrap rounded-full border border-leaf/60 bg-surface px-2.5 py-0.5 text-[13px] font-medium text-leaf num" style={{ left: `${pillX}%` }}>
               <Check size={12} strokeWidth={2.5} />
               {hh(hours[first.start].hour)}:00 - {hh((hours[first.end].hour + 1) % 24)}:00
             </div>
@@ -94,7 +94,7 @@ export default function WeatherStrip({ hours, scene, selected, onSelect, live, l
         </div>
       </div>
 
-      <div className="relative mt-3 h-8 font-mono text-[13px] text-ink-3 num" aria-hidden>
+      <div className="relative mt-3 h-8 text-[13px] text-ink-3 num" aria-hidden>
         {hours.map((h, i) =>
           h.hour % 6 === 0 ? (
             <span key={h.t} className="absolute top-0 -translate-x-1/2" style={{ left: `${((i + 0.5) / n) * 100}%` }}>

@@ -4,7 +4,8 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import { HIVE_BUFFER_M, hotspotHalf } from '../engine/greenhouse/plan.ts';
 import { houseW, rowCount, rowY } from '../engine/greenhouse/flow.ts';
 import type { Airflow, GhPlan, House, VentMode } from '../engine/greenhouse/types.ts';
-import { GH_CLASS, GH_HIT, GH_MISS } from './labels.ts';
+import { GH_CLASS } from './labels.ts';
+import { themeRgb } from '../lib/theme.ts';
 import { masks } from '../engine/greenhouse/plan.ts';
 
 type Props = {
@@ -91,9 +92,8 @@ export function GreenhouseTop({ house: h, flow, plan, mode, selected, onSelect, 
     const ctx = cv.getContext('2d');
     if (!ctx) return null;
     const img = ctx.createImageData(cv.width, cv.height);
-    // зелёный - осело на очаге, оранжевый - мимо
-    const hex = (c: string) => [1, 3, 5].map((k) => parseInt(c.slice(k, k + 2), 16));
-    const HIT = hex(GH_HIT), MISS = hex(GH_MISS);
+    // зелёный - осело на очаге, коралл - мимо (мимо ещё и штриховкой: контраст красок всего 1,9)
+    const HIT = themeRgb('--color-leaf'), MISS = themeRgb('--color-plume');
     const tgt = masks(h, flow).target;
     const norm = h.rateLM2 * cellM * cellM;
     // два прохода сглаживания 3x3: частицы дают шум, облако читается пятном
@@ -122,11 +122,13 @@ export function GreenhouseTop({ house: h, flow, plan, mode, selected, onSelect, 
         const px = narrow ? rows - 1 - r : c;
         const py = narrow ? c : r;
         const o = (py * cv.width + px) * 4;
-        const [r0, g0, b0] = tgt[r * cols + c] ? HIT : MISS;
+        const hit = tgt[r * cols + c];
+        const [r0, g0, b0] = hit ? HIT : MISS;
+        const ah = hit || (px + py) % 3 === 0 ? a : a * 0.3;
         img.data[o] = r0;
         img.data[o + 1] = g0;
         img.data[o + 2] = b0;
-        img.data[o + 3] = Math.round(a * 255);
+        img.data[o + 3] = Math.round(ah * 255);
       }
     ctx.putImageData(img, 0, 0);
     return cv.toDataURL();
@@ -195,7 +197,7 @@ export function GreenhouseTop({ house: h, flow, plan, mode, selected, onSelect, 
         {/* очаги вдоль ряда */}
         {h.hotspots.map((s) => {
           const a = hotspotHalf(h, s);
-          return <rect key={s.id} {...R(s.x - a, s.y - h.rowW / 2, a * 2, h.rowW)} rx={0.3} fill="none" stroke="#FFFFFF" strokeWidth={1} strokeDasharray="0.3 0.3" opacity={0.8} vectorEffect="non-scaling-stroke" />;
+          return <rect key={s.id} {...R(s.x - a, s.y - h.rowW / 2, a * 2, h.rowW)} rx={0.3} fill="none" stroke="var(--color-necrosis)" strokeWidth={1} strokeDasharray="0.3 0.3" opacity={0.8} vectorEffect="non-scaling-stroke" />;
         })}
         {/* осадок тумана */}
         {layers.plan && heat && <image href={heat} {...R(0, 0, L, W)} preserveAspectRatio="none" style={{ mixBlendMode: 'screen' }} />}

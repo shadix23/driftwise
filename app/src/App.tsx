@@ -1,8 +1,8 @@
 import NumberFlow from '@number-flow/react';
 import { lazy, Suspense, useCallback, useEffect, useId, useMemo, useRef, useState } from 'react';
 import { AnimatePresence, motion } from 'motion/react';
-import { AlertTriangle, ArrowRight, Camera, Download, Eye, Hexagon, Layers, Plane, RotateCcw, Upload, Wind } from 'lucide-react';
-import { Hint, Ring } from './components/ui';
+import { AlertTriangle, ArrowUpRight, Camera, Download, Eye, Hexagon, Layers, Plane, RotateCcw, Upload, Wind } from 'lucide-react';
+import { Hint } from './components/ui';
 import MapStage, { type Mode, type Stage } from './components/MapStage';
 import WeatherStrip from './components/WeatherStrip';
 import WindBar, { type Anemo } from './components/WindBar';
@@ -258,8 +258,8 @@ export default function App() {
       {/* шапка: знак, поле или теплица, снимки */}
       <header className="flex flex-wrap items-center gap-3 pb-3 sm:gap-4">
         <a href="#" className="flex items-center gap-2.5" aria-label="DriftWise">
-          <img src="/brand/logo-3d-96.png" alt="" width={34} height={34} className="size-[34px] rounded-[10px]" aria-hidden />
-          <span className="font-display text-[20px] font-semibold tracking-[-0.03em] text-ink">DriftWise</span>
+          <img src="/brand/logo-180.png" alt="" width={28} height={28} className="size-7 rounded-[8px]" aria-hidden />
+          <span className="text-[19px] font-semibold tracking-[-0.025em] text-ink">DriftWise</span>
         </a>
         <div className="ml-auto flex rounded-full border border-line-2 p-0.5 sm:ml-2" role="radiogroup" aria-label="Режим">
           {(
@@ -273,8 +273,6 @@ export default function App() {
             </button>
           ))}
         </div>
-        {/* строка про кейс: одна, без плашки */}
-        <p className="order-4 w-full text-[13.5px] leading-snug text-ink-2 sm:order-none sm:w-auto sm:max-w-[420px] xl:max-w-none">Smart Bloom: лечим до цветения, чтобы растение зацвело здоровым, а пчёлы - чистыми.</p>
         {world === 'field' && (
           <nav className="order-3 -mx-3 flex w-[calc(100%+1.5rem)] gap-2 overflow-x-auto px-3 scrollbar-none sm:order-none sm:mx-0 sm:ml-auto sm:w-auto sm:px-0" aria-label="Снимки">
             {[...SCENES].sort((a, b) => ORDER.indexOf(a.id) - ORDER.indexOf(b.id)).map((s) => {
@@ -309,16 +307,16 @@ export default function App() {
       </header>
 
       {world === 'greenhouse' ? (
-        <Suspense fallback={<div className="card grid h-[70svh] place-items-center text-[14px] text-ink-3">Загружаю теплицу</div>}>
+        <Suspense fallback={<div className="grid h-[70svh] place-items-center rounded-[14px] border border-line bg-surface text-[14px] text-ink-3" role="status">Загружаю теплицу</div>}>
           <GreenhouseMode />
         </Suspense>
       ) : (
       <main className="grid gap-4 lg:grid-cols-[minmax(0,1fr)_380px] lg:gap-4">
         {/* карта */}
-        <div className="card min-w-0 p-2 sm:p-2.5">
+        <div className="min-w-0">
           {/* ряд действий одной строкой: кнопки есть всегда, меняется только их состояние, карта не прыгает */}
-          <div className="flex items-center gap-x-3 px-2 pb-2 pt-1 text-ink sm:px-2.5">
-            <h1 className="min-w-0 truncate font-display text-[17px] font-semibold tracking-[-0.015em] sm:text-[19px]">{scene.title}</h1>
+          <div className="flex items-center gap-x-3 pb-3 pt-1 text-ink">
+            <h1 className="min-w-0 truncate text-[17px] font-medium tracking-[-0.02em] sm:text-[19px]">{scene.title}</h1>
             <span className="hidden min-w-0 truncate text-[13.5px] text-ink-3 2xl:inline">{scene.place}</span>
             <div className="ml-auto flex shrink-0 items-center gap-1.5">
               <div className="flex rounded-full border border-line-2 p-0.5" role="group" aria-label="Вид карты">
@@ -415,8 +413,8 @@ export default function App() {
         </div>
 
         {/* правая колонка: итог, риск, окно и детали по вкладкам; высота колонки не больше экрана */}
-        <aside className="order-2 flex min-w-0 flex-col gap-3 lg:order-none lg:col-start-2 lg:row-span-2 lg:row-start-1 lg:max-h-[calc(100svh-84px)]" aria-label="Итог">
-          <div className="card shrink-0 divide-y divide-line">
+        <aside className="order-2 flex min-w-0 flex-col lg:order-none lg:col-start-2 lg:row-span-2 lg:row-start-1 lg:max-h-[calc(100svh-84px)]" aria-label="Итог">
+          <div className="flex min-h-0 flex-col divide-y divide-line rounded-[14px] border border-line bg-surface">
             <div className="px-5 py-4">
               <Compare plan={plan} stage={stage} mode={mode} onMode={setMode} onExport={onExport} />
             </div>
@@ -437,12 +435,12 @@ export default function App() {
                 onLive={onLive}
               />
             </div>
-          </div>
 
-          {/* вкладки есть с самого начала (неготовые неактивны), поэтому колонка не меняет высоту по шагам */}
-          <div className="card flex min-h-0 shrink flex-col p-2">
+          {/* детали по вкладкам: появляются после анализа, в той же панели под разделителем */}
+          {tabs.some((t) => t.ok) && (
+          <div className="flex min-h-0 shrink flex-col p-2">
             <div className="flex shrink-0 gap-1" role="tablist" aria-label="Детали">
-              {tabs.map((t) => (
+              {tabs.filter((t) => t.ok).map((t) => (
                 <button
                   key={t.id}
                   type="button"
@@ -485,13 +483,15 @@ export default function App() {
               )}
             </AnimatePresence>
           </div>
+          )}
+          </div>
         </aside>
       </main>
       )}
 
       {/* закреплённая кнопка на телефоне */}
       {world === 'field' && (
-        <div className="fixed inset-x-0 bottom-0 z-20 border-t border-line bg-bg/90 px-3 pb-[calc(12px+env(safe-area-inset-bottom))] pt-3 backdrop-blur lg:hidden">
+        <div className="fixed inset-x-0 bottom-0 z-20 border-t border-line bg-bg px-3 pb-[calc(12px+env(safe-area-inset-bottom))] pt-3 lg:hidden">
           <CtaButton {...cta} compact />
         </div>
       )}
@@ -544,7 +544,7 @@ function UploadPanel({ info, stage, onWidth }: { info: UploadInfo; stage: Stage;
             placeholder="например, 150"
             aria-invalid={bad}
             aria-describedby={`${id}-h`}
-            className="focus-ring h-10 min-w-0 flex-1 rounded-[10px] border border-line-2 bg-surface px-3 text-[15px] text-ink num placeholder:text-ink-4"
+            className="focus-ring h-10 min-w-0 flex-1 rounded-[10px] border border-line-2 bg-surface px-3 text-[15px] text-ink num placeholder:text-ink-3"
           />
           <button type="submit" disabled={!val || bad} className="press focus-ring h-10 rounded-[10px] bg-ink px-4 font-semibold text-bg disabled:opacity-40">
             Задать
@@ -569,7 +569,7 @@ function UploadPanel({ info, stage, onWidth }: { info: UploadInfo; stage: Stage;
 function Compare({ plan, stage, mode, onMode, onExport }: { plan: Plan | null; stage: Stage; mode: Mode; onMode: (m: Mode) => void; onExport: (k: 'kml' | 'csv' | 'geojson') => void }) {
   const fmt = (v: number) => (v < 100 ? Math.round(v * 10) / 10 : Math.round(v));
   const nf = (v: number) => ({ minimumFractionDigits: v < 100 ? 1 : 0, maximumFractionDigits: v < 100 ? 1 : 0 });
-  const label = <h2 className="text-[14px] font-medium text-ink-2">Расход раствора</h2>;
+  const label = <h2 className="cap">Расход раствора</h2>;
   if (!plan || (stage !== 'drift' && stage !== 'plan')) {
     return (
       <section aria-label="Расход раствора" className="min-h-[124px]">
@@ -585,11 +585,11 @@ function Compare({ plan, stage, mode, onMode, onExport }: { plan: Plan | null; s
     return (
       <section aria-label="Расход раствора" className="min-h-[124px]">
         <span className="block text-[14px] font-medium text-ink-2">Сплошная обработка</span>
-        <span className="mt-1.5 block font-display text-[48px] font-semibold leading-none tracking-[-0.035em] text-plume num">
+        <span className="mt-1.5 block text-[48px] font-medium leading-none tracking-[-0.035em] text-plume num">
           <NumberFlow value={fmt(v)} locales="ru-RU" format={nf(v)} />
           <span className="ml-1.5 text-[24px] font-medium">л</span>
         </span>
-        <p className="mt-2 text-[14px] text-ink-2">Оранжевое облако на карте: всё это уходит мимо очагов.</p>
+        <p className="mt-2 text-[14px] text-ink-2">Коралловое облако на карте: всё это уходит мимо очагов.</p>
       </section>
     );
   }
@@ -603,14 +603,14 @@ function Compare({ plan, stage, mode, onMode, onExport }: { plan: Plan | null; s
       <div className="grid grid-cols-[1fr_auto] items-end gap-3" role="radiogroup" aria-label="Что показать на карте">
         <button type="button" role="radio" aria-checked={mode === 'smart'} onClick={() => onMode('smart')} className={`press focus-ring -m-1.5 rounded-[14px] p-1.5 text-left transition-opacity ${mode === 'smart' ? '' : 'opacity-55'}`}>
           <span className="block text-[14px] font-medium text-ink-2">DriftWise, в цель</span>
-          <span className="mt-1 block font-display text-[68px] font-semibold leading-[0.95] tracking-[-0.045em] text-leaf num">
+          <span className="mt-1 block text-[68px] font-medium leading-[0.95] tracking-[-0.045em] text-leaf num">
             <NumberFlow value={fmt(s)} locales="ru-RU" format={nf(s)} />
             <span className="ml-1.5 text-[28px] font-medium tracking-[-0.02em]">л</span>
           </span>
         </button>
         <button type="button" role="radio" aria-checked={mode === 'blanket'} onClick={() => onMode('blanket')} className={`press focus-ring -m-1.5 rounded-[14px] p-1.5 pb-2 text-right transition-opacity ${mode === 'blanket' ? '' : 'opacity-70'}`}>
           <span className="block text-[14px] text-ink-2">сплошная</span>
-          <span className="block font-display text-[26px] font-semibold leading-none text-plume num">
+          <span className="block text-[26px] font-medium leading-none text-plume num">
             {fmt(b).toLocaleString('ru-RU')}
             <span className="ml-1 text-[16px] font-medium">л</span>
           </span>
@@ -642,27 +642,25 @@ function Compare({ plan, stage, mode, onMode, onExport }: { plan: Plan | null; s
 
 function BeeRisk({ risk, ready, blanket, showBlanket, hives }: { risk: number; ready: boolean; blanket: number; showBlanket: boolean; hives: number }) {
   const lv = riskLabel(risk);
-  // «в цель» зелёным, всё, что выше низкого, оранжевым «мимо»
+  // низкий риск зелёным («в цель»), всё, что выше, кораллом «мимо»
   const color = lv.c === 'safe' ? 'var(--color-ok)' : 'var(--color-rust)';
   return (
     <section aria-label="Риск для пчёл">
       <div className="flex items-center gap-2">
-        <h2 className="text-[14px] font-medium text-ink-2">Риск для пчёл</h2>
+        <h2 className="cap">Риск для пчёл</h2>
         <Hint side="right">Балл 0-100: какая доля препарата долетает до ульев и цветения, с поправкой на то, летают ли пчёлы в выбранный час. До 20 низкий, до 50 средний. Оценка модели на этом снимке.</Hint>
       </div>
-      <div className="mt-2 flex items-center gap-6">
-        {ready ? (
-          <Ring value={risk / 100} size={100} stroke={8} color={color} label="Риск для пчёл" numClass="text-[30px]">
-            <span className="mt-1 text-[13px] font-medium" style={{ color }}>
-              {lv.t}
-            </span>
-          </Ring>
-        ) : (
-          <div className="grid size-[100px] shrink-0 place-items-center rounded-full border-2 border-dashed border-line-2 px-3 text-center text-[13px] leading-tight text-ink-3">после шага «сплошная»</div>
-        )}
-        <div className="grid gap-3">
+      <div className="mt-3 flex items-end gap-8">
+        {/* одно главное число: балл риска, без кольца */}
+        <div className="min-w-[96px]" role="img" aria-label={ready ? `Риск для пчёл ${risk} из 100, ${lv.t}` : 'Риск для пчёл появится после шага «сплошная»'}>
+          <div className="text-[40px] font-medium leading-none tracking-[-0.03em] num" style={{ color: ready ? color : 'var(--color-ink-3)' }}>
+            {ready ? <NumberFlow value={risk} /> : '-'}
+          </div>
+          <div className="mt-1.5 text-[13.5px]" style={{ color: ready ? color : 'var(--color-ink-3)' }}>{ready ? lv.t : 'после шага «сплошная»'}</div>
+        </div>
+        <div className="flex gap-8">
           <div>
-            <div className="flex items-center gap-2 font-display text-[24px] font-semibold text-ink num">
+            <div className="flex items-center gap-2 text-[24px] font-medium leading-none text-ink num">
               <svg width="15" height="15" viewBox="-7 -7 14 14" aria-hidden>
                 <path d="M5.2 -3V3L0 6L-5.2 3V-3L0 -6Z" fill="none" stroke="var(--color-ink)" strokeWidth="1.6" />
               </svg>
@@ -673,7 +671,7 @@ function BeeRisk({ risk, ready, blanket, showBlanket, hives }: { risk: number; r
           <AnimatePresence initial={false}>
             {showBlanket && (
               <motion.div initial={{ opacity: 0, x: -6 }} animate={{ opacity: 1, x: 0 }} exit={{ opacity: 0 }} transition={{ duration: 0.24 }}>
-                <div className="font-display text-[24px] font-semibold text-plume line-through decoration-2 num">{blanket}</div>
+                <div className="text-[24px] font-medium leading-none text-plume line-through decoration-2 num">{blanket}</div>
                 <div className="text-[13.5px] text-ink-2">при сплошной</div>
               </motion.div>
             )}
@@ -690,13 +688,13 @@ function CtaButton({ label, icon, on, disabled, compact, final }: { label: strin
       type="button"
       onClick={on}
       disabled={disabled}
-      className={`press focus-ring group flex items-center justify-center gap-2.5 rounded-full bg-btn font-semibold text-btn-ink transition-colors hover:bg-btn-hover disabled:opacity-60 ${final ? 'ring-2 ring-leaf ring-offset-2 ring-offset-surface' : ''} ${compact ? 'h-[52px] w-full text-[16px]' : 'h-11 min-w-[256px] px-5 text-[15px]'}`}
+      className={`press focus-ring group flex items-center justify-center gap-2.5 rounded-full bg-btn font-semibold text-btn-ink transition-colors hover:bg-btn-hover disabled:opacity-60 ${compact ? 'h-12 w-full text-[16px]' : 'h-11 min-w-[256px] px-5 text-[15px]'}`}
     >
       <AnimatePresence mode="popLayout" initial={false}>
         <motion.span key={label} className="flex items-center gap-2.5" initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: -8 }} transition={{ duration: 0.22, ease: [0.16, 1, 0.3, 1] }}>
           {icon}
           {label}
-          {!disabled && !final && <ArrowRight size={16} className="transition-transform duration-200 group-hover:translate-x-[3px]" />}
+          {!disabled && !final && <ArrowUpRight size={16} className="transition-transform duration-[180ms] group-hover:translate-x-[2px] group-hover:-translate-y-[2px]" />}
         </motion.span>
       </AnimatePresence>
     </button>

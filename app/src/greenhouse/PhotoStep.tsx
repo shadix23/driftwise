@@ -26,12 +26,12 @@ export function PhotoStep({ src, onCount }: { src: string; onCount?: (n: number)
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [src]);
   return (
-    <div className="relative overflow-hidden rounded-xl" style={{ aspectRatio: String(ratio) }}>
+    <div className="relative overflow-hidden rounded-[14px]" style={{ aspectRatio: String(ratio) }}>
       <img ref={img} src={src} alt="Ряд томата в теплице, фото с телефона" onLoad={run} className="absolute inset-0 h-full w-full object-cover" />
       {dets.map((d) => (
         <span
           key={d.id}
-          className="absolute rounded-md border-2 border-white shadow-[0_0_0_1px_rgba(0,0,0,0.4)]"
+          className="absolute rounded-md border-2 border-necrosis ring-1 ring-bg/40"
           style={{ left: `${d.box.x * 100}%`, top: `${d.box.y * 100}%`, width: `${Math.max(3, d.box.w * 100)}%`, height: `${Math.max(3, d.box.h * 100)}%` }}
         />
       ))}

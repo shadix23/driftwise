@@ -12,7 +12,7 @@ import { GreenhousePanel } from './GreenhousePanel.tsx';
 import { GreenhouseTop } from './GreenhouseTop.tsx';
 import { CROP_LABEL, GH_THEME, ru } from './labels.ts';
 import { PhotoStep } from './PhotoStep.tsx';
-import { ChevronLeft } from 'lucide-react';
+import { ArrowUpRight, ChevronLeft } from 'lucide-react';
 
 export const GH_STEPS = ['Фото', 'Очаги', 'Поток', 'План', 'Шмели и климат'] as const;
 
@@ -65,13 +65,13 @@ export default function GreenhouseMode({ house: base = DEMO_HOUSE, climate: seri
   return (
     <div style={GH_THEME} className="grid gap-5 lg:grid-cols-[minmax(0,1fr)_380px] lg:gap-6">
       <div className="min-w-0 space-y-5">
-        <div className="card overflow-hidden p-3 sm:p-4">
-          <div className="mb-3 flex items-center gap-3 px-1">
-            <h2 className="min-w-0 flex-1 truncate text-[15px] font-semibold text-ink">Теплица 1, {CROP_LABEL[crop].toLowerCase()}</h2>
-            <span className="shrink-0 font-mono text-[12px] text-ink-3 num max-sm:hidden">
+        <div className="min-w-0">
+          <div className="mb-3 flex items-center gap-3">
+            <h2 className="min-w-0 flex-1 truncate text-[17px] font-medium tracking-[-0.02em] text-ink sm:text-[19px]">Теплица 1, {CROP_LABEL[crop].toLowerCase()}</h2>
+            <span className="shrink-0 text-[13px] text-ink-3 num max-sm:hidden">
               {base.lengthM}×{ru(base.spans * base.spanW)} м
             </span>
-            <span className="shrink-0 font-mono text-[12px] text-ink-3 num" aria-live="polite">
+            <span className="shrink-0 text-[13px] text-ink-3 num" aria-live="polite">
               {step + 1}/{GH_STEPS.length}
             </span>
             {step > 0 && (
@@ -79,8 +79,9 @@ export default function GreenhouseMode({ house: base = DEMO_HOUSE, climate: seri
                 <ChevronLeft size={16} />
               </button>
             )}
-            <button type="button" onClick={() => go(step + 1)} className="press focus-ring shrink-0 rounded-full bg-leaf px-3.5 py-1.5 text-[13px] font-medium text-bg hover:bg-leaf-hover max-lg:min-h-10">
+            <button type="button" onClick={() => go(step + 1)} className="press focus-ring group flex h-10 shrink-0 items-center gap-1.5 rounded-full bg-btn px-4 text-[14px] font-semibold text-btn-ink transition-colors hover:bg-btn-hover">
               {last ? 'Сначала' : GH_STEPS[step + 1]}
+              {!last && <ArrowUpRight size={16} className="transition-transform duration-[180ms] group-hover:translate-x-[2px] group-hover:-translate-y-[2px]" />}
             </button>
           </div>
           {step === 0 ? (
@@ -90,12 +91,12 @@ export default function GreenhouseMode({ house: base = DEMO_HOUSE, climate: seri
           )}
         </div>
         {step >= 4 && (
-          <div className="card p-3 sm:p-4">
+          <div className="border-t border-line pt-4">
             <ClimateStrip series={series} report={climate} />
           </div>
         )}
       </div>
-      <aside className="card p-4 sm:p-5">
+      <aside className="self-start rounded-[14px] border border-line bg-surface p-4 sm:p-5">
         <GreenhousePanel
           step={step}
           house={base}

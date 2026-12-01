@@ -54,7 +54,7 @@ export function ClimateStrip({ series, report, now }: { series: ClimateHour[]; r
           ))}
         </div>
       </div>
-      <div className="mt-1 flex justify-between font-mono text-[11px] text-ink-3 num">
+      <div className="mt-1 flex justify-between text-[13px] text-ink-3 num">
         {[0, 6, 12, 18, 24].map((x) => (
           <span key={x}>{String(x).padStart(2, '0')}</span>
         ))}

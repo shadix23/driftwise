@@ -20,11 +20,11 @@ const ru1 = (x: number) => x.toFixed(1).replace('.', ',');
 
 export default function WindBar({ value, fromForecast, vent, onChange, onReset, showMeasure, onMeasure }: Props) {
   return (
-    <section className="card px-4 py-3.5 sm:px-5" aria-label="Ветер">
+    <section className="border-t border-line pt-4" aria-label="Ветер">
       <div className="flex flex-col gap-4 md:flex-row md:items-center md:gap-6">
         <div className="flex items-center gap-2.5 md:w-[104px] md:shrink-0 md:flex-col md:items-start md:gap-2">
-          <span className="flex items-center gap-2 font-display text-[17px] font-semibold tracking-[-0.015em] text-ink">
-            <Wind size={20} className="text-wind" /> Ветер
+          <span className="cap flex items-center gap-2">
+            <Wind size={15} className="text-wind" /> Ветер
           </span>
           <div className="ml-auto flex items-center gap-1 md:ml-0">
             <button type="button" onClick={() => onMeasure(!showMeasure)} aria-pressed={showMeasure} aria-label="Ручной замер анемометра" title="Замер" className={`press focus-ring grid size-8 place-items-center rounded-full border max-lg:size-9 ${showMeasure ? 'border-ink bg-ink text-bg' : 'border-line-2 text-ink-3 hover:text-ink'}`}>
@@ -46,7 +46,7 @@ export default function WindBar({ value, fromForecast, vent, onChange, onReset, 
         <div className="flex items-center gap-4 border-line md:border-l md:pl-6">
           <Compass dir={value.dir} onChange={(d) => onChange({ dir: d })} />
           <div className="leading-tight">
-            <div className="font-display text-[26px] font-semibold tracking-[-0.03em] text-ink num">{Math.round(value.dir)}°</div>
+            <div className="text-[26px] font-medium tracking-[-0.03em] text-ink num">{Math.round(value.dir)}°</div>
             <div className="mt-1 text-[13px] text-ink-3">{vent ? 'вентиляция' : `с ${dirName(value.dir)}`}</div>
           </div>
         </div>
@@ -74,7 +74,7 @@ function Range({ label, v, min, max, step, on }: { label: string; v: number; min
   return (
     <label className="grid grid-cols-[64px_74px_minmax(0,1fr)] items-center gap-2 sm:grid-cols-[72px_84px_minmax(0,1fr)]">
       <span className="text-[14px] text-ink-2">{label}</span>
-      <span className="font-display text-[15px] font-medium text-ink num">
+      <span className="text-[15px] font-medium text-ink num">
         {ru1(v)} <span className="text-[13px] text-ink-3">м/с</span>
       </span>
       <input type="range" min={min} max={max} step={step} value={v} onChange={(e) => on(Number(e.target.value))} className="sb-range w-full" style={{ background: `linear-gradient(90deg, var(--color-wind) ${pct}%, var(--color-line-2) ${pct}%)` }} />

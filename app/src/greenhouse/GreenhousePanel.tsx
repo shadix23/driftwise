@@ -14,7 +14,7 @@ import { ACTION_COLOR, CROP_LABEL, GH_CLASS, MODE_LABEL, PRODUCT_SHORT, ru } fro
 export function Segmented<T extends string>({ value, options, onChange, label, mark }: { value: T; options: { v: T; t: string }[]; onChange: (v: T) => void; label: string; mark?: T }) {
   const id = useId();
   return (
-    <div className="grid gap-1 rounded-xl bg-surface-2 p-1" style={{ gridTemplateColumns: `repeat(${options.length}, minmax(0, 1fr))` }} role="radiogroup" aria-label={label}>
+    <div className="grid gap-1 rounded-full border border-line-2 p-0.5" style={{ gridTemplateColumns: `repeat(${options.length}, minmax(0, 1fr))` }} role="radiogroup" aria-label={label}>
       {options.map((o) => (
         <button
           key={o.v}
@@ -22,9 +22,9 @@ export function Segmented<T extends string>({ value, options, onChange, label, m
           role="radio"
           aria-checked={value === o.v}
           onClick={() => onChange(o.v)}
-          className={`press focus-ring relative rounded-[9px] px-1 py-1.5 text-[12.5px] max-lg:min-h-10 ${value === o.v ? 'text-bg' : 'text-ink-2 hover:text-ink'}`}
+          className={`press focus-ring relative rounded-full px-1 py-1.5 text-[13px] max-lg:min-h-10 ${value === o.v ? 'text-bg' : 'text-ink-2 hover:text-ink'}`}
         >
-          {value === o.v && <motion.span layoutId={`seg-${id}`} className="absolute inset-0 rounded-[9px] bg-ink" transition={{ type: 'spring', stiffness: 500, damping: 38 }} />}
+          {value === o.v && <motion.span layoutId={`seg-${id}`} className="absolute inset-0 rounded-full bg-ink" transition={{ type: 'spring', stiffness: 500, damping: 38 }} />}
           <span className="relative inline-flex items-center gap-1.5 truncate">
             {o.t}
             {mark === o.v && <span className="size-1.5 shrink-0 rounded-full bg-leaf" aria-label="рекомендовано" />}
@@ -56,7 +56,7 @@ function Stepper({ value, onChange, min, max, step, label, fmt }: { value: numbe
   return (
     <div className="flex items-center gap-2" role="group" aria-label={label}>
       <button type="button" className={btn} onClick={() => set(value - step)} disabled={value <= min} aria-label="Меньше"><Minus size={14} /></button>
-      <span className="min-w-[78px] text-center font-mono text-[13px] text-ink num" aria-live="polite">{fmt(value)}</span>
+      <span className="min-w-[78px] text-center text-[13px] text-ink num" aria-live="polite">{fmt(value)}</span>
       <button type="button" className={btn} onClick={() => set(value + step)} disabled={value >= max} aria-label="Больше"><Plus size={14} /></button>
     </div>
   );
@@ -111,8 +111,8 @@ export function GreenhousePanel(p: Props) {
           <div className="flex items-baseline gap-3 px-3.5 py-2.5">
             <span className="size-2 shrink-0 translate-y-[-1px] rounded-full" style={{ background: GH_CLASS[sel.cls].color }} />
             <span className="flex-1 text-[14px] text-ink">{GH_CLASS[sel.cls].label}</span>
-            <span className="font-mono text-[13px] text-ink-2 num">ряд {sel.row + 1}</span>
-            <span className="font-mono text-[13px] text-ink-2 num">{sel.areaM2} м²</span>
+            <span className="text-[13px] text-ink-2 num">ряд {sel.row + 1}</span>
+            <span className="text-[13px] text-ink-2 num">{sel.areaM2} м²</span>
           </div>
         </section>
       )}
@@ -125,7 +125,7 @@ export function GreenhousePanel(p: Props) {
                 <button type="button" disabled={p.step === 0} onClick={() => p.onSelect(p.selected === s.id ? null : s.id)} className={`press focus-ring flex w-full items-center gap-3 rounded-lg px-1 py-1.5 text-left text-[13px] max-lg:min-h-11 ${p.selected === s.id ? 'bg-surface-2' : 'enabled:hover:bg-surface-2'}`}>
                   <img src={s.photo.src} alt="" className="size-9 shrink-0 rounded-full border border-white object-cover" style={{ objectPosition: s.photo.pos }} />
                   <span className="flex-1 truncate text-ink">{GH_CLASS[s.cls].label}</span>
-                  <span className="font-mono text-ink-2 num">ряд {s.row + 1}</span>
+                  <span className="text-ink-2 num">ряд {s.row + 1}</span>
                 </button>
               </li>
             ))}
@@ -135,15 +135,15 @@ export function GreenhousePanel(p: Props) {
       {p.step >= 3 && (<>
       <Block title="Раствор" hint={<>Сплошная обработка всей теплицы с той же нормой против участков по очагам. Норму задаёт хозяйство: надёжного источника для тепличного томата нет, 0,12 л на кв. м по умолчанию без источника. Модель.</>}>
         <div className="flex items-end justify-between gap-3">
-          <div className="font-mono text-[40px] font-medium leading-none tracking-[-0.03em] text-ink num">
+          <div className="text-[40px] font-medium leading-none tracking-[-0.03em] text-leaf num">
             <NumberFlow value={Number(plan.smart.liters.toFixed(1))} locales="ru-RU" />
             <span className="ml-1.5 font-sans text-[15px] font-normal tracking-normal text-ink-3">л</span>
           </div>
           <div className="pb-1 text-right">
-            <div className="font-mono text-[15px] text-ink-3 line-through decoration-ink-3/60 num">{ru(plan.blanket.liters, 0)} л</div>
-            <div className="mt-0.5 font-mono text-[13px] text-ink-2 num">
+            <div className="text-[15px] text-plume line-through decoration-plume/60 num">{ru(plan.blanket.liters, 0)} л</div>
+            <div className="mt-0.5 text-[13px] text-ink-2 num">
               {ru(plan.smart.flowerAreaM2, 0)} <span className="text-ink-3">из</span> {ru(plan.blanket.flowerAreaM2, 0)} м²
-              <span className="ml-1 font-sans text-[11px] text-ink-3">цветущих рядов</span>
+              <span className="ml-1 font-sans text-[13px] text-ink-3">цветущих рядов</span>
             </div>
           </div>
         </div>
@@ -157,15 +157,15 @@ export function GreenhousePanel(p: Props) {
         <Segmented label="Вентиляция" value={p.mode} onChange={p.onMode} mark={p.best} options={(['off', 'haf', 'vent'] as VentMode[]).map((v) => ({ v, t: MODE_LABEL[v] }))} />
         <div className="mt-3 flex items-baseline justify-between text-[13px]">
           <span className="text-ink-3">у ульев</span>
-          <span className={`font-mono num ${plan.smart.hiveLoad > 0.005 ? 'text-rust' : 'text-ink'}`}>{ru(plan.smart.hiveLoad * 100, 2)}%</span>
+          <span className={`num ${plan.smart.hiveLoad > 0.005 ? 'text-rust' : 'text-ink'}`}>{ru(plan.smart.hiveLoad * 100, 2)}%</span>
         </div>
         <div className="mt-1 flex items-baseline justify-between text-[13px]">
           <span className="text-ink-3">на очагах</span>
-          <span className="font-mono text-ink num">{ru(plan.smart.onTarget * 100, 0)}%</span>
+          <span className="text-ink num">{ru(plan.smart.onTarget * 100, 0)}%</span>
         </div>
       </Block>
 
-      <Block title="Участки" right={<span className="font-mono text-[12px] text-ink-3 num">{ru(plan.routeM, 0)} м, {Math.round(bees.sprayMin)} мин</span>}>
+      <Block title="Участки" right={<span className="text-[13px] text-ink-3 num">{ru(plan.routeM, 0)} м, {Math.round(bees.sprayMin)} мин</span>}>
         <ul className="-mx-1">
           {plan.route.map((i, n) => {
             const s = plan.stops[i];
@@ -178,12 +178,12 @@ export function GreenhousePanel(p: Props) {
                   onClick={() => p.onSelect(on ? null : s.hotspot)}
                   className={`press focus-ring flex w-full items-center gap-3 rounded-lg px-1 py-1.5 text-left text-[13px] max-lg:min-h-11 ${on ? 'bg-surface-2' : 'hover:bg-surface-2'}`}
                 >
-                  <span className="grid size-5 shrink-0 place-items-center rounded-full bg-leaf font-mono text-[11px] font-semibold text-bg">{n + 1}</span>
+                  <span className="grid size-5 shrink-0 place-items-center rounded-full bg-leaf text-[13px] font-semibold text-bg">{n + 1}</span>
                   <span className="size-1.5 shrink-0 rounded-full" style={{ background: GH_CLASS[spot.cls].color }} />
                   <span className="flex-1 truncate text-ink-2">
-                    ряд {s.row + 1}, <span className="font-mono num">{ru(s.x0, 0)}-{ru(s.x1, 0)} м</span>
+                    ряд {s.row + 1}, <span className="num">{ru(s.x0, 0)}-{ru(s.x1, 0)} м</span>
                   </span>
-                  <span className="font-mono text-ink num">{ru(s.liters)} л</span>
+                  <span className="text-ink num">{ru(s.liters)} л</span>
                 </button>
               </li>
             );
@@ -212,11 +212,11 @@ export function GreenhousePanel(p: Props) {
             <li key={k} className="relative">
               <span className={`absolute left-0 right-0 top-[5px] h-px ${i === times.length - 1 ? 'hidden' : ''} bg-line-2`} />
               <span className={`relative block size-[11px] rounded-full border-2 ${i === 1 ? 'border-leaf bg-leaf' : 'border-ink-3 bg-bg'}`} />
-              <div className="mt-2 font-mono text-[14px] text-ink num">
+              <div className="mt-2 text-[14px] text-ink num">
                 {hhmm(x)}
-                <span className="text-[10px] text-ink-3">{dayMark(x)}</span>
+                <span className="text-[13px] text-ink-3">{dayMark(x)}</span>
               </div>
-              <div className="text-[11px] text-ink-3">{k}</div>
+              <div className="text-[13px] text-ink-3">{k}</div>
             </li>
           ))}
         </ol>
@@ -228,7 +228,7 @@ export function GreenhousePanel(p: Props) {
         {climate.index === null || climate.indexAfter === null ? (
           <p className="mt-4 text-[13px] text-ink-3">Норм для этой культуры в источниках нет</p>
         ) : (
-        <div className="mt-4 flex items-baseline gap-3 font-mono num">
+        <div className="mt-4 flex items-baseline gap-3 num">
           <span className="text-[28px] leading-none text-ink-3">
             <NumberFlow value={climate.index} />
           </span>
@@ -242,7 +242,7 @@ export function GreenhousePanel(p: Props) {
           {climate.actions.map((a, i) => (
             <li key={i} className="flex items-center gap-3 text-[13px]">
               <span className="h-3 w-1 shrink-0 rounded-full" style={{ background: ACTION_COLOR[a.kind] }} />
-              <span className="w-[86px] shrink-0 font-mono text-ink-2 num">
+              <span className="w-[86px] shrink-0 text-ink-2 num">
                 {String(a.from).padStart(2, '0')}-{String(a.to + 1).padStart(2, '0')}
               </span>
               <span className="flex-1 truncate text-ink" title={a.why}>

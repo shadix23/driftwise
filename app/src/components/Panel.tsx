@@ -7,7 +7,7 @@ import { CLASS_INFO } from '../engine/vision';
 import { DROPLET_LABEL } from '../engine/drift';
 import { dirName } from '../engine/weather';
 import type { Mode, Stage } from './MapStage';
-import { Hint, Ring } from './ui';
+import { Hint } from './ui';
 
 const ru = (x: number, d = 0) => x.toLocaleString('ru-RU', { maximumFractionDigits: d, minimumFractionDigits: d });
 
@@ -30,10 +30,10 @@ export function Card({ icon, title, children, right, hint }: { icon: ReactNode; 
       </section>
     );
   return (
-    <motion.section layout="position" initial={{ opacity: 0, y: 14 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.45, ease: [0.16, 1, 0.3, 1] }} className="card p-4 sm:p-5">
+    <motion.section layout="position" initial={{ opacity: 0, y: 14 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.45, ease: [0.16, 1, 0.3, 1] }} className="rounded-[14px] border border-line bg-surface p-4 sm:p-5">
       <header className="mb-3.5 flex items-center gap-2.5">
-        <span className="grid size-7 place-items-center rounded-[10px] bg-leaf-soft text-leaf">{icon}</span>
-        <h2 className="min-w-0 flex-1 truncate font-display text-[15px] font-semibold text-ink">{title}</h2>
+        <span className="text-ink-3">{icon}</span>
+        <h2 className="min-w-0 flex-1 truncate text-[15px] font-medium text-ink">{title}</h2>
         {hint && <Hint>{hint}</Hint>}
         {right}
       </header>
@@ -46,7 +46,7 @@ export function Card({ icon, title, children, right, hint }: { icon: ReactNode; 
 function Big({ value, unit, label, tone = 'text-ink' }: { value: ReactNode; unit?: string; label: string; tone?: string }) {
   return (
     <div>
-      <div className={`font-display text-[40px] font-semibold leading-none tracking-[-0.035em] num ${tone}`}>
+      <div className={`text-[40px] font-medium leading-none tracking-[-0.03em] num ${tone}`}>
         {value}
         {unit && <span className="ml-1.5 font-sans text-[15px] font-normal tracking-normal text-ink-3">{unit}</span>}
       </div>
@@ -58,7 +58,7 @@ function Big({ value, unit, label, tone = 'text-ink' }: { value: ReactNode; unit
 function Mini({ k, v }: { k: string; v: ReactNode }) {
   return (
     <div className="text-right">
-      <div className="font-display text-[16px] font-medium text-ink num">{v}</div>
+      <div className="text-[16px] font-medium text-ink num">{v}</div>
       <div className="text-[13px] text-ink-3">{k}</div>
     </div>
   );
@@ -80,10 +80,10 @@ export function VisionCard({ vision, scene }: { vision: VisionResult; scene: Sce
       <ul className="mt-4 divide-y divide-line">
         {vision.detections.slice(0, 6).map((d, i) => (
           <motion.li key={d.id} initial={{ opacity: 0, x: -6 }} animate={{ opacity: 1, x: 0 }} transition={{ delay: 0.2 + i * 0.05 }} className="flex items-center gap-3 py-2" title={`тяжесть ${Math.round(d.severity * 100)}%`}>
-            <span className="w-6 font-mono text-[13px] text-ink-3">{d.id}</span>
+            <span className="w-6 text-[13px] text-ink-3 num">{d.id}</span>
             <span className="size-2 shrink-0 rounded-full" style={{ background: CLS_COLOR[d.cls] }} />
             <span className="min-w-0 flex-1 truncate text-[13.5px] text-ink">{CLASS_INFO[d.cls].label}</span>
-            <span className="font-mono text-[13px] text-ink-3 num">{ru(d.areaM2, 0)} м²</span>
+            <span className="text-[13px] text-ink-3 num">{ru(d.areaM2, 0)} м²</span>
           </motion.li>
         ))}
         {vision.detections.length === 0 && <li className="py-2 text-[13.5px] text-ink-3">Очагов нет</li>}
@@ -93,7 +93,7 @@ export function VisionCard({ vision, scene }: { vision: VisionResult; scene: Sce
 }
 
 export function DiagnosisCard({ diag, loading }: { diag: Diagnosis | null; loading: boolean }) {
-  const badge = diag?.source === 'vlm' ? { t: 'VLM', c: 'bg-leaf-soft text-leaf' } : diag?.source === 'cache' ? { t: 'VLM, кэш', c: 'bg-surface-2 text-ink-2' } : { t: 'офлайн', c: 'bg-surface-2 text-ink-3' };
+  const badge = diag?.source === 'vlm' ? { t: 'VLM', c: 'border border-line-2 text-ink-2' } : diag?.source === 'cache' ? { t: 'VLM, кэш', c: 'border border-line-2 text-ink-2' } : { t: 'офлайн', c: 'border border-line text-ink-3' };
   const [top, ...rest] = diag?.items ?? [];
   return (
     <Card
@@ -105,7 +105,7 @@ export function DiagnosisCard({ diag, loading }: { diag: Diagnosis | null; loadi
       <AnimatePresence mode="wait">
         {loading || !diag ? (
           <motion.div key="sk" exit={{ opacity: 0 }} className="flex items-center gap-4" aria-busy="true" aria-label="VLM смотрит снимок">
-            <div className="size-[76px] animate-pulse rounded-full border-[7px] border-surface-2" />
+            <div className="h-10 w-[72px] animate-pulse rounded-[8px] bg-surface-2" />
             <div className="flex-1 space-y-2">
               {[80, 55].map((w) => (
                 <div key={w} className="h-3 animate-pulse rounded bg-surface-2" style={{ width: `${w}%` }} />
@@ -116,7 +116,10 @@ export function DiagnosisCard({ diag, loading }: { diag: Diagnosis | null; loadi
           <motion.div key="d" initial={{ opacity: 0 }} animate={{ opacity: 1 }}>
             {top && (
               <div className="flex items-center gap-4">
-                <Ring value={top.confidence} size={76} stroke={7} color="var(--color-rust)" label={top.name} />
+                <div className="w-[72px] shrink-0 text-[40px] font-medium leading-none tracking-[-0.03em] text-rust num" aria-label={`уверенность ${Math.round(top.confidence * 100)}%`}>
+                  <NumberFlow value={Math.round(top.confidence * 100)} />
+                  <span className="ml-0.5 text-[17px]">%</span>
+                </div>
                 <div className="min-w-0 flex-1">
                   <div className="text-[15px] font-semibold leading-snug text-ink">{top.name}</div>
                   <div className="mt-1 flex items-center gap-1 text-[13px] text-ink-3">
@@ -130,15 +133,15 @@ export function DiagnosisCard({ diag, loading }: { diag: Diagnosis | null; loadi
               <ul className="mt-3 space-y-1.5 border-t border-line pt-3">
                 {rest.map((it) => (
                   <li key={it.name} className="flex items-center gap-3" title={it.evidence}>
-                    <Ring value={it.confidence} size={34} stroke={3.5} color="var(--color-plume)" label={it.name} big={false} />
+                    <span className="w-10 shrink-0 text-right text-[14px] font-medium text-ink-2 num">{Math.round(it.confidence * 100)}%</span>
                     <span className="min-w-0 flex-1 text-[13px] leading-snug text-ink-2">{it.name}</span>
                   </li>
                 ))}
               </ul>
             )}
-            <details className="group mt-3 rounded-xl bg-surface-2 px-3 py-2.5 text-[13px]">
+            <details className="group mt-3 border-t border-line pt-3 text-[13.5px]">
               <summary className="flex cursor-pointer list-none items-center gap-2 font-medium text-ink [&::-webkit-details-marker]:hidden">
-                <Flower2 size={15} className="text-pollen" /> Обработка и пчёлы
+                <Flower2 size={15} className="text-ink-3" /> Обработка и пчёлы
                 <ChevronDown size={15} className="ml-auto text-ink-3 transition-transform group-open:rotate-180" />
               </summary>
               <p className="mt-2 leading-snug text-ink-2">{diag.treatment}</p>
@@ -191,7 +194,7 @@ export function DriftCard(p: DriftProps) {
           </div>
         )}
         <Slider label="Высота" value={p.releaseH} min={0.5} max={6} step={0.1} unit="м" onChange={p.onH} />
-        <div className="grid grid-cols-3 gap-1 rounded-xl bg-surface-2 p-1" role="radiogroup" aria-label="Размер капель">
+        <div className="grid grid-cols-3 gap-1 rounded-full border border-line-2 p-0.5" role="radiogroup" aria-label="Размер капель">
           {(['fine', 'medium', 'coarse'] as Droplet[]).map((d) => (
             <button
               key={d}
@@ -199,9 +202,9 @@ export function DriftCard(p: DriftProps) {
               role="radio"
               aria-checked={p.droplet === d}
               onClick={() => p.onDroplet(d)}
-              className={`press focus-ring relative rounded-[9px] py-1.5 text-[13px] max-lg:min-h-10 ${p.droplet === d ? 'text-bg' : 'text-ink-2 hover:text-ink'}`}
+              className={`press focus-ring relative rounded-full py-1.5 text-[13.5px] max-lg:min-h-10 ${p.droplet === d ? 'text-bg' : 'text-ink-2 hover:text-ink'}`}
             >
-              {p.droplet === d && <motion.span layoutId="drop-pill" className="absolute inset-0 rounded-[9px] bg-ink" transition={{ type: 'spring', stiffness: 500, damping: 38 }} />}
+              {p.droplet === d && <motion.span layoutId="drop-pill" className="absolute inset-0 rounded-full bg-ink" transition={{ type: 'spring', stiffness: 500, damping: 38 }} />}
               <span className="relative">{DROPLET_LABEL[d]}</span>
             </button>
           ))}
@@ -217,7 +220,7 @@ function Slider({ label, value, min, max, step, unit, onChange, fmt }: { label: 
     <label className="block">
       <div className="mb-1 flex items-baseline justify-between text-[13px]">
         <span className="text-ink-3">{label}</span>
-        <span className="font-mono text-ink num">
+        <span className="text-ink num">
           {fmt ? fmt(value) : value.toFixed(1).replace('.', ',')} {unit}
         </span>
       </div>
@@ -229,7 +232,7 @@ function Slider({ label, value, min, max, step, unit, onChange, fmt }: { label: 
         value={value}
         onChange={(e) => onChange(Number(e.target.value))}
         className="sb-range w-full"
-        style={{ background: `linear-gradient(90deg, var(--color-leaf) ${pct}%, rgba(255,255,255,0.1) ${pct}%)` }}
+        style={{ background: `linear-gradient(90deg, var(--color-ink-2) ${pct}%, var(--color-line-2) ${pct}%)` }}
       />
     </label>
   );
@@ -290,13 +293,13 @@ export function PlanCard({ plan, scene, mode, onMode, stage, riskB, riskS, onExp
         </p>
       )}
       {isPlan && plan.bloom && plan.bloom.level !== 'ok' && (
-        <p className="mt-3 flex gap-2 rounded-xl border border-plume/40 px-3 py-2 text-[13.5px] leading-snug text-ink">
+        <p className="mt-3 flex gap-2 border-t border-line pt-3 text-[13.5px] leading-snug text-ink">
           <TriangleAlert size={15} className="mt-0.5 shrink-0 text-plume" />
           {plan.bloom.text}
         </p>
       )}
       {isPlan && plan.untreated.length > 0 && (
-        <div className="mt-3 flex items-center gap-2 rounded-xl bg-surface-2 px-3 py-2 text-[13px] text-ink-2">
+        <div className="mt-3 flex items-center gap-2 border-t border-line pt-3 text-[13.5px] text-ink-2">
           <TriangleAlert size={15} className="shrink-0" />
           <span className="flex-1">{plan.untreated.length} у ульев не трогаем</span>
           <Hint>Эти клетки очагов слишком близко к ульям или цветению: облако задело бы их. На карте отмечены крестиком, обработать вручную или биопрепаратом.</Hint>
@@ -304,12 +307,12 @@ export function PlanCard({ plan, scene, mode, onMode, stage, riskB, riskS, onExp
       )}
       {isPlan && (
         <div className="mt-3 flex gap-2">
-          <button type="button" onClick={journal} className="press focus-ring flex flex-1 items-center justify-center gap-2 rounded-xl border border-line-2 bg-surface-2 px-3 py-2.5 text-[13px] font-medium text-ink hover:border-ink-3">
+          <button type="button" onClick={journal} className="press focus-ring flex h-10 flex-1 items-center justify-center gap-2 rounded-full border border-line-3 px-3 text-[13.5px] font-medium text-ink hover:bg-surface-2">
             {copied ? <Check size={15} className="text-leaf" /> : <ClipboardCopy size={15} />}
             {copied ? 'Скопировано' : 'Журнал пасечнику'}
           </button>
           {(['kml', 'geojson', 'csv'] as const).map((k) => (
-            <button key={k} type="button" onClick={() => onExport(k)} className="press focus-ring flex items-center justify-center gap-1.5 rounded-[12px] bg-btn px-2.5 py-2.5 font-mono text-[13px] font-medium uppercase text-btn-ink hover:brightness-110" aria-label={`Скачать предписание ${k}`}>
+            <button key={k} type="button" onClick={() => onExport(k)} className="press focus-ring flex h-10 items-center justify-center gap-1.5 rounded-full border border-line-2 px-3 font-mono text-[13px] uppercase text-ink-2 hover:bg-surface-2 hover:text-ink" aria-label={`Скачать предписание ${k}`}>
               <Download size={13} /> {k === 'geojson' ? 'json' : k}
             </button>
           ))}
@@ -323,8 +326,8 @@ function Row({ k, a, c, good }: { k: string; a: string; c: string; good?: boolea
   return (
     <tr className="border-t border-line">
       <td className="py-1.5 text-ink-2">{k}</td>
-      <td className="py-1.5 text-right font-mono text-[13px] text-plume">{a}</td>
-      <td className={`py-1.5 text-right font-mono text-[13px] ${good ? 'font-medium text-leaf' : 'text-ink'}`}>{c}</td>
+      <td className="py-1.5 text-right text-[13.5px] text-plume">{a}</td>
+      <td className={`py-1.5 text-right text-[13.5px] ${good ? 'font-medium text-leaf' : 'text-ink'}`}>{c}</td>
     </tr>
   );
 }

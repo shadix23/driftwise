@@ -150,7 +150,7 @@ export function paintField(
     ctx.fillRect(0, 0, w, h);
     ctx.globalCompositeOperation = 'source-over';
     ctx.globalAlpha = 0.32;
-    ctx.fillStyle = '#000';
+    ctx.fillStyle = `rgb(${themeRgb('--color-bg', [0, 4, 18]).join(',')})`;
     ctx.fillRect(0, 0, w, h);
     ctx.globalAlpha = 1;
     if (showMask) {
@@ -194,34 +194,68 @@ export function paintField(
   }
 }
 
-/** Карта осевшего препарата: сетка движка, растянутая со сглаживанием. Возвращает максимум. */
-export function paintDeposit(c: HTMLCanvasElement, dep: Float32Array | null, cols: number, rows: number, strong: boolean) {
+/** Карта осевшего препарата: сетка движка, растянутая со сглаживанием. Облако красится исходом:
+ *  на очаге (target) зелёная заливка, мимо коралловая штриховка поверх слабой заливки. Без target всё коралловое. */
+export function paintDeposit(c: HTMLCanvasElement, dep: Float32Array | null, cols: number, rows: number, strong: boolean, target?: Uint8Array | null) {
   const ctx = c.getContext('2d')!;
   ctx.clearRect(0, 0, c.width, c.height);
   if (!dep) return;
-  const small = document.createElement('canvas');
-  small.width = cols;
-  small.height = rows;
-  const sc = small.getContext('2d')!;
-  const im = sc.createImageData(cols, rows);
   let mx = 0;
   for (let k = 0; k < dep.length; k++) mx = Math.max(mx, dep[k]);
   const ref = Math.max(mx, 0.6);
   const cap = strong ? 190 : 105;
-  const rgb = themeRgb('--color-plume');
-  for (let k = 0; k < dep.length; k++) {
-    const a = Math.sqrt(Math.min(1, dep[k] / ref));
-    im.data[k * 4] = rgb[0];
-    im.data[k * 4 + 1] = rgb[1];
-    im.data[k * 4 + 2] = rgb[2];
-    im.data[k * 4 + 3] = Math.round(a * cap);
-  }
-  sc.putImageData(im, 0, 0);
+  const layer = (hit: boolean) => {
+    const small = document.createElement('canvas');
+    small.width = cols;
+    small.height = rows;
+    const sc = small.getContext('2d')!;
+    const im = sc.createImageData(cols, rows);
+    const rgb = themeRgb(hit ? '--color-leaf' : '--color-plume');
+    for (let k = 0; k < dep.length; k++) {
+      if (!!(target && target[k]) !== hit) continue;
+      const a = Math.sqrt(Math.min(1, dep[k] / ref));
+      im.data[k * 4] = rgb[0];
+      im.data[k * 4 + 1] = rgb[1];
+      im.data[k * 4 + 2] = rgb[2];
+      im.data[k * 4 + 3] = Math.round(a * cap);
+    }
+    sc.putImageData(im, 0, 0);
+    return small;
+  };
+  const W = c.width, H = c.height;
+  const blur = `blur(${Math.round(W / cols / 2)}px)`;
   ctx.imageSmoothingEnabled = true;
   ctx.imageSmoothingQuality = 'high';
-  ctx.filter = `blur(${Math.round(c.width / cols / 2)}px)`;
-  ctx.drawImage(small, 0, 0, c.width, c.height);
+  const miss = layer(false);
+  ctx.filter = blur;
+  ctx.globalAlpha = 0.45;
+  ctx.drawImage(miss, 0, 0, W, H);
+  // штриховка «мимо»
+  const hc = document.createElement('canvas');
+  hc.width = W;
+  hc.height = H;
+  const hg = hc.getContext('2d')!;
+  hg.filter = blur;
+  hg.drawImage(miss, 0, 0, W, H);
+  hg.filter = 'none';
+  hg.globalCompositeOperation = 'source-in';
+  hg.strokeStyle = `rgb(${themeRgb('--color-plume').join(',')})`;
+  hg.lineWidth = Math.max(1.5, W / 340);
+  hg.beginPath();
+  for (let x = -H; x < W; x += Math.max(5, W / 90)) {
+    hg.moveTo(x, H);
+    hg.lineTo(x + H, 0);
+  }
+  hg.stroke();
   ctx.filter = 'none';
+  ctx.globalAlpha = 1;
+  ctx.drawImage(hc, 0, 0);
+  if (target) {
+    ctx.filter = blur;
+    ctx.drawImage(layer(true), 0, 0, W, H);
+  }
+  ctx.filter = 'none';
+  ctx.globalAlpha = 1;
 }
 
 /** Цвета снимка по сетке: из них красятся инстансы посева. */
