@@ -13,12 +13,12 @@ export function findingsText(v: VisionResult): string {
   return `${Object.entries(by).map(([k, n]) => `${k}: ${n}`).join(', ')}; растительность ${Math.round(v.vegCover * 100)}% кадра, поражено ${(v.stressShare * 100).toFixed(1)}%`;
 }
 
-export function snapshot(img: HTMLImageElement, w = 768): string {
+export function snapshot(img: HTMLImageElement, w = 512): string {
   const c = document.createElement('canvas');
   c.width = w;
   c.height = Math.round((img.naturalHeight / img.naturalWidth) * w);
   c.getContext('2d')!.drawImage(img, 0, 0, c.width, c.height);
-  return c.toDataURL('image/jpeg', 0.82);
+  return c.toDataURL('image/jpeg', 0.7);
 }
 
 export function heuristic(v: VisionResult, crop: string): Diagnosis {
@@ -29,7 +29,7 @@ export function heuristic(v: VisionResult, crop: string): Diagnosis {
   if (has('weed')) items.push({ name: 'Очаг сорняков', confidence: 0.45, evidence: 'плотное пятно более тёмной и насыщенной зелени, чем культура' });
   return {
     source: 'heuristic',
-    summary: items.length ? `По цвету и индексам на снимке (${crop}) видны очаги стресса. Без VLM это предварительная оценка, нужен осмотр агронома.` : 'Явных очагов не видно.',
+    summary: items.length ? `Диагноз из офлайн-оценки (ИИ-сервис сейчас недоступен). По цвету и индексам на снимке (${crop}) видны очаги стресса. Без VLM это предварительная оценка, нужен осмотр агронома.` : 'Диагноз из офлайн-оценки (ИИ-сервис сейчас недоступен): явных очагов не видно.',
     items,
     treatment: has('weed') && !has('rust') ? 'Гербицид точечно по очагу сорняков.' : 'Фунгицид точечно по очагам после подтверждения диагноза на месте.',
     beeNote: 'Обрабатывать вечером или ночью, не задевать цветущие растения, предупредить пасечников заранее.',

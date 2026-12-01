@@ -1,3 +1,4 @@
+import { createHash } from 'node:crypto';
 // VLM-диагноз через любой OpenAI-совместимый API (по умолчанию Groq, Llama 4 Scout с поддержкой изображений).
 // Ключ только из окружения сервера, в браузер не попадает.
 export type DiagnoseInput = {
@@ -14,17 +15,63 @@ const SYSTEM = `Ты агроном-фитопатолог. Тебе показ�
 {"summary":"1-2 предложения, что происходит с растениями","items":[{"name":"болезнь, вредитель или стресс","confidence":0.0-1.0,"evidence":"какие признаки видно на снимке"}],"treatment":"класс обработки и способ (точечно, по очагам), без торговых названий","beeNote":"как защитить пчёл и цветущие растения при этой обработке"}
 Не выдумывай то, чего не видно. 1-3 пункта в items. Если уверенность низкая, так и скажи.`;
 
-export async function diagnose(input: DiagnoseInput, env: Env) {
-  const key = env.VLM_API_KEY;
-  if (!key) throw Object.assign(new Error('VLM_API_KEY не задан'), { status: 503 });
-  if (!input?.image?.startsWith('data:image/')) throw Object.assign(new Error('Нужен image в data URL'), { status: 400 });
-  if (input.image.length > 6_000_000) throw Object.assign(new Error('Снимок больше 4 МБ'), { status: 413 });
+// Нейтральные ошибки: текст провайдера (id организации, лимиты) наружу не уходит, детали только в лог сервера.
+const fail = (status: number, error: string, code: string) => Object.assign(new Error(error), { status, code });
+
+// Кэш ответов по хешу снимка (живёт, пока жива функция) и простой лимит частоты.
+const memCache = new Map<string, { at: number; out: Diagnosis }>();
+const CACHE_TTL = 6 * 3600_000;
+const hits = new Map<string, number[]>();
+const PER_IP = 5; // запросов в минуту с одного адреса
+const GLOBAL = 25; // и всего на функцию (защита ключа)
+
+function allow(ip: string): boolean {
+  const now = Date.now();
+  const take = (k: string, max: number) => {
+    const arr = (hits.get(k) ?? []).filter((t) => now - t < 60_000);
+    if (arr.length >= max) { hits.set(k, arr); return false; }
+    arr.push(now);
+    hits.set(k, arr);
+    return true;
+  };
+  if (hits.size > 500) hits.clear();
+  return take('*', GLOBAL) && take(ip, PER_IP);
+}
+
+type Diagnosis = Awaited<ReturnType<typeof callVlm>>;
+
+// Снимок приходит уже уменьшенным клиентом (512 px, JPEG ~0.7, около 30-60 КБ). Здесь жёсткий потолок.
+const MAX_IMAGE = 900_000;
+
+export async function diagnose(input: DiagnoseInput, env: Env, opts: { ip?: string } = {}) {
+  if (!env.VLM_API_KEY) throw fail(503, 'Диагноз по ИИ сейчас недоступен', 'vlm_unavailable');
+  if (!input?.image?.startsWith('data:image/')) throw fail(400, 'Нужен image в data URL', 'bad_request');
+  if (input.image.length > MAX_IMAGE) throw fail(413, 'Снимок слишком большой, уменьшите до 512 px', 'too_large');
+  const ck = createHash('sha256').update(input.image).update('|' + (input.crop ?? '') + '|' + (input.kind ?? '')).digest('hex');
+  const hit = memCache.get(ck);
+  if (hit && Date.now() - hit.at < CACHE_TTL) return { ...hit.out, cached: true };
+  if (!allow(opts.ip || 'local')) throw fail(429, 'Слишком много запросов, повторите через минуту', 'rate_limited');
+  try {
+    const out = await callVlm(input, env);
+    if (memCache.size > 100) memCache.clear();
+    memCache.set(ck, { at: Date.now(), out });
+    return out;
+  } catch (e) {
+    const err = e as Error & { code?: string };
+    if (err.code) throw err;
+    console.error('[diagnose] provider error:', err.message);
+    throw fail(503, 'Диагноз по ИИ сейчас недоступен', 'vlm_unavailable');
+  }
+}
+
+async function callVlm(input: DiagnoseInput, env: Env) {
+  const key = env.VLM_API_KEY!;
   const base = (env.VLM_BASE_URL || 'https://api.groq.com/openai/v1').replace(/\/$/, '');
   const model = env.VLM_MODEL || 'qwen/qwen3.8-27b';
   const ctrl = new AbortController();
-  const timer = setTimeout(() => ctrl.abort(), 20000);
+  const timer = setTimeout(() => ctrl.abort(), 24000);
   try {
-    const r = await fetch(`${base}/chat/completions`, {
+    const send = () => fetch(`${base}/chat/completions`, {
       method: 'POST',
       signal: ctrl.signal,
       headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${key}` },
@@ -45,10 +92,14 @@ export async function diagnose(input: DiagnoseInput, env: Env) {
         ],
       }),
     });
-    if (!r.ok) {
-      const t = await r.text();
-      throw Object.assign(new Error(`VLM ${r.status}: ${t.slice(0, 200)}`), { status: 502 });
+    let r = await send();
+    // лимит токенов в минуту: один повтор после паузы (по Retry-After, не дольше 8 с)
+    if (r.status === 429) {
+      const wait = Math.min(8, Math.max(2, Number(r.headers.get('retry-after')) || 4));
+      await new Promise((ok) => setTimeout(ok, wait * 1000));
+      r = await send();
     }
+    if (!r.ok) throw new Error(`VLM ${r.status}: ${(await r.text()).slice(0, 200)}`); // только в лог
     const j = await r.json();
     const text: string = j.choices?.[0]?.message?.content ?? '';
     const parsed = JSON.parse(text.slice(text.indexOf('{'), text.lastIndexOf('}') + 1));
