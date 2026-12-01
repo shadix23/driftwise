@@ -1,0 +1,84 @@
+@import "tailwindcss";
+
+/* Smart Bloom: полевой атлас агронома. Тёплая бумага, тёмно-зелёные чернила, пыльца для пчёл,
+   маджента для химического облака, бирюза для точечного выпуска. Цвет только по смыслу. */
+@theme {
+  --color-bg: #EEEADF;
+  --color-surface: #FAF8F2;
+  --color-surface-2: #F3EFE4;
+  --color-line: #DAD3C1;
+  --color-line-2: #C9C0AA;
+  --color-ink: #15221A;
+  --color-ink-2: #39473D;
+  --color-ink-3: #66705F;
+  --color-night: #111A14;
+  --color-night-2: #1C2820;
+  --color-leaf: #2F6B3D;
+  --color-leaf-soft: #DCE8D3;
+  --color-pollen: #E3AA3A;
+  --color-pollen-ink: #7E5300;
+  --color-pollen-soft: #F6E7C4;
+  --color-rust: #C4561F;
+  --color-rust-soft: #F5DCCB;
+  --color-plume: #B8327F;
+  --color-plume-soft: #F3D8E6;
+  --color-mist: #13968A;
+  --color-mist-soft: #D3EDE8;
+  --color-water: #2D6E9E;
+
+  --font-sans: "Golos Text", ui-sans-serif, system-ui, sans-serif;
+  --font-display: "Unbounded", "Golos Text", sans-serif;
+  --font-mono: "JetBrains Mono", ui-monospace, monospace;
+
+  --shadow-card: 0 1px 0 rgba(255,255,255,.7) inset, 0 1px 2px rgba(40,34,18,.06), 0 12px 32px -18px rgba(40,34,18,.28);
+  --shadow-float: 0 1px 2px rgba(0,0,0,.25), 0 14px 34px -12px rgba(0,0,0,.5);
+  --ease-out: cubic-bezier(0.2, 0, 0, 1);
+  --ease-soft: cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+html, body, #root { min-height: 100%; }
+body {
+  margin: 0;
+  background: var(--color-bg);
+  color: var(--color-ink);
+  font-family: var(--font-sans);
+  -webkit-font-smoothing: antialiased;
+  text-rendering: optimizeLegibility;
+  font-feature-settings: "tnum" 0;
+}
+/* бумажное зерно: SVG-шум, очень тихо */
+body::before {
+  content: "";
+  position: fixed; inset: 0; pointer-events: none; z-index: 0; opacity: .35;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 .35 0 0 0 0 .3 0 0 0 0 .2 0 0 0 .08 0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+}
+#root { position: relative; z-index: 1; }
+
+.num { font-variant-numeric: tabular-nums; }
+.card { background: var(--color-surface); border: 1px solid var(--color-line); border-radius: 18px; box-shadow: var(--shadow-card); }
+.hairline { border-color: var(--color-line); }
+.focus-ring:focus-visible { outline: 2px solid var(--color-ink); outline-offset: 2px; }
+button { cursor: pointer; }
+button:disabled { cursor: default; }
+
+.press { transition: transform 120ms var(--ease-out), background-color 200ms, box-shadow 200ms, color 200ms; }
+.press:active:not(:disabled) { transform: scale(0.97); }
+
+.scrollbar-none::-webkit-scrollbar { display: none; }
+.scrollbar-none { scrollbar-width: none; }
+
+@keyframes pulse-ring { 0% { transform: scale(.6); opacity: .9 } 100% { transform: scale(1.8); opacity: 0 } }
+.pulse-ring { animation: pulse-ring 1.8s var(--ease-out) infinite; transform-origin: center; transform-box: fill-box; }
+@keyframes dash { to { stroke-dashoffset: -24; } }
+.march { animation: dash 1.2s linear infinite; }
+
+@media (prefers-reduced-motion: reduce) {
+  .pulse-ring, .march { animation: none; }
+}
+
+/* ползунок: дорожка закрашивается инлайн-градиентом */
+.sb-range { -webkit-appearance: none; appearance: none; height: 4px; border-radius: 99px; outline: none; }
+.sb-range::-webkit-slider-thumb { -webkit-appearance: none; width: 18px; height: 18px; border-radius: 50%; background: var(--color-surface); border: 2px solid var(--color-ink); box-shadow: 0 2px 6px rgba(0,0,0,.18); transition: transform 120ms var(--ease-out); }
+.sb-range:active::-webkit-slider-thumb { transform: scale(1.12); }
+.sb-range::-moz-range-thumb { width: 16px; height: 16px; border-radius: 50%; background: var(--color-surface); border: 2px solid var(--color-ink); }
+.sb-range:focus-visible::-webkit-slider-thumb { outline: 2px solid var(--color-pollen); outline-offset: 2px; }

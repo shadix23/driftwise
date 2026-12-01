@@ -1,0 +1,304 @@
+// Зрение Smart Bloom: работает в браузере на любом снимке, без сети.
+// 1) спектральные индексы ExG (2g-r-b) и VARI на нормированных каналах;
+// 2) порог Оцу по ExG = маска растительности (сегментация);
+// 3) правила в HSV для стресса: хлороз и ржавчина, некроз, мучнистая роса, цветы, вода;
+// 4) сорняки: растительность темнее и насыщеннее средней культуры;
+// 5) плотностной фильтр (интегральное изображение) + связные компоненты = детекция очагов с рамками.
+import type { DetClass, Detection, Grid, VisionProfile, VisionResult } from './types';
+
+export const L = { soil: 0, veg: 1, rust: 2, necrosis: 3, mildew: 4, weed: 5, flower: 6, water: 7 } as const;
+
+export const WORK_W = 384;
+
+function rgb2hsv(r: number, g: number, b: number): [number, number, number] {
+  const mx = Math.max(r, g, b);
+  const mn = Math.min(r, g, b);
+  const d = mx - mn;
+  let h = 0;
+  if (d > 1e-6) {
+    if (mx === r) h = ((g - b) / d) % 6;
+    else if (mx === g) h = (b - r) / d + 2;
+    else h = (r - g) / d + 4;
+    h *= 60;
+    if (h < 0) h += 360;
+  }
+  return [h, mx > 0 ? d / mx : 0, mx];
+}
+
+function otsu(values: Float32Array, lo: number, hi: number, bins = 128): number {
+  const hist = new Float64Array(bins);
+  const span = hi - lo;
+  for (let i = 0; i < values.length; i++) {
+    const k = Math.min(bins - 1, Math.max(0, Math.floor(((values[i] - lo) / span) * bins)));
+    hist[k]++;
+  }
+  const total = values.length;
+  let sum = 0;
+  for (let i = 0; i < bins; i++) sum += i * hist[i];
+  let sumB = 0;
+  let wB = 0;
+  let best = 0;
+  let thr = 0;
+  for (let i = 0; i < bins; i++) {
+    wB += hist[i];
+    if (!wB) continue;
+    const wF = total - wB;
+    if (!wF) break;
+    sumB += i * hist[i];
+    const mB = sumB / wB;
+    const mF = (sum - sumB) / wF;
+    const between = wB * wF * (mB - mF) ** 2;
+    if (between > best) {
+      best = between;
+      thr = i;
+    }
+  }
+  return lo + ((thr + 0.5) / bins) * span;
+}
+
+/** плотность маски в окне (2r+1)^2 через интегральное изображение */
+function density(mask: Uint8Array, w: number, h: number, r: number): Float32Array {
+  const S = new Float64Array((w + 1) * (h + 1));
+  for (let y = 0; y < h; y++) {
+    let row = 0;
+    for (let x = 0; x < w; x++) {
+      row += mask[y * w + x];
+      S[(y + 1) * (w + 1) + x + 1] = S[y * (w + 1) + x + 1] + row;
+    }
+  }
+  const out = new Float32Array(w * h);
+  for (let y = 0; y < h; y++) {
+    const y0 = Math.max(0, y - r);
+    const y1 = Math.min(h, y + r + 1);
+    for (let x = 0; x < w; x++) {
+      const x0 = Math.max(0, x - r);
+      const x1 = Math.min(w, x + r + 1);
+      const s = S[y1 * (w + 1) + x1] - S[y0 * (w + 1) + x1] - S[y1 * (w + 1) + x0] + S[y0 * (w + 1) + x0];
+      out[y * w + x] = s / ((y1 - y0) * (x1 - x0));
+    }
+  }
+  return out;
+}
+
+type Comp = { n: number; x0: number; y0: number; x1: number; y1: number; sx: number; sy: number; dens: number };
+
+function components(mask: Uint8Array, dens: Float32Array, w: number, h: number): Comp[] {
+  const seen = new Uint8Array(w * h);
+  const out: Comp[] = [];
+  const stack = new Int32Array(w * h);
+  for (let i = 0; i < w * h; i++) {
+    if (!mask[i] || seen[i]) continue;
+    let sp = 0;
+    stack[sp++] = i;
+    seen[i] = 1;
+    const c: Comp = { n: 0, x0: w, y0: h, x1: 0, y1: 0, sx: 0, sy: 0, dens: 0 };
+    while (sp) {
+      const p = stack[--sp];
+      const x = p % w;
+      const y = (p - x) / w;
+      c.n++;
+      c.sx += x;
+      c.sy += y;
+      c.dens += dens[p];
+      if (x < c.x0) c.x0 = x;
+      if (y < c.y0) c.y0 = y;
+      if (x > c.x1) c.x1 = x;
+      if (y > c.y1) c.y1 = y;
+      const nb = [p - 1, p + 1, p - w, p + w];
+      for (let k = 0; k < 4; k++) {
+        const q = nb[k];
+        if (q < 0 || q >= w * h || seen[q] || !mask[q]) continue;
+        if ((k === 0 && x === 0) || (k === 1 && x === w - 1)) continue;
+        seen[q] = 1;
+        stack[sp++] = q;
+      }
+    }
+    out.push(c);
+  }
+  return out;
+}
+
+export function analyze(
+  img: ImageData,
+  profile: VisionProfile,
+  sizeM: { w: number; h: number },
+  cols = 48,
+): VisionResult {
+  const t0 = performance.now();
+  const { width: w, height: h, data } = img;
+  const N = w * h;
+  const exg = new Float32Array(N);
+  const H = new Float32Array(N);
+  const S = new Float32Array(N);
+  const V = new Float32Array(N);
+  for (let i = 0; i < N; i++) {
+    const r = data[i * 4] / 255;
+    const g = data[i * 4 + 1] / 255;
+    const b = data[i * 4 + 2] / 255;
+    const s = r + g + b + 1e-6;
+    exg[i] = (2 * g - r - b) / s;
+    const [hh, ss, vv] = rgb2hsv(r, g, b);
+    H[i] = hh;
+    S[i] = ss;
+    V[i] = vv;
+  }
+  const thr = Math.min(0.14, Math.max(0.03, otsu(exg, -0.4, 0.8)));
+
+  // сырые маски
+  const raw = { veg: new Uint8Array(N), stress: new Uint8Array(N), necro: new Uint8Array(N), flower: new Uint8Array(N), water: new Uint8Array(N), dark: new Uint8Array(N) };
+  let vegN = 0;
+  let mS = 0;
+  let mV = 0;
+  for (let i = 0; i < N; i++) {
+    const hh = H[i];
+    const ss = S[i];
+    const vv = V[i];
+    const isVeg = exg[i] > thr;
+    const yellowFlower = hh >= 47 && hh <= 64 && ss > 0.55 && vv > 0.72;
+    const pinkFlower = (hh >= 265 || hh <= 8) && ss > 0.14 && ss < 0.6 && vv > 0.55;
+    const whiteFlower = profile.whiteIs === 'flower' && ss < 0.13 && vv > 0.8;
+    if (yellowFlower || pinkFlower || whiteFlower) raw.flower[i] = 1;
+    else if (hh >= 170 && hh <= 235 && ss > 0.12 && vv < 0.75) raw.water[i] = 1;
+    else if (hh >= 22 && hh <= 54 && ss > 0.3 && vv > 0.32 && exg[i] < thr + 0.06) raw.stress[i] = 1;
+    else if (hh >= 8 && hh <= 40 && ss > 0.18 && ss < 0.7 && vv > 0.12 && vv < 0.55 && !isVeg) raw.necro[i] = 1;
+    if (isVeg) {
+      raw.veg[i] = 1;
+      vegN++;
+      mS += ss;
+      mV += vv;
+    }
+  }
+  mS /= Math.max(1, vegN);
+  mV /= Math.max(1, vegN);
+  for (let i = 0; i < N; i++) {
+    if (raw.veg[i] && V[i] < mV - 0.1 && S[i] > mS + 0.04) raw.dark[i] = 1;
+  }
+
+  const r = Math.max(3, Math.round(w / 64));
+  const dStress = density(raw.stress, w, h, r);
+  const dNecro = density(raw.necro, w, h, r);
+  const dWeed = density(raw.dark, w, h, r + 2);
+  const dFlower = density(raw.flower, w, h, r);
+  const dWater = density(raw.water, w, h, r);
+
+  const labels = new Uint8Array(N);
+  const focus = new Uint8Array(N);
+  const weedM = new Uint8Array(N);
+  const fusedDens = new Float32Array(N);
+  let flowerN = 0;
+  for (let i = 0; i < N; i++) {
+    let lab: number = raw.veg[i] ? L.veg : L.soil;
+    const ds = dStress[i] + dNecro[i];
+    if (dWater[i] > 0.55) lab = L.water;
+    else if (dFlower[i] > 0.32) lab = L.flower;
+    else if (ds > 0.34) {
+      lab = dNecro[i] > dStress[i] ? L.necrosis : L.rust;
+      focus[i] = 1;
+      fusedDens[i] = ds;
+    } else if (dWeed[i] > 0.52) {
+      lab = L.weed;
+      weedM[i] = 1;
+      fusedDens[i] = dWeed[i];
+    }
+    if (lab === L.flower) flowerN++;
+    labels[i] = lab;
+  }
+
+  // детекция: связные компоненты очагов и сорняков
+  const mpp = sizeM.w / w;
+  const minPx = N * 0.0012;
+  const dets: Detection[] = [];
+  const pushComps = (mask: Uint8Array, kind: 'focus' | 'weed') => {
+    for (const c of components(mask, fusedDens, w, h)) {
+      if (c.n < minPx) continue;
+      let nec = 0;
+      let rus = 0;
+      for (let y = c.y0; y <= c.y1; y++)
+        for (let x = c.x0; x <= c.x1; x++) {
+          const l = labels[y * w + x];
+          if (l === L.necrosis) nec++;
+          else if (l === L.rust) rus++;
+        }
+      const cls: DetClass = kind === 'weed' ? 'weed' : nec > rus * 1.2 ? 'necrosis' : 'rust';
+      const sev = Math.min(1, c.dens / c.n);
+      dets.push({
+        id: '',
+        cls,
+        box: { x: c.x0 / w, y: c.y0 / h, w: (c.x1 - c.x0 + 1) / w, h: (c.y1 - c.y0 + 1) / h },
+        centroid: { x: c.sx / c.n / w, y: c.sy / c.n / h },
+        areaM2: c.n * mpp * mpp,
+        severity: sev,
+        conf: Math.min(0.97, 0.55 + sev * 0.45 + Math.min(0.1, c.n / N)),
+      });
+    }
+  };
+  pushComps(focus, 'focus');
+  pushComps(weedM, 'weed');
+  dets.sort((a, b) => b.areaM2 - a.areaM2);
+  dets.forEach((d, i) => (d.id = `F${i + 1}`));
+
+  // сетка для движка сноса
+  const rows = Math.max(8, Math.round((cols * h) / w));
+  const grid: Grid = {
+    cols,
+    rows,
+    cellM: sizeM.w / cols,
+    infest: new Float32Array(cols * rows),
+    veg: new Float32Array(cols * rows),
+    flower: new Float32Array(cols * rows),
+    water: new Float32Array(cols * rows),
+  };
+  const cnt = new Float32Array(cols * rows);
+  for (let y = 0; y < h; y++) {
+    const gr = Math.min(rows - 1, Math.floor((y / h) * rows));
+    for (let x = 0; x < w; x++) {
+      const gc = Math.min(cols - 1, Math.floor((x / w) * cols));
+      const k = gr * cols + gc;
+      const l = labels[y * w + x];
+      cnt[k]++;
+      if (l === L.rust || l === L.necrosis || l === L.weed) grid.infest[k]++;
+      if (l !== L.soil && l !== L.water) grid.veg[k]++;
+      if (l === L.flower) grid.flower[k]++;
+      if (l === L.water) grid.water[k]++;
+    }
+  }
+  for (let k = 0; k < cols * rows; k++) {
+    grid.infest[k] /= cnt[k] || 1;
+    grid.veg[k] /= cnt[k] || 1;
+    grid.flower[k] /= cnt[k] || 1;
+    grid.water[k] /= cnt[k] || 1;
+  }
+
+  let stressPx = 0;
+  for (let i = 0; i < N; i++) if (focus[i] || weedM[i]) stressPx++;
+  return {
+    w,
+    h,
+    labels,
+    vegCover: vegN / N,
+    stressShare: stressPx / N,
+    flowerShare: flowerN / N,
+    detections: dets.slice(0, 14),
+    grid,
+    ms: performance.now() - t0,
+    otsu: thr,
+  };
+}
+
+/** уменьшает картинку до рабочего размера и отдаёт пиксели */
+export function toImageData(img: HTMLImageElement, width = WORK_W): ImageData {
+  const h = Math.round((img.naturalHeight / img.naturalWidth) * width);
+  const c = document.createElement('canvas');
+  c.width = width;
+  c.height = h;
+  const ctx = c.getContext('2d', { willReadFrequently: true })!;
+  ctx.drawImage(img, 0, 0, width, h);
+  return ctx.getImageData(0, 0, width, h);
+}
+
+export const CLASS_INFO: Record<DetClass, { label: string; color: string }> = {
+  rust: { label: 'Хлороз, ржавчина', color: '#E07A2E' },
+  necrosis: { label: 'Некроз, усыхание', color: '#B4472A' },
+  mildew: { label: 'Мучнистая роса', color: '#E9E4D4' },
+  weed: { label: 'Сорняки', color: '#4C2FA8' },
+};
