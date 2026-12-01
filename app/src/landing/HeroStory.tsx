@@ -98,11 +98,11 @@ export default function HeroStory() {
     <section ref={section} id="top" className="relative" style={{ height: `${N * 90}svh` }} aria-label="Как DriftWise меняет обработку поля">
       <div className={POSTER_MODE ? 'fixed inset-0 z-[200] bg-bg' : 'sticky top-0 h-svh overflow-hidden bg-bg'}>
         {/* постер виден с первого кадра и остаётся подложкой */}
-        <img src={posterSrc} alt="" fetchPriority="high" className="absolute inset-0 h-full w-full object-cover" />
+        <img src={posterSrc} alt="" fetchPriority="high" className="absolute inset-0 h-full w-full object-cover max-md:-translate-y-[72px]" />
         {video ? (
           <ScrubVideo video={video} timeRef={videoT} still={reduced} />
         ) : gl ? (
-          <div className="absolute inset-0 transition-opacity duration-500" style={{ opacity: ready ? 1 : 0 }}>
+          <div className="absolute inset-0 transition-opacity duration-500 max-md:-translate-y-[72px]" style={{ opacity: ready ? 1 : 0 }}>
             <Suspense fallback={null}>
               <FieldScene
                 className="absolute inset-0"
@@ -124,6 +124,11 @@ export default function HeroStory() {
           <>
             <div className="pointer-events-none absolute inset-y-0 left-0 hidden w-[64%] bg-gradient-to-r from-bg via-bg/75 to-transparent md:block" />
             <div className="pointer-events-none absolute inset-x-0 bottom-0 h-[62%] bg-gradient-to-t from-bg via-bg/80 to-transparent md:h-[34%]" />
+            {/* телефон: сцена поднята на 72 px; первый кадр: под заголовком сплошной фон, кольца очагов не проходят через H1; поле видно выше */}
+            <div
+              className="pointer-events-none absolute inset-0 transition-opacity duration-500 md:hidden"
+              style={{ opacity: beat === 0 ? 1 : 0, background: 'linear-gradient(to top, var(--color-bg) 0, var(--color-bg) 420px, rgba(0,4,18,0.6) 446px, transparent 520px)' }}
+            />
             <div className="pointer-events-none absolute inset-x-0 top-0 h-32 bg-gradient-to-b from-bg/80 to-transparent" />
           </>
         )}
@@ -181,7 +186,8 @@ export default function HeroStory() {
                 </motion.div>
               </AnimatePresence>
 
-              <div className="min-h-[1px] md:col-span-4 md:col-start-9 md:text-right" aria-live="polite">
+              {/* число шага в левой колонке под заголовком, на затемнении: справа внизу 3D-сцена кладёт кольца очагов и облако */}
+              <div className="min-h-[1px] md:col-span-8 lg:col-span-7" aria-live="polite">
                 {B.value !== undefined && (
                   <div className={TONE[B.tone ?? 'hit']}>
                     <div className="text-[clamp(52px,7vw,104px)] font-medium leading-none tracking-[-0.035em]">
