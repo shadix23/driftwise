@@ -67,12 +67,12 @@ export default function GreenhouseMode({ house: base = DEMO_HOUSE, climate: seri
       <div className="min-w-0 space-y-5">
         <div className="min-w-0">
           <div className="mb-3 flex items-center gap-3">
-            <h2 className="min-w-0 flex-1 truncate text-[17px] font-medium tracking-[-0.02em] text-ink sm:text-[19px]">Теплица 1, {CROP_LABEL[crop].toLowerCase()}</h2>
-            <span className="shrink-0 text-[13px] text-ink-3 num max-sm:hidden">
-              {base.lengthM}×{ru(base.spans * base.spanW)} м
-            </span>
-            <span className="shrink-0 text-[13px] text-ink-3 num" aria-live="polite">
-              {step + 1}/{GH_STEPS.length}
+            <h2 className="min-w-0 flex-1 text-balance leading-snug sm:truncate text-[17px] font-medium tracking-[-0.02em] text-ink sm:text-[19px]">Теплица 1, {CROP_LABEL[crop].toLowerCase()}, <span className="num">{base.lengthM}×{ru(base.spans * base.spanW)} м</span></h2>
+            {/* шаг штрихами, как внизу hero на лендинге: текущий ледяной */}
+            <span role="img" className="flex shrink-0 items-center gap-1" aria-label={`Шаг ${step + 1} из ${GH_STEPS.length}`} aria-live="polite">
+              {GH_STEPS.map((t, k) => (
+                <i key={t} className={`block h-[2px] w-3.5 rounded-full transition-colors duration-300 ${k === step ? 'bg-ink' : k < step ? 'bg-ink-3' : 'bg-line-2'}`} />
+              ))}
             </span>
             {step > 0 && (
               <button type="button" onClick={() => go(step - 1)} aria-label="Назад" className="lg-chip press focus-ring grid size-8 shrink-0 place-items-center rounded-full text-ink-2 hover:text-ink max-lg:size-10">

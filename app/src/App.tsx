@@ -1,6 +1,6 @@
 import { lazy, Suspense, useCallback, useEffect, useId, useMemo, useRef, useState } from 'react';
 import { AnimatePresence, motion } from 'motion/react';
-import { AlertTriangle, ArrowUpRight, LoaderCircle, Sprout, Camera, Download, Eye, Hexagon, Layers, Plane, RotateCcw, Upload, Wind } from 'lucide-react';
+import { AlertTriangle, ArrowUpRight, Ban, LoaderCircle, Sprout, Camera, Download, Eye, Hexagon, Layers, Plane, RotateCcw, Upload, Wind } from 'lucide-react';
 import { Chip, Segmented } from './components/glass';
 import MapStage, { type Mode, type Stage } from './components/MapStage';
 import FlightCard from './components/FlightCard';
@@ -60,6 +60,7 @@ export default function App() {
   const [world, setWorld] = useState<'field' | 'greenhouse'>('field');
   const [upInfo, setUpInfo] = useState<UploadInfo | null>(null);
   const [dragOver, setDragOver] = useState(false);
+  const [upErr, setUpErr] = useState<string | null>(null);
   const reqId = useRef(0);
   const fileRef = useRef<HTMLInputElement>(null);
   const camRef = useRef<HTMLInputElement>(null);
@@ -155,6 +156,7 @@ export default function App() {
   const activity = hour ? beeActivity({ ...hour, temp: anemo.temp, wind: anemo.wind }, scene.kind) : 0;
   const riskB = plan ? beeRisk(plan.blanket, activity) : 0;
   const riskS = plan ? beeRisk(plan.smart, activity) : 0;
+  const riskN = plan?.naive ? beeRisk(plan.naive, activity) : 0;
   const riskNow = stage === 'plan' && mode === 'smart' ? riskS : riskB;
 
   const runAnalyze = useCallback(() => {
@@ -205,26 +207,38 @@ export default function App() {
       case 'drift':
         return { label: 'Построить предписание', icon: <Plane size={18} />, on: () => (setStage('plan'), setMode('smart')), disabled: !plan };
       default:
-        // финал пути: задание для дрона
+        // финал пути: задание для дрона. Культура цветёт: план посчитан, но как готовый не выдаётся
+        if (plan?.bloom.level === 'block') return { label: 'Сейчас цветение: обработка запрещена', icon: <Ban size={18} />, on: () => {}, disabled: true, blocked: true };
         return { label: 'Скачать задание KML', icon: <Download size={18} />, on: () => onExport('kml'), disabled: !plan, final: true };
     }
   })();
 
-  const onExport = (k: 'kml' | 'csv' | 'geojson') => plan && vision && exportPlan(k, plan, scene, vision.grid.cols, drift);
+  const onExport = (k: 'kml' | 'csv' | 'geojson') => plan && vision && plan.bloom.level !== 'block' && exportPlan(k, plan, scene, vision.grid.cols, drift);
 
   // своё фото: масштаб не угадываем. Есть высота полёта в метаданных дрона - считаем ширину кадра, иначе просим ввести.
   const onFile = async (f: File | undefined) => {
-    if (!f || !f.type.startsWith('image/')) return;
+    if (!f) return;
+    setUpErr(null);
+    if (!f.type.startsWith('image/')) {
+      setUpErr(`Не удалось открыть файл «${f.name.slice(0, 40)}»: это не изображение. Нужен JPG или PNG, снимок поля сверху.`);
+      return;
+    }
     setWorld('field');
-    const meta = await readPhotoMeta(f);
+    const meta = await readPhotoMeta(f).catch(() => ({}) as Awaited<ReturnType<typeof readPhotoMeta>>);
     const url = URL.createObjectURL(f);
     const probe = new Image();
+    probe.onerror = () => {
+      URL.revokeObjectURL(url);
+      setUpErr(`Не удалось открыть файл «${f.name.slice(0, 40)}»: изображение повреждено или формат не поддерживается. Попробуйте JPG или PNG.`);
+    };
     probe.onload = () => {
       const aspect = probe.naturalHeight / probe.naturalWidth;
       const check = checkTopView(probe, meta);
       const fromAlt = meta.altRel !== undefined && meta.altRel > 5 && !check.suspicious;
-      const widthM = fromAlt ? Math.round(groundWidthM(meta.altRel!, meta.f35, aspect <= 1)) : null;
-      setUpInfo({ meta, check, widthM, fromAlt, aspect });
+      const altW = fromAlt ? Math.round(groundWidthM(meta.altRel!, meta.f35, aspect <= 1)) : null;
+      // узкий кадр не считаем: облако сносит на 10-20 м и целиком уходит за край, литры выходят по 0,00
+      const widthM = altW && altW >= MIN_WIDTH_M ? altW : null;
+      setUpInfo({ meta, check, widthM, fromAlt: fromAlt && !!widthM, aspect });
       const w = widthM ?? 100;
       setUpload({
         ...UPLOAD_SCENE,
@@ -288,7 +302,7 @@ export default function App() {
           <Segmented value={world} onChange={setWorld} label="Режим" stretch={false} options={[{ v: 'field', t: 'Поле' }, { v: 'greenhouse', t: 'Теплица' }]} />
         </div>
         {world === 'field' && (
-          <nav className="order-3 -mx-3 flex w-[calc(100%+1.5rem)] gap-2 overflow-x-auto px-3 scrollbar-none sm:order-none sm:mx-0 sm:ml-auto sm:w-auto sm:px-0" aria-label="Снимки">
+          <nav className="order-3 -mx-3 flex w-[calc(100%+1.5rem)] gap-2 overflow-x-auto px-3 scrollbar-none max-sm:snap-x max-sm:snap-proximity max-sm:scroll-px-3 max-sm:pr-12 max-sm:[mask-image:linear-gradient(to_right,#000_85%,transparent)] max-sm:[&>*]:snap-start sm:order-none sm:mx-0 sm:ml-auto sm:w-auto sm:px-0" aria-label="Снимки">
             {[...SCENES].sort((a, b) => ORDER.indexOf(a.id) - ORDER.indexOf(b.id)).map((s) => {
               const on = !upload && s.id === sceneId;
               return (
@@ -331,7 +345,7 @@ export default function App() {
         <div className="min-w-0">
           {/* ряд действий одной строкой: кнопки есть всегда, меняется только их состояние, карта не прыгает */}
           <div className="flex flex-wrap items-center gap-x-3 gap-y-2 pb-3 pt-1 text-ink">
-            <h1 className="min-w-0 truncate max-sm:basis-full text-[17px] font-medium tracking-[-0.02em] sm:text-[19px]">{scene.title}</h1>
+            <h1 className="min-w-0 truncate text-[17px] font-medium tracking-[-0.02em] sm:text-[19px]">{scene.title}</h1>
             <span className="hidden min-w-0 truncate text-[13.5px] text-ink-3 2xl:inline">{scene.place}</span>
             <div className="ml-auto flex shrink-0 items-center gap-1.5">
               <Segmented
@@ -346,28 +360,6 @@ export default function App() {
                 }}
                 options={[{ v: '2d', t: '2D' }, { v: '3d', t: '3D' }]}
               />
-              <button type="button" disabled={!vision} onClick={() => setShowMask((v) => !v)} aria-pressed={showMask && !!vision} aria-label="Маска" title="Маска очагов" className="lg-chip press focus-ring flex h-8 items-center gap-1.5 rounded-full px-3 text-[13px] font-medium text-ink-2 hover:text-ink aria-pressed:text-ink disabled:opacity-40 max-lg:size-9 max-lg:justify-center max-lg:px-0">
-                <Layers size={14} /> <span className="max-lg:hidden">Маска</span>
-              </button>
-              {showMask && vision && (
-                <button
-                  type="button"
-                  disabled={nnState !== 'ready'}
-                  onClick={() => setShowNn((v) => !v)}
-                  aria-pressed={showNn && nnState === 'ready'}
-                  aria-label="Сорняки (нейросеть)"
-                  title={nnState === 'ready' ? `Сорняки (нейросеть): ${Math.round((nn?.weedShare ?? 0) * 100)}% кадра` : nnState === 'loading' ? 'Нейросеть загружается' : 'Нейросеть недоступна'}
-                  className="lg-chip press focus-ring flex h-8 items-center gap-1.5 rounded-full px-3 text-[13px] font-medium text-ink-2 hover:text-ink aria-pressed:text-ink disabled:opacity-40 max-lg:size-9 max-lg:justify-center max-lg:px-0"
-                >
-                  {nnState === 'loading' ? <LoaderCircle size={14} className="animate-spin" /> : <Sprout size={14} />} <span className="max-xl:hidden">Сорняки</span>
-                </button>
-              )}
-              <button type="button" disabled={stage === 'scan'} onClick={() => setAddingHive((v) => !v)} aria-pressed={addingHive} aria-label="Добавить улей" title="Добавить улей" className="lg-chip press focus-ring flex h-8 items-center gap-1.5 rounded-full px-3 text-[13px] font-medium text-ink-2 hover:text-ink aria-pressed:text-ink disabled:opacity-40 max-lg:size-9 max-lg:justify-center max-lg:px-0">
-                <Hexagon size={14} /> <span className="max-lg:hidden">Улей +</span>
-              </button>
-              <button type="button" disabled={stage === 'pick' || stage === 'scan'} onClick={() => setStage('pick')} aria-label="Начать заново" title="Начать заново" className="lg-chip press focus-ring grid size-8 place-items-center rounded-full text-ink-2 hover:text-ink disabled:opacity-40 max-lg:size-9">
-                <RotateCcw size={14} />
-              </button>
               <div className="ml-1.5 hidden lg:block">
                 <CtaButton {...cta} compact={false} />
               </div>
@@ -413,7 +405,41 @@ export default function App() {
                 </Suspense>
               </div>
             )}
+            {/* слои карты живут на карте: стеклянная группа в левом верхнем углу (второй стеклянный блок экрана после легенды) */}
+            {!(upload && upInfo && stage === 'pick') && (
+              <div role="toolbar" aria-label="Слои карты" className="glass absolute left-2 top-2 z-10 flex items-center gap-0.5 rounded-full p-1" onClick={(e) => e.stopPropagation()}>
+                <button type="button" disabled={!vision} onClick={() => setShowMask((v) => !v)} aria-pressed={showMask && !!vision} aria-label="Маска" title="Маска очагов" className="press focus-ring flex h-8 items-center gap-1.5 rounded-full px-3 hover:bg-ink/10 aria-pressed:bg-ink/15 text-[13px] font-medium text-ink-2 hover:text-ink aria-pressed:text-ink disabled:opacity-40 max-lg:size-9 max-lg:justify-center max-lg:px-0">
+                  <Layers size={14} /> <span className="max-lg:hidden">Маска</span>
+                </button>
+                {showMask && vision && (
+                  <button
+                    type="button"
+                    disabled={nnState !== 'ready'}
+                    onClick={() => setShowNn((v) => !v)}
+                    aria-pressed={showNn && nnState === 'ready'}
+                    aria-label="Сорняки (нейросеть)"
+                    title={nnState === 'ready' ? `Сорняки (нейросеть): ${Math.round((nn?.weedShare ?? 0) * 100)}% кадра` : nnState === 'loading' ? 'Нейросеть загружается' : 'Нейросеть недоступна'}
+                    className="press focus-ring flex h-8 items-center gap-1.5 rounded-full px-3 hover:bg-ink/10 aria-pressed:bg-ink/15 text-[13px] font-medium text-ink-2 hover:text-ink aria-pressed:text-ink disabled:opacity-40 max-lg:size-9 max-lg:justify-center max-lg:px-0"
+                  >
+                    {nnState === 'loading' ? <LoaderCircle size={14} className="animate-spin" /> : <Sprout size={14} />} <span className="max-lg:hidden">Сорняки</span>
+                  </button>
+                )}
+                <button type="button" disabled={stage === 'scan'} onClick={() => setAddingHive((v) => !v)} aria-pressed={addingHive} aria-label="Добавить улей" title="Добавить улей" className="press focus-ring flex h-8 items-center gap-1.5 rounded-full px-3 hover:bg-ink/10 aria-pressed:bg-ink/15 text-[13px] font-medium text-ink-2 hover:text-ink aria-pressed:text-ink disabled:opacity-40 max-lg:size-9 max-lg:justify-center max-lg:px-0">
+                  <Hexagon size={14} /> <span className="max-lg:hidden">Улей +</span>
+                </button>
+                <button type="button" disabled={stage === 'pick' || stage === 'scan'} onClick={() => setStage('pick')} aria-label="Начать заново" title="Начать заново" className="press focus-ring grid size-8 place-items-center rounded-full hover:bg-ink/10 text-ink-2 hover:text-ink disabled:opacity-40 max-lg:size-9">
+                  <RotateCcw size={14} />
+                </button>
+              </div>
+            )}
             {upload && upInfo && <UploadPanel info={upInfo} stage={stage} onWidth={setUploadWidth} />}
+            {upErr && (
+              <div role="alert" className="absolute inset-x-3 top-3 z-20 mx-auto flex max-w-[460px] items-start gap-2 rounded-[14px] border border-line-2 bg-night/95 p-3 text-[14px] leading-snug text-ink">
+                <AlertTriangle size={16} className="mt-0.5 shrink-0 text-plume" />
+                <span className="min-w-0 flex-1">{upErr}</span>
+                <button type="button" onClick={() => setUpErr(null)} className="focus-ring -m-1 rounded-full px-2 py-1 text-[13px] font-medium text-ink-2 hover:text-ink">Закрыть</button>
+              </div>
+            )}
             {dragOver && (
               <div className="pointer-events-none absolute inset-0 z-30 grid place-items-center rounded-[14px] border-2 border-dashed border-ink/70 bg-night/80 text-[16px] font-medium text-ink">
                 Отпустите снимок поля сверху
@@ -487,7 +513,7 @@ export default function App() {
                           onAuto={() => setManual({})}
                         />
                       )}
-                      {activeTab === 'plan' && plan && <PlanCard plan={plan} scene={scene} mode={mode} onMode={setMode} stage={stage} riskB={riskB} riskS={riskS} onExport={onExport} />}
+                      {activeTab === 'plan' && plan && <PlanCard plan={plan} scene={scene} mode={mode} onMode={setMode} stage={stage} riskB={riskB} riskS={riskS} riskN={riskN} cols={vision?.grid.cols ?? 0} onExport={onExport} />}
                     </FlatCard.Provider>
                   </div>
                 </motion.div>
@@ -511,20 +537,23 @@ export default function App() {
 }
 
 // своё фото: предупреждение про вид сверху, ширина участка (масштаб), что нашли в метаданных
+/** минимальная ширина своего снимка, м: около трёх сдвигов облака при среднем ветре */
+const MIN_WIDTH_M = 50;
+
 function UploadPanel({ info, stage, onWidth }: { info: UploadInfo; stage: Stage; onWidth: (w: number | null) => void }) {
   const [val, setVal] = useState(info.widthM ? String(info.widthM) : '');
   const id = useId();
   const { meta, check } = info;
   if (stage !== 'pick') {
     return check.suspicious || !info.fromAlt ? (
-      <div className="pointer-events-none absolute left-3 top-3 z-10 flex max-w-[calc(100%-24px)] items-center gap-2 rounded-full bg-night/85 px-3 py-1.5 text-[13px] text-ink">
+      <div className="pointer-events-none absolute left-2 top-14 z-10 flex max-w-[calc(100%-24px)] items-center gap-2 rounded-full bg-night/85 px-3 py-1.5 text-[13px] text-ink">
         {check.suspicious && <AlertTriangle size={14} className="shrink-0 text-plume" />}
         <span className="truncate">{check.suspicious ? 'Снимок не сверху: результат условный' : `Масштаб по вашей ширине: ${info.widthM} м`}</span>
       </div>
     ) : null;
   }
   const n = Number(val.replace(',', '.'));
-  const bad = val !== '' && (!Number.isFinite(n) || n < 5 || n > 5000);
+  const bad = val !== '' && (!Number.isFinite(n) || n < MIN_WIDTH_M || n > 5000);
   return (
     <form
       className="absolute left-3 top-3 z-10 grid w-[min(340px,calc(100%-24px))] gap-3 rounded-[14px] border border-line-2 bg-night/90 p-4 text-[14px] text-ink backdrop-blur"
@@ -564,25 +593,26 @@ function UploadPanel({ info, stage, onWidth }: { info: UploadInfo; stage: Stage;
       </label>
       <p id={`${id}-h`} className={`text-[13px] leading-snug ${bad ? 'text-error' : 'text-ink-3'}`}>
         {bad
-          ? 'Введите число от 5 до 5000 метров.'
+          ? `Введите число от ${MIN_WIDTH_M} до 5000 метров. На участке уже ${MIN_WIDTH_M} м облако сносит за край, расчёт теряет смысл.`
           : info.fromAlt
             ? `Из метаданных: высота полёта ${Math.round(meta.altRel!)} м, ширина кадра около ${info.widthM} м. Можно поправить.`
             : info.widthM
               ? `Масштаб задан: ${info.widthM} м.`
-              : 'Без масштаба не считаем: от него зависят литры и снос.'}
+              : `Без масштаба не считаем: от него зависят литры и снос. Ширина от ${MIN_WIDTH_M} м.`}
         {meta.lat !== undefined ? ' Координаты взяты из снимка, погода и задание для дрона будут в этой точке.' : ' Координат в снимке нет: погода и задание в условной точке.'}
       </p>
     </form>
   );
 }
 
-function CtaButton({ label, icon, on, disabled, compact, final }: { label: string; icon: React.ReactNode; on: () => void; disabled: boolean; compact: boolean; final?: boolean }) {
+function CtaButton({ label, icon, on, disabled, compact, final, blocked }: { label: string; icon: React.ReactNode; on: () => void; disabled: boolean; compact: boolean; final?: boolean; blocked?: boolean }) {
   return (
     <button
       type="button"
       onClick={on}
       disabled={disabled}
-      className={`press focus-ring group flex items-center justify-center gap-2.5 rounded-full bg-btn font-semibold text-btn-ink transition-colors hover:bg-btn-hover disabled:opacity-60 ${compact ? 'h-12 w-full text-[16px]' : 'h-11 min-w-[256px] px-5 text-[15px]'}`}
+      aria-disabled={disabled}
+      className={`press focus-ring group flex items-center justify-center gap-2.5 rounded-full font-semibold transition-colors ${blocked ? 'border border-plume/50 bg-plume/10 text-plume' : 'bg-btn text-btn-ink hover:bg-btn-hover disabled:opacity-60'} ${compact ? 'h-12 w-full text-[16px]' : 'h-11 min-w-[256px] px-5 text-[15px]'}`}
     >
       <AnimatePresence mode="popLayout" initial={false}>
         <motion.span key={label} className="flex items-center gap-2.5" initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: -8 }} transition={{ duration: 0.22, ease: [0.16, 1, 0.3, 1] }}>

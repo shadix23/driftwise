@@ -28,7 +28,7 @@ type Props = {
 
 const hh = (h: number) => String(h).padStart(2, '0');
 const ru1 = (x: number) => x.toFixed(1).replace('.', ',');
-const liters = (v: number) => (v < 100 ? ru1(Math.round(v * 10) / 10) : String(Math.round(v)));
+const liters = (v: number) => (v <= 0 ? '0' : v < 1 ? Math.max(0.01, v).toFixed(2).replace('.', ',') : v < 100 ? ru1(Math.round(v * 10) / 10) : String(Math.round(v)));
 const FROM = ['с севера', 'с северо-востока', 'с востока', 'с юго-востока', 'с юга', 'с юго-запада', 'с запада', 'с северо-запада'];
 const dirFrom = (d: number) => FROM[Math.round((((d % 360) + 360) % 360) / 45) % 8];
 const hivesWord = (n: number) => (n % 10 === 1 && n % 100 !== 11 ? 'улей' : n % 10 >= 2 && n % 10 <= 4 && (n % 100 < 12 || n % 100 > 14) ? 'улья' : 'ульев');

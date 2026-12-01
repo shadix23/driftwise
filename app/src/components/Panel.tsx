@@ -6,12 +6,49 @@ import type { Diagnosis, Droplet, Kernel, Plan, Scene, VisionResult } from '../e
 import { CLASS_INFO } from '../engine/vision';
 import { DROPLET_LABEL } from '../engine/drift';
 import { dirName } from '../engine/weather';
+import { PROT } from '../engine/optimize';
 import type { Mode, Stage } from './MapStage';
 import { Hint } from './ui';
 import { GlassSlider, Segmented } from './glass';
 import { DataTable, type Col } from './DataTable';
 
 const ru = (x: number, d = 0) => x.toLocaleString('ru-RU', { maximumFractionDigits: d, minimumFractionDigits: d });
+/** литры: до литра с точностью 0,01 л и не меньше 0,01 (на маленьком участке не «0,0 л») */
+export const lit = (v: number) => (v <= 0 ? '0' : v < 1 ? ru(Math.max(0.01, v), 2) : v < 100 ? ru(v, 1) : ru(v, 0));
+const cellsWord = (n: number) => (n % 10 === 1 && n % 100 !== 11 ? 'клетку' : n % 10 >= 2 && n % 10 <= 4 && (n % 100 < 12 || n % 100 > 14) ? 'клетки' : 'клеток');
+
+type Why = 'hive' | 'water' | 'house' | 'flower' | 'edge' | 'drift';
+const WHY_TEXT: Record<Why, string> = { hive: 'у ульев', water: 'у воды', house: 'у жилья', flower: 'у цветущих растений', edge: 'у края участка', drift: 'из-за риска сноса' };
+/**
+ * Почему клетка очага осталась без обработки: ближайшая жёсткая зона (буфер улья, вода, жильё) в пределах
+ * досягаемости облака, иначе край участка, иначе общий риск сноса. Движок отдаёт только список клеток.
+ */
+function untreatedReasons(plan: Plan, cols: number, cellM: number): Partial<Record<Why, number>> {
+  const out: Partial<Record<Why, number>> = {};
+  if (!cols || !plan.untreated.length) return out;
+  const prot = plan.protectedMask;
+  const rows = Math.round(prot.length / cols);
+  const R = Math.max(3, Math.ceil(2.5 * (plan.shift?.cells ?? 0) + 6 / Math.max(0.1, cellM)));
+  for (const { col, row } of plan.untreated) {
+    let best: Why | null = null;
+    let bestD = Infinity;
+    let flower = false;
+    for (let r = Math.max(0, row - R); r <= Math.min(rows - 1, row + R); r++)
+      for (let c = Math.max(0, col - R); c <= Math.min(cols - 1, col + R); c++) {
+        const v = prot[r * cols + c];
+        if (v === PROT.flower) flower = true;
+        const why: Why | null = v === PROT.hive ? 'hive' : v === PROT.water ? 'water' : v === PROT.house ? 'house' : null;
+        if (!why) continue;
+        const d = Math.hypot(c - col, r - row);
+        if (d <= R && d < bestD) (bestD = d), (best = why);
+      }
+    if (!best && flower) best = 'flower';
+    if (!best) best = Math.min(col, row, cols - 1 - col, rows - 1 - row) <= R ? 'edge' : 'drift';
+    out[best] = (out[best] ?? 0) + 1;
+  }
+  return out;
+}
+
 
 // внутри вкладок вторичного уровня карточка рисуется без своей рамки и заголовка: название уже на вкладке
 export const FlatCard = createContext(false);
@@ -67,6 +104,14 @@ function Mini({ k, v }: { k: string; v: ReactNode }) {
   );
 }
 
+/** подпись по типам детекций, как на лендинге и слайдах: «3 очага и пятно сорняков» */
+function fociLabel(v: VisionResult) {
+  const weeds = v.detections.filter((d) => d.cls === 'weed').length;
+  const sick = v.detections.length - weeds;
+  const w = weeds === 0 ? '' : weeds === 1 ? 'пятно сорняков' : `${weeds} ${weeds < 5 ? 'пятна' : 'пятен'} сорняков`;
+  if (!sick) return w ? `поражено: ${w}` : 'очагов не найдено';
+  return `поражено: ${sick} ${fociWord(sick)}${w ? ` и ${w}` : ''}`;
+}
 const fociWord = (n: number) => (n % 10 === 1 && n % 100 !== 11 ? 'очаг' : n % 10 >= 2 && n % 10 <= 4 && (n % 100 < 12 || n % 100 > 14) ? 'очага' : 'очагов');
 
 type Det = VisionResult['detections'][number];
@@ -94,7 +139,7 @@ export function VisionCard({ vision, scene }: { vision: VisionResult; scene: Sce
   return (
     <Card icon={<Eye size={15} />} title="Очаги" hint={<>ExG, порог Оцу {ru(vision.otsu, 3)}, (зажат в 0,03-0,14), правила по цвету, связные компоненты. Ульи и дом размечены вручную. Снимок {vision.w}x{vision.h} px, {ru(vision.ms, 0)} мс в браузере, без сервера.</>}>
       <div className="flex items-end justify-between gap-3">
-        <Big value={big ? ru(sickHa, 2) : ru(sickHa * 1e4, 0)} unit={big ? 'га' : 'м²'} label={`поражено, ${vision.detections.length} ${fociWord(vision.detections.length)}`} />
+        <Big value={big ? ru(sickHa, 2) : ru(sickHa * 1e4, 0)} unit={big ? 'га' : 'м²'} label={fociLabel(vision)} />
       </div>
       <div className="mt-4">
         <DataTable label="Очаги" data={vision.detections} columns={VISION_COLS} rowKey={(d) => String(d.id)} initialSort={[{ id: 'area', desc: true }]} empty="Очагов нет" />
@@ -104,7 +149,7 @@ export function VisionCard({ vision, scene }: { vision: VisionResult; scene: Sce
 }
 
 export function DiagnosisCard({ diag, loading }: { diag: Diagnosis | null; loading: boolean }) {
-  const source = diag?.source === 'vlm' ? 'нейросеть' : diag?.source === 'cache' ? 'нейросеть, кэш' : 'офлайн';
+  const source = diag?.source === 'vlm' ? 'ИИ-диагноз' : diag?.source === 'cache' ? 'сохранённый ответ ИИ' : 'офлайн-оценка';
   const [top, ...rest] = diag?.items ?? [];
   return (
     <Card
@@ -216,21 +261,22 @@ function Slider({ label, value, min, max, step, unit, onChange }: { label: strin
   );
 }
 
-export function PlanCard({ plan, scene, stage, onExport }: { plan: Plan; scene: Scene; mode: Mode; onMode: (m: Mode) => void; stage: Stage; riskB: number; riskS: number; onExport: (k: 'kml' | 'geojson' | 'csv') => void }) {
+export function PlanCard({ plan, scene, stage, onExport, riskB, riskS, riskN, cols }: { plan: Plan; scene: Scene; mode: Mode; onMode: (m: Mode) => void; stage: Stage; riskB: number; riskS: number; riskN: number; cols: number; onExport: (k: 'kml' | 'geojson' | 'csv') => void }) {
   const b = plan.blanket;
   const s = plan.smart;
   const [copied, setCopied] = useState(false);
   const isPlan = stage === 'plan';
+  const blocked = plan.bloom?.level === 'block';
 
   const journal = () => {
     const lines = [
       `DriftWise: журнал обработки`,
       `Участок: ${scene.title}, ${scene.place}`,
-      `Точек выпуска: ${plan.points.length}, раствор ${ru(s.liters, 1)} л вместо ${ru(b.liters, 0)} л при сплошной обработке`,
+      `Точек выпуска: ${plan.points.length}, раствор ${lit(s.liters)} л вместо ${lit(b.liters)} л при сплошной обработке`,
       `Буфер ульев ${Math.round(plan.hiveBufferM)} м: облако туда не ложится`,
       ...plan.route.map((i, n) => {
         const pt = plan.points[i];
-        return `${n + 1}. клетка ${pt.col}:${pt.row}, ${ru(pt.liters, 2)} л`;
+        return `${n + 1}. ряд ${pt.row}, кол. ${pt.col}, ${lit(pt.liters)} л`;
       }),
     ];
     navigator.clipboard?.writeText(lines.join('\n')).then(() => {
@@ -238,24 +284,29 @@ export function PlanCard({ plan, scene, stage, onExport }: { plan: Plan; scene: 
       setTimeout(() => setCopied(false), 1800);
     });
   };
-  // только то, чего нет в карточке вылета: литры и риск там, здесь площадь и попадание
+  // три столбца, как на слайде 6: сплошная, точечно без учёта ветра, DriftWise
+  const nv = plan.naive;
   const rows: PlanRow[] = [
-    { k: 'Площадь', a: `${ru(b.areaHa, 2)} га`, c: `${ru(s.areaHa, 2)} га` },
-    { k: 'На очагах', a: `${ru(b.onTarget * 100, 0)}%`, c: `${ru(s.onTarget * 100, 0)}%` },
-    { k: 'Покрытие очагов', a: `${ru(b.coverage * 100, 0)}%`, c: `${ru(s.coverage * 100, 0)}%` },
+    { k: 'Раствор, л', a: lit(b.liters), n: nv ? lit(nv.liters) : '-', c: lit(s.liters) },
+    { k: 'Площадь', a: `${ru(b.areaHa, 2)} га`, n: nv ? `${ru(nv.areaHa, 2)} га` : '-', c: `${ru(s.areaHa, 2)} га` },
+    { k: 'На очагах', a: `${ru(b.onTarget * 100, 0)}%`, n: nv ? `${ru(nv.onTarget * 100, 0)}%` : '-', c: `${ru(s.onTarget * 100, 0)}%` },
+    { k: 'Покрытие очагов', a: `${ru(b.coverage * 100, 0)}%`, n: nv ? `${ru(nv.coverage * 100, 0)}%` : '-', c: `${ru(s.coverage * 100, 0)}%` },
+    { k: 'Риск для пчёл', a: String(riskB), n: nv ? String(riskN) : '-', c: String(riskS) },
   ];
-  const pts: PtRow[] = plan.route.map((i, n) => ({ n: n + 1, cell: `${plan.points[i].col}:${plan.points[i].row}`, l: plan.points[i].liters }));
+  const why = untreatedReasons(plan, cols, scene.widthM / Math.max(1, cols));
+  const whyList = (Object.keys(why) as Why[]).map((w) => `${why[w]} ${WHY_TEXT[w]}`);
+  const pts: PtRow[] = plan.route.map((i, n) => ({ n: n + 1, cell: `ряд ${plan.points[i].row}, кол. ${plan.points[i].col}`, l: plan.points[i].liters }));
   return (
     <Card
       icon={<Plane size={15} />}
       title={isPlan ? `Предписание: ${plan.points.length} точек` : 'Сплошная обработка'}
       hintAt="left"
-      hint={<>Оценка модели сноса на этом снимке при текущем ветре, не полевое измерение. В независимых испытаниях точечное распыление гербицида экономило 43-76% (UAEX 2025, Iowa State 2024).</>}
+      hint={<>Оценка модели сноса на этом снимке при текущем ветре, не полевое измерение. В независимых испытаниях точечное распыление гербицида экономило 43-59% (UAEX 2025, соя).</>}
     >
       <DataTable label="Сравнение" sortable={false} data={rows} columns={isPlan ? PLAN_COLS : PLAN_COLS.slice(0, 2)} rowKey={(r) => r.k} />
       {isPlan && plan.naive && (
         <p className="mt-3 text-[13px] leading-snug text-ink-2">
-          Без учёта ветра очаги закрыты на {ru(plan.naive.coverage * 100, 0)}%: облако сносит на {ru(plan.shift.meters, 0)} м, поэтому точки выпуска сдвинуты против ветра.
+          Облако сносит на {ru(plan.shift.meters, 0)} м, поэтому точки выпуска сдвинуты против ветра.
         </p>
       )}
       {isPlan && plan.bloom && plan.bloom.level === 'warn' && (
@@ -266,7 +317,9 @@ export function PlanCard({ plan, scene, stage, onExport }: { plan: Plan; scene: 
       )}
       {isPlan && plan.untreated.length > 0 && (
         <p className="mt-3 text-[13px] leading-snug text-ink-2">
-          {plan.untreated.length} у ульев не трогаем: облако задело бы пчёл. На карте крестик, вручную или биопрепаратом.
+          Не трогаем {plan.untreated.length} {cellsWord(plan.untreated.length)} очагов
+          {whyList.length > 1 ? `: ${whyList.join(', ')}.${why.hive ? ' У ульев облако задело бы пчёл.' : ''}` : whyList.length === 1 ? ` ${WHY_TEXT[Object.keys(why)[0] as Why]}${why.hive ? ': облако задело бы пчёл' : ''}.` : '.'}
+          {' '}На карте крестик, вручную или биопрепаратом.
         </p>
       )}
       {isPlan && (
@@ -275,9 +328,10 @@ export function PlanCard({ plan, scene, stage, onExport }: { plan: Plan; scene: 
             {copied ? <Check size={14} className="text-leaf" /> : <ClipboardCopy size={14} />}
             {copied ? 'Скопировано' : 'Журнал пасечнику'}
           </button>
-          <span className="ml-auto flex items-center gap-0.5" title="Скачать предписание для дрона">
+          <span className="ml-auto flex items-center gap-0.5" title={blocked ? 'Культура цветёт: задание для дрона недопустимо до конца цветения' : 'Скачать предписание для дрона'}>
+            {blocked && <span className="mr-1 text-[13px] text-plume">недопустимо:</span>}
             {(['kml', 'geojson', 'csv'] as const).map((k) => (
-              <button key={k} type="button" onClick={() => onExport(k)} className="focus-ring rounded-[6px] px-1 py-1 text-[13px] font-medium text-ink-2 transition-colors hover:text-ink max-lg:min-h-9" aria-label={`Скачать предписание ${k === 'geojson' ? 'GeoJSON' : k.toUpperCase()}`}>
+              <button key={k} type="button" disabled={blocked} onClick={() => onExport(k)} className="focus-ring rounded-[6px] px-1 py-1 text-[13px] font-medium text-ink-2 transition-colors hover:text-ink disabled:text-ink-3 disabled:line-through disabled:hover:text-ink-3 max-lg:min-h-9" aria-label={`Скачать предписание ${k === 'geojson' ? 'GeoJSON' : k.toUpperCase()}${blocked ? ': недопустимо, культура цветёт' : ''}`}>
                 {k === 'geojson' ? 'GeoJSON' : k.toUpperCase()}
               </button>
             ))}
@@ -293,15 +347,16 @@ export function PlanCard({ plan, scene, stage, onExport }: { plan: Plan; scene: 
   );
 }
 
-type PlanRow = { k: string; a: string; c: string };
+type PlanRow = { k: string; a: string; n: string; c: string };
 const PLAN_COLS: Col<PlanRow>[] = [
   { id: 'k', accessorKey: 'k', header: '', cell: (c) => <span className="text-ink-2">{c.getValue() as string}</span> },
   { id: 'a', accessorKey: 'a', header: 'Сплошная', meta: { num: true }, cell: (c) => <span className="text-ink-2">{c.getValue() as string}</span> },
+  { id: 'n', accessorKey: 'n', header: 'Без учёта ветра', meta: { num: true }, cell: (c) => <span className="text-ink-2">{c.getValue() as string}</span> },
   { id: 'c', accessorKey: 'c', header: 'DriftWise', meta: { num: true }, cell: (c) => <span className="text-ink">{c.getValue() as string}</span> },
 ];
 type PtRow = { n: number; cell: string; l: number };
 const PT_COLS: Col<PtRow>[] = [
   { id: 'n', accessorKey: 'n', header: 'Точка', meta: { num: true, cls: 'w-16' }, cell: (c) => <span className="text-ink-3">{c.getValue() as number}</span> },
-  { id: 'cell', accessorKey: 'cell', header: 'Клетка', cell: (c) => <span className="text-ink-2 num">{c.getValue() as string}</span> },
-  { id: 'l', accessorKey: 'l', header: 'Раствор, л', meta: { num: true }, cell: (c) => ru(c.getValue() as number, 2) },
+  { id: 'cell', accessorKey: 'cell', header: 'Место на сетке', cell: (c) => <span className="text-ink-2 num">{c.getValue() as string}</span> },
+  { id: 'l', accessorKey: 'l', header: 'Раствор, л', meta: { num: true }, cell: (c) => lit(c.getValue() as number) },
 ];

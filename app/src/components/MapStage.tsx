@@ -36,12 +36,14 @@ function maskColors(): Record<number, RGBA> {
     [L.soil]: [0, 0, 0, 0],
     // «Ночная смена»: культура без заливки, очаги ледяным, сорняки и вода серо-синим; зелёный и коралл только у препарата
     [L.veg]: [0, 0, 0, 0],
-    [L.rust]: t('--color-ink', 120),
-    [L.necrosis]: t('--color-necrosis', 135),
-    [L.mildew]: t('--color-mildew', 135),
-    [L.weed]: t('--color-weed', 140),
-    [L.flower]: t('--color-pollen', 70),
-    [L.water]: t('--color-water', 110),
+    // заливка очагов не плотнее 18%: под маской видно само пятно на снимке, граница идёт контуром 1,5 px
+    [L.rust]: t('--color-ink', 46),
+    [L.necrosis]: t('--color-necrosis', 46),
+    [L.mildew]: t('--color-mildew', 46),
+    // сорняки без заливки: штриховка и контур (отличаются от очагов рисунком, а не только цветом)
+    [L.weed]: [0, 0, 0, 0],
+    [L.flower]: t('--color-pollen', 46),
+    [L.water]: t('--color-water', 60),
   };
 }
 // очаги белым контуром, сорняки серым: цвет детекции не спорит с «в цель / мимо»
@@ -69,24 +71,78 @@ export default function MapStage(p: Props) {
     return () => ro.disconnect();
   }, []);
 
-  // маска сегментации
+  // маска сегментации: лёгкая заливка, сорняки штриховкой, граница очагов и сорняков контуром 1,5 px
   useEffect(() => {
     const c = maskRef.current;
-    if (!c || !vision) return;
-    c.width = vision.w;
-    c.height = vision.h;
+    if (!c || !vision || !size.w) return;
+    const dpr = Math.min(2, window.devicePixelRatio || 1);
+    const W = (c.width = Math.round(size.w * dpr));
+    const H = (c.height = Math.round(size.h * dpr));
     const ctx = c.getContext('2d')!;
-    const im = ctx.createImageData(vision.w, vision.h);
+    const { w, h, labels } = vision;
     const MASK = maskColors();
-    for (let i = 0; i < vision.labels.length; i++) {
-      const col = MASK[vision.labels[i]];
+    const fill = document.createElement('canvas');
+    fill.width = w;
+    fill.height = h;
+    const fg = fill.getContext('2d')!;
+    const im = fg.createImageData(w, h);
+    const weedIm = fg.createImageData(w, h);
+    const grp = new Uint8Array(w * h);
+    for (let i = 0; i < labels.length; i++) {
+      const lb = labels[i];
+      const col = MASK[lb];
       im.data[i * 4] = col[0];
       im.data[i * 4 + 1] = col[1];
       im.data[i * 4 + 2] = col[2];
       im.data[i * 4 + 3] = col[3];
+      if (lb === L.rust || lb === L.necrosis || lb === L.mildew) grp[i] = 1;
+      else if (lb === L.weed) {
+        grp[i] = 2;
+        weedIm.data[i * 4 + 3] = 255;
+      }
     }
-    ctx.putImageData(im, 0, 0);
-  }, [vision]);
+    fg.putImageData(im, 0, 0);
+    ctx.imageSmoothingEnabled = false;
+    ctx.drawImage(fill, 0, 0, W, H);
+    // штриховка сорняков: маска сорняков в экранном разрешении, линии под 45° только внутри неё
+    fg.putImageData(weedIm, 0, 0);
+    const hatch = document.createElement('canvas');
+    hatch.width = W;
+    hatch.height = H;
+    const hg = hatch.getContext('2d')!;
+    hg.imageSmoothingEnabled = false;
+    hg.drawImage(fill, 0, 0, W, H);
+    hg.globalCompositeOperation = 'source-in';
+    hg.strokeStyle = rgba(themeRgb('--color-weed'), 0.75);
+    hg.lineWidth = 1 * dpr;
+    hg.beginPath();
+    const step = 6 * dpr;
+    for (let x = -H; x < W; x += step) {
+      hg.moveTo(x, H);
+      hg.lineTo(x + H, 0);
+    }
+    hg.stroke();
+    ctx.drawImage(hatch, 0, 0);
+    // контур: грани пикселей, где очаг (или сорняк) граничит с чем-то другим
+    const sx = W / w;
+    const sy = H / h;
+    const at = (x: number, y: number) => (x < 0 || y < 0 || x >= w || y >= h ? 0 : grp[y * w + x]);
+    for (const g of [2, 1]) {
+      ctx.beginPath();
+      for (let y = 0; y < h; y++)
+        for (let x = 0; x < w; x++) {
+          if (grp[y * w + x] !== g) continue;
+          const X0 = x * sx, X1 = (x + 1) * sx, Y0 = y * sy, Y1 = (y + 1) * sy;
+          if (at(x - 1, y) !== g) (ctx.moveTo(X0, Y0), ctx.lineTo(X0, Y1));
+          if (at(x + 1, y) !== g) (ctx.moveTo(X1, Y0), ctx.lineTo(X1, Y1));
+          if (at(x, y - 1) !== g) (ctx.moveTo(X0, Y0), ctx.lineTo(X1, Y0));
+          if (at(x, y + 1) !== g) (ctx.moveTo(X0, Y1), ctx.lineTo(X1, Y1));
+        }
+      ctx.strokeStyle = rgba(themeRgb(g === 1 ? '--color-ink' : '--color-weed'), g === 1 ? 0.9 : 0.8);
+      ctx.lineWidth = 1.5 * dpr;
+      ctx.stroke();
+    }
+  }, [vision, size.w, size.h]);
 
   // слой «Сорняки (нейросеть)»: ледяная заливка поверх снимка
   const nnRef = useRef<HTMLCanvasElement>(null);
