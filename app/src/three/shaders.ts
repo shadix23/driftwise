@@ -44,8 +44,10 @@ void main(){
     alive = (abs(act - aIdx) < 0.5 && fract(cyc) > 0.3) ? 1.0 : 0.0;
   } else {
     src = pathPos(fract(birth / uPathT)) + aJit * 0.45;
-    h = uH * 1.15;
-    vs *= 0.7;
+    h = uH * 1.3;
+    vs *= 0.55;
+    // сплошная обработка: облако реже, чтобы читался снос к пасеке, а не сплошной туман
+    alive = step(0.38, fract(aSeed * 17.31));
   }
   float tf = h / vs;
   float ta = min(t, tf);

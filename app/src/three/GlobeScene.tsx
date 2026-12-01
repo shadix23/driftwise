@@ -29,13 +29,13 @@ function wind(lat: number, lon: number, t: number): [number, number] {
 type GlobeData = { land: number[]; kz: number[]; border: number[][] };
 
 const COL = {
-  bg: cssColor('--color-night', '#0c1310'),
-  ocean: '#101b16',
-  land: new THREE.Color('#b9cdbf'),
-  kz: new THREE.Color(cssColor('--color-green', '#34c77b')),
-  slow: new THREE.Color('#4a9cf0'),
-  fast: new THREE.Color('#d6ecff'),
-  plume: cssColor('--color-plume', '#ff8a3d'),
+  bg: cssColor('--color-bg', '#000000'),
+  ocean: '#0a0c0f',
+  land: new THREE.Color('#a3a3a3'),
+  kz: new THREE.Color(cssColor('--color-accent', '#5ec8b4')),
+  slow: new THREE.Color(cssColor('--color-wind', '#6aa9d6')),
+  fast: new THREE.Color('#e4eef5'),
+  plume: cssColor('--color-cloud', '#e0906f'),
 };
 
 function Dots({ data }: { data: GlobeData }) {
@@ -229,7 +229,8 @@ function Rig({ progressRef, globe, still }: { progressRef: MutableRefObject<numb
     const g = ease(cur.current);
     if (!still) spin.current += dt * 0.05 * (1 - g);
     const portrait = size.width / size.height < 0.9;
-    const far = portrait ? 7.2 : 4.9;
+    // в портрете глобус целиком помещается по ширине и стоит над текстом, не уходя под шапку
+    const far = portrait ? 8.6 : 4.9;
     const near = portrait ? 1.6 : 1.5;
     const dist = far + (near - far) * g;
     const gr = globe.current;
@@ -239,7 +240,7 @@ function Rig({ progressRef, globe, still }: { progressRef: MutableRefObject<numb
     }
     // в начале глобус справа сверху, текст слева снизу; к концу точка поля в центре
     const ox = portrait ? 0 : -0.95 * (1 - g);
-    const oy = portrait ? -1.25 * (1 - g) : -0.3 * (1 - g);
+    const oy = portrait ? -1.18 * (1 - g) : -0.3 * (1 - g);
     camera.position.set(ox, oy - 0.02 * g, dist);
     camera.lookAt(ox, oy, 0);
   });
@@ -265,7 +266,7 @@ function GlobeContents({ progressRef, quality, still }: { progressRef: MutableRe
       off = true;
     };
   }, [invalidate]);
-  const atmoU = useMemo(() => ({ uCol: { value: new THREE.Color('#4f9a7a') }, uPow: { value: 3.2 } }), []);
+  const atmoU = useMemo(() => ({ uCol: { value: new THREE.Color('#6f8a94') }, uPow: { value: 3.2 } }), []);
   return (
     <>
       <color attach="background" args={[COL.bg]} />
@@ -284,7 +285,7 @@ function GlobeContents({ progressRef, quality, still }: { progressRef: MutableRe
         <shaderMaterial vertexShader={ATMO_VERT} fragmentShader={ATMO_FRAG} uniforms={atmoU} transparent side={THREE.BackSide} depthWrite={false} blending={THREE.AdditiveBlending} />
       </mesh>
       <ambientLight intensity={0.9} />
-      <directionalLight position={[-3, 2, 4]} intensity={1.6} color="#ffd9a8" />
+      <directionalLight position={[-3, 2, 4]} intensity={1.6} color="#f2ece4" />
       <Rig progressRef={progressRef} globe={globe} still={still} />
       <EffectComposer multisampling={quality === 'high' ? 4 : 0} enableNormalPass={false}>
         <Bloom mipmapBlur intensity={0.7} luminanceThreshold={0.55} luminanceSmoothing={0.3} />
@@ -309,7 +310,7 @@ function Stars({ quality }: { quality: 'high' | 'low' }) {
   }, [quality]);
   return (
     <points geometry={geo}>
-      <pointsMaterial color="#cfe0d6" size={0.06} sizeAttenuation transparent opacity={0.55} depthWrite={false} />
+      <pointsMaterial color="#d4d4d4" size={0.06} sizeAttenuation transparent opacity={0.55} depthWrite={false} />
     </points>
   );
 }

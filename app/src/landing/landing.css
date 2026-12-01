@@ -1,36 +1,38 @@
 @import "tailwindcss";
 
-/* Лендинг DriftWise. Тёмно-зелёная Apple-подача, один белый блок для ритма.
-   Цвет только по смыслу: зелёный = DriftWise и точечный выпуск, оранжевый = облако препарата,
-   красный = риск, жёлтый = пчёлы, синий = ветер. */
+/* Лендинг DriftWise в стилистике Siriva и Ayan: нейтрально-чёрная шкала, один мятный акцент,
+   заголовки в два тона, бордеры вместо теней. Цвет только по смыслу:
+   облако = терракот, риск = красная линия и значок, пчёлы = мёд, ветер = синий, ок = зелёная галочка. */
 @theme {
-  --color-night: #0c1310;
-  --color-surface: #131d18;
-  --color-surface-2: #1a2620;
-  --color-line: #24332b;
-  --color-text: #eaf2ec;
-  --color-text-2: #8fa398;
-  --color-green: #34c77b;
-  --color-green-2: #2aa866;
-  --color-plume: #ff8a3d;
-  --color-risk: #ff5a4e;
-  --color-bee: #ffc83d;
-  --color-wind: #5aa9ff;
-  --color-white: #ffffff;
-  --color-cool: #f3f6f4;
-  --color-ink: #0c1310;
-  --color-ink-2: #4a5a51;
+  --color-bg: #000000;
+  --color-bg-1: #0a0a0a;
+  --color-card: #111111;
+  --color-card-2: #191919;
+  --color-line: rgba(255, 255, 255, 0.106);
+  --color-line-2: rgba(255, 255, 255, 0.173);
+  --color-ink: #eeeeee;
+  --color-ink-2: #b4b4b4;
+  --color-ink-3: #8f8f8f;
+  --color-accent: #5ec8b4;
+  --color-accent-hover: #7dd6c5;
+  --color-cloud: #e0906f;
+  --color-risk: #e5534b;
+  --color-bee: #f4b740;
+  --color-bee-glow: #ffe38a;
+  --color-wind: #6aa9d6;
+  --color-ok: #7bd88f;
   --font-sans: "Onest", ui-sans-serif, system-ui, sans-serif;
-  --font-display: "Literata", Georgia, serif;
   --font-mono: "JetBrains Mono", ui-monospace, monospace;
-  --ease-out: cubic-bezier(0.2, 0, 0, 1);
+  --ease-out: cubic-bezier(0.16, 1, 0.3, 1);
+  --ease-io: cubic-bezier(0.65, 0, 0.35, 1);
+  --ease-ui: cubic-bezier(0.4, 0, 0.6, 1);
 }
 
-html { background: var(--color-night); scroll-behavior: auto; }
+html { background: var(--color-bg); scroll-behavior: auto; }
 body {
   margin: 0;
-  background: var(--color-night);
-  color: var(--color-text);
+  background: var(--color-bg);
+  color: var(--color-ink);
   font-family: var(--font-sans);
   -webkit-font-smoothing: antialiased;
   text-rendering: optimizeLegibility;
@@ -38,55 +40,129 @@ body {
 html.lenis, html.lenis body { height: auto; }
 .lenis.lenis-smooth { scroll-behavior: auto !important; }
 
-.wrap { width: min(1200px, 100% - 48px); margin-inline: auto; }
-@media (max-width: 640px) { .wrap { width: calc(100% - 40px); } }
+.wrap { width: min(1200px, 100% - 80px); margin-inline: auto; }
+@media (max-width: 640px) { .wrap { width: calc(100% - 48px); } }
 
-.display { font-family: var(--font-display); font-weight: 500; letter-spacing: -0.025em; line-height: 1.02; }
-.eyebrow { font-family: var(--font-mono); font-size: 12px; letter-spacing: 0.12em; text-transform: uppercase; }
+.sec { padding-block: clamp(96px, 14vh, 160px); border-top: 1px solid var(--color-line); }
+
+/* типографика Siriva на Onest */
+.display { font-weight: 600; letter-spacing: -0.035em; line-height: 1.05; text-wrap: balance; }
+.h2 {
+  font-size: clamp(32px, 4vw, 52px); font-weight: 500; letter-spacing: -0.03em; line-height: 1.1;
+  color: var(--color-ink-3); text-wrap: balance; max-width: 28ch;
+}
+.h2 b, .display b { font-weight: inherit; color: var(--color-ink); }
+.eyebrow { font-size: 15px; font-weight: 600; color: var(--color-accent); }
+.mono { font-family: var(--font-mono); font-size: 13px; letter-spacing: 0.02em; }
+.lead { font-size: 18px; line-height: 1.55; color: var(--color-ink-2); }
 .tnum { font-variant-numeric: tabular-nums; }
 
-/* кнопки: шаг на наведении, нажатие на клике */
-.btn {
-  display: inline-flex; align-items: center; gap: 10px; min-height: 48px; padding: 0 22px;
-  border-radius: 999px; font-weight: 600; font-size: 16px; text-decoration: none;
-  transition: transform 180ms var(--ease-out), background-color 180ms var(--ease-out), color 180ms var(--ease-out);
+/* единственный градиентный текст на странице: итоговое число */
+.grad-num {
+  background: linear-gradient(180deg, #eeeeee 0%, #eeeeee 45%, #8f8f8f 100%);
+  -webkit-background-clip: text; background-clip: text; color: transparent;
 }
-.btn:hover { transform: translateY(-1px); }
-.btn:active { transform: translateY(0) scale(0.97); transition-duration: 80ms; }
-.btn-green { background: var(--color-green); color: #06100b; }
-.btn-green:hover { background: #46d68a; }
-.btn-ghost { color: inherit; box-shadow: inset 0 0 0 1px currentColor; }
-.btn-ghost:hover { background: color-mix(in oklab, currentColor 10%, transparent); }
-.btn .arr { transition: transform 200ms var(--ease-out); }
+
+/* кнопки Siriva: пилюля 48/56, нажатие scale .97, стрелка на 3px */
+.btn {
+  display: inline-flex; align-items: center; justify-content: center; gap: 10px;
+  height: 48px; padding: 0 24px; border-radius: 999px;
+  font-weight: 600; font-size: 17px; letter-spacing: -0.01em; text-decoration: none; white-space: nowrap;
+  transition: transform 160ms var(--ease-ui), background-color 240ms var(--ease-ui), border-color 240ms var(--ease-ui), color 240ms var(--ease-ui);
+}
+.btn-lg { height: 56px; padding: 0 30px; }
+.btn-sm { height: 40px; padding: 0 18px; font-size: 15px; }
+.btn:active { transform: scale(0.97); }
+.btn-primary { background: var(--color-accent); color: #000; }
+.btn-primary:hover { background: var(--color-accent-hover); }
+.btn-ghost { color: var(--color-ink); border: 1px solid var(--color-line-2); }
+.btn-ghost:hover { border-color: rgba(255, 255, 255, 0.4); background: rgba(255, 255, 255, 0.04); }
+.btn .arr { transition: transform 240ms var(--ease-out); }
 .btn:hover .arr { transform: translateX(3px); }
 
-.link { background: linear-gradient(currentColor, currentColor) 0 100% / 0 1px no-repeat; transition: background-size 260ms var(--ease-out); text-decoration: none; }
+.link { background: linear-gradient(currentColor, currentColor) 0 100% / 0 1px no-repeat; transition: background-size 260ms var(--ease-out), color 240ms var(--ease-ui); text-decoration: none; }
 .link:hover { background-size: 100% 1px; }
 
-:focus-visible { outline: 2px solid var(--color-bee); outline-offset: 3px; border-radius: 6px; }
+:focus-visible { outline: 3px solid var(--color-wind); outline-offset: 3px; border-radius: 8px; }
+.btn:focus-visible { border-radius: 999px; }
 
-.skip { position: fixed; left: 16px; top: -60px; z-index: 100; background: var(--color-bee); color: #0c1310; padding: 10px 16px; border-radius: 10px; font-weight: 600; }
+.skip { position: fixed; left: 16px; top: -60px; z-index: 100; background: var(--color-ink); color: #000; padding: 10px 16px; border-radius: 999px; font-weight: 600; }
 .skip:focus { top: 12px; }
 
-/* потоки в схеме технологий */
-@keyframes dw-pulse { from { stroke-dashoffset: 120; } to { stroke-dashoffset: 0; } }
-.pulse-line { stroke-dasharray: 6 114; animation: dw-pulse 2.8s linear infinite; }
+/* шапка: стекло только здесь */
+.hdr { transition: background-color 300ms var(--ease-ui), border-color 300ms var(--ease-ui); border-bottom: 1px solid transparent; }
+.hdr .hdr-row { height: 64px; transition: height 300ms var(--ease-out); }
+.hdr.is-scrolled { background: rgba(0, 0, 0, 0.6); -webkit-backdrop-filter: blur(24px) saturate(1.4); backdrop-filter: blur(24px) saturate(1.4); border-color: var(--color-line); }
+.hdr.is-scrolled .hdr-row { height: 52px; }
+
+/* поверхности: бордер 1px + inset-подсветка вместо тени */
+.card {
+  background: var(--color-card); border: 1px solid var(--color-line); border-radius: 20px;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.06);
+}
+.frame { background: var(--color-card); border: 1px solid var(--color-line); border-radius: 24px; padding: 8px; }
+.frame-in { background: var(--color-card-2); border-radius: 16px; overflow: hidden; }
+
+/* bento: hover -3px, бордер ярче, свет за курсором */
+.tile {
+  position: relative; overflow: hidden; border-radius: 20px; background: var(--color-card);
+  border: 1px solid rgba(255, 255, 255, 0.1);
+  box-shadow: inset 0 -20px 80px -20px rgba(255, 255, 255, 0.08);
+  transition: transform 240ms var(--ease-out), border-color 240ms var(--ease-ui);
+}
+.tile::after {
+  content: ""; position: absolute; inset: 0; pointer-events: none; opacity: 0; transition: opacity 240ms var(--ease-ui);
+  background: radial-gradient(240px circle at var(--mx, 50%) var(--my, 50%), rgba(255, 255, 255, 0.08), transparent);
+}
+@media (hover: hover) {
+  .tile:hover { transform: translateY(-3px); border-color: var(--color-line-2); }
+  .tile:hover::after { opacity: 1; }
+}
+
+/* потоки на схемах */
 @keyframes dw-dash { to { stroke-dashoffset: -40; } }
 .dash-flow { stroke-dasharray: 5 5; animation: dw-dash 1.6s linear infinite; }
 
-/* ползунок ветра */
-.wind-range { -webkit-appearance: none; appearance: none; width: 100%; height: 44px; background: transparent; cursor: pointer; }
-.wind-range::-webkit-slider-runnable-track { height: 6px; border-radius: 99px; background: linear-gradient(90deg, var(--color-wind) 0%, var(--color-green) 45%, var(--color-bee) 60%, var(--color-risk) 100%); }
-.wind-range::-moz-range-track { height: 6px; border-radius: 99px; background: linear-gradient(90deg, var(--color-wind) 0%, var(--color-green) 45%, var(--color-bee) 60%, var(--color-risk) 100%); }
-.wind-range::-webkit-slider-thumb { -webkit-appearance: none; width: 28px; height: 28px; margin-top: -11px; border-radius: 50%; background: #ffffff; box-shadow: 0 2px 10px rgba(0,0,0,.45); transition: transform 150ms var(--ease-out); }
-.wind-range::-moz-range-thumb { width: 28px; height: 28px; border: 0; border-radius: 50%; background: #ffffff; box-shadow: 0 2px 10px rgba(0,0,0,.45); }
+/* ползунок ветра: нейтральная дорожка, синяя заливка до бегунка */
+.wind-range { -webkit-appearance: none; appearance: none; width: 100%; height: 44px; background: transparent; cursor: pointer; --fill: 38%; }
+.wind-range::-webkit-slider-runnable-track { height: 4px; border-radius: 99px; background: linear-gradient(90deg, var(--color-wind) var(--fill), rgba(255, 255, 255, 0.16) var(--fill)); }
+.wind-range::-moz-range-track { height: 4px; border-radius: 99px; background: rgba(255, 255, 255, 0.16); }
+.wind-range::-moz-range-progress { height: 4px; border-radius: 99px; background: var(--color-wind); }
+.wind-range::-webkit-slider-thumb { -webkit-appearance: none; width: 26px; height: 26px; margin-top: -11px; border-radius: 50%; background: var(--color-ink); border: 0; transition: transform 150ms var(--ease-out); }
+.wind-range::-moz-range-thumb { width: 26px; height: 26px; border: 0; border-radius: 50%; background: var(--color-ink); }
 .wind-range:active::-webkit-slider-thumb { transform: scale(1.12); }
+.wind-range:focus-visible { outline: none; }
+.wind-range:focus-visible::-webkit-slider-thumb { box-shadow: 0 0 0 3px #000, 0 0 0 6px var(--color-wind); }
+.wind-range:focus-visible::-moz-range-thumb { box-shadow: 0 0 0 3px #000, 0 0 0 6px var(--color-wind); }
+
+/* маркер пчёл: ореол мёда (Ayan) */
+.bee-dot { background: radial-gradient(circle, var(--color-bee-glow) 0%, var(--color-bee) 70%); box-shadow: 0 0 0 4px rgba(244, 183, 64, 0.22); }
+
+/* FAQ на details: плюс поворачивается на 45 градусов */
+.faq summary { list-style: none; cursor: pointer; }
+.faq summary::-webkit-details-marker { display: none; }
+.faq .plus { transition: transform 240ms var(--ease-out), background-color 240ms var(--ease-ui); }
+.faq details[open] .plus { transform: rotate(45deg); }
+.faq summary:hover .plus { background: #222; }
+@supports (interpolate-size: allow-keywords) {
+  .faq { interpolate-size: allow-keywords; }
+  .faq details::details-content { block-size: 0; overflow: hidden; transition: block-size 250ms var(--ease-out), content-visibility 250ms allow-discrete; }
+  .faq details[open]::details-content { block-size: auto; }
+}
 
 @keyframes dw-float { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-8px); } }
-.logo-float { filter: drop-shadow(0 18px 40px color-mix(in oklab, var(--color-green) 35%, transparent)); animation: dw-float 5s ease-in-out infinite; }
+.logo-float { animation: dw-float 5s ease-in-out infinite; }
+
+/* reveal главных блоков секции по скроллу (CSS scroll-driven, без поддержки - сразу видно) */
+@keyframes dw-reveal { from { opacity: 0; transform: translateY(40px); } to { opacity: 1; transform: none; } }
+@supports (animation-timeline: view()) {
+  @media (prefers-reduced-motion: no-preference) {
+    .reveal { animation: dw-reveal linear both; animation-timeline: view(); animation-range: entry 0% entry 55%; }
+  }
+}
 
 @media (prefers-reduced-motion: reduce) {
-  .logo-float { animation: none; }
-  .pulse-line, .dash-flow { animation: none; }
-  .btn, .btn .arr, .link { transition: none; }
+  .logo-float, .dash-flow { animation: none; }
+  .btn, .btn .arr, .link, .tile, .tile::after, .hdr, .hdr .hdr-row, .faq .plus { transition: none; }
+  .faq details::details-content { transition: none; }
 }

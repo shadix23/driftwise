@@ -11,23 +11,27 @@ const GlobeScene = lazy(() => import('../three/GlobeScene'));
 
 type Beat = {
   eyebrow: string;
-  title: string;
+  /** тусклая часть заголовка */
+  dim: string;
+  /** яркая ключевая фраза */
+  key: string;
   value?: number;
   unit?: string;
   label?: string;
-  tone?: 'plume' | 'risk' | 'green';
+  tone?: 'wind' | 'cloud' | 'risk' | 'accent';
   decimals?: number;
+  mono?: boolean;
 };
 
 const BEATS: Beat[] = [
-  { eyebrow: 'ИИ для агродронов', title: 'Препарат на очаг. Облако мимо ульев.' },
-  { eyebrow: '54,78° с. ш.  69,05° в. д.', title: 'Северный Казахстан. Подсолнечник цветёт, ветер дует к пасеке.', value: 3, unit: 'м/с', label: 'ветер', decimals: 0 },
-  { eyebrow: 'Как обрабатывают сейчас', title: 'Сплошная обработка: всё поле на всякий случай.', value: 99.8, unit: 'л', label: 'раствора', tone: 'plume', decimals: 1 },
-  { eyebrow: 'Что делает ветер', title: 'Мелкие капли уходят к ульям.', value: 100, label: 'нагрузка на пасеку', tone: 'risk', decimals: 0 },
-  { eyebrow: 'DriftWise', title: 'Выпуск выше по ветру. Снос сам кладёт капли на очаг.', value: 87, unit: '%', label: 'препарата на очагах', tone: 'green', decimals: 0 },
+  { eyebrow: 'ИИ для агродронов', dim: 'Препарат на очаг.', key: 'Облако мимо ульев.' },
+  { eyebrow: '54,78° с. ш.  69,05° в. д.', mono: true, dim: 'Подсолнечник цветёт,', key: 'а ветер дует к пасеке.', value: 3, unit: 'м/с', label: 'ветер', tone: 'wind', decimals: 0 },
+  { eyebrow: 'Как обрабатывают сейчас', dim: 'Сплошная обработка:', key: 'всё поле на всякий случай.', value: 99.8, unit: 'л', label: 'раствора', tone: 'cloud', decimals: 1 },
+  { eyebrow: 'Что делает ветер', dim: 'Мелкие капли не падают на поле,', key: 'а уходят к ульям.', value: 5, unit: 'ульев', label: 'под облаком', tone: 'risk', decimals: 0 },
+  { eyebrow: 'DriftWise', dim: 'Выпуск выше по ветру,', key: 'и снос сам кладёт капли на очаг.', value: 0, unit: 'ульев', label: 'под облаком', tone: 'accent', decimals: 0 },
 ];
 
-const TONE = { plume: 'text-plume', risk: 'text-risk', green: 'text-green' } as const;
+const TONE = { wind: 'text-wind', cloud: 'text-cloud', risk: 'text-risk', accent: 'text-accent' } as const;
 const STILL_P = [0.3, 1.6, 2.6, 3.6, 4.7];
 
 export default function HeroStory() {
@@ -65,88 +69,113 @@ export default function HeroStory() {
   useEffect(() => apply(scrollYProgress.get()), [reduced]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const B = BEATS[beat];
+  // первый экран входит каскадом (Siriva: 800 мс, шаг 90 мс), дальше кадры сменяются коротко
+  const [intro, setIntro] = useState(true);
+  useEffect(() => {
+    if (beat !== 0) setIntro(false);
+  }, [beat]);
+  const EASE = [0.16, 1, 0.3, 1] as const;
+  const step = (i: number) =>
+    reduced
+      ? { initial: false as const, animate: { opacity: 1, y: 0 } }
+      : {
+          initial: { opacity: 0, y: 16 },
+          animate: { opacity: 1, y: 0 },
+          transition: intro ? { duration: 0.8, delay: 0.15 + i * 0.09, ease: EASE } : { duration: 0.42, delay: i * 0.05, ease: EASE },
+        };
   const poster = (
-    <img src="/landing/hero-poster.jpg" alt="" className="absolute inset-0 h-full w-full object-cover opacity-80" />
+    <img src="/landing/hero-poster.jpg" alt="" className="absolute inset-0 h-full w-full object-cover" />
   );
 
   return (
     <section ref={section} id="top" className="relative" style={{ height: '600svh' }} aria-label="Как DriftWise меняет обработку поля">
-      <div className="sticky top-0 h-svh overflow-hidden bg-night">
-        {gl ? (
-          <>
-            <div ref={globeLayer} className="absolute inset-0">
-              <Suspense fallback={null}>
-                <GlobeScene
-                  className="absolute inset-0"
-                  progressRef={globeP}
-                  quality={quality}
-                  still={reduced}
-                  active={phase !== 'field'}
-                  frameKey={beat}
-                />
-              </Suspense>
-            </div>
-            <div ref={fieldLayer} className="absolute inset-0" style={{ opacity: 0 }}>
-              <Suspense fallback={null}>
-                {phase !== 'globe' || beat > 0 ? (
-                  <FieldScene
+      <div className="sticky top-0 h-svh overflow-hidden bg-bg">
+        <motion.div
+          className="absolute inset-0"
+          initial={reduced ? false : { opacity: 0, y: 32 }}
+          animate={{ opacity: 1, y: 0 }}
+          transition={{ duration: 1.1, ease: EASE }}
+        >
+          {gl ? (
+            <>
+              <div ref={globeLayer} className="absolute inset-0">
+                <Suspense fallback={null}>
+                  <GlobeScene
                     className="absolute inset-0"
-                    stateRef={field}
+                    progressRef={globeP}
                     quality={quality}
-                    camera="story"
                     still={reduced}
-                    active={phase !== 'globe'}
+                    active={phase !== 'field'}
                     frameKey={beat}
                   />
-                ) : null}
-              </Suspense>
-            </div>
-          </>
-        ) : (
-          poster
-        )}
+                </Suspense>
+              </div>
+              <div ref={fieldLayer} className="absolute inset-0" style={{ opacity: 0 }}>
+                <Suspense fallback={null}>
+                  {phase !== 'globe' || beat > 0 ? (
+                    <FieldScene
+                      className="absolute inset-0"
+                      stateRef={field}
+                      quality={quality}
+                      camera="story"
+                      still={reduced}
+                      active={phase !== 'globe'}
+                      frameKey={beat}
+                    />
+                  ) : null}
+                </Suspense>
+              </div>
+            </>
+          ) : (
+            poster
+          )}
+        </motion.div>
 
         {/* затемнение под текстом */}
-        <div className="pointer-events-none absolute inset-x-0 bottom-0 h-[55%] bg-gradient-to-t from-night via-night/60 to-transparent" />
+        <div className="pointer-events-none absolute inset-x-0 bottom-0 h-[55%] bg-gradient-to-t from-bg via-bg/60 to-transparent" />
 
         <div className="wrap relative flex h-full flex-col justify-end pb-[max(40px,7svh)] pt-24">
-          <div className="grid items-end gap-8 md:grid-cols-[1fr_auto]">
+          <div className="grid items-end gap-6 md:grid-cols-[1fr_auto] md:gap-8">
             <AnimatePresence mode="wait">
               <motion.div
                 key={beat}
-                initial={reduced ? false : { opacity: 0, y: 14 }}
-                animate={{ opacity: 1, y: 0 }}
                 exit={reduced ? { opacity: 0, transition: { duration: 0 } } : { opacity: 0, y: -8, transition: { duration: 0.18 } }}
-                transition={{ duration: 0.42, ease: [0.2, 0, 0, 1] }}
-                className="max-w-[760px]"
+                className="max-w-[860px]"
               >
-                <p className={`eyebrow mb-4 ${beat === 0 ? 'text-green' : 'text-text-2'}`}>{B.eyebrow}</p>
+                <motion.p {...step(0)} className={`mb-4 ${B.mono ? 'mono text-ink-3' : 'eyebrow'}`}>
+                  {B.eyebrow}
+                </motion.p>
                 {beat === 0 ? (
-                  <h1 className="display text-[clamp(40px,7.2vw,104px)] text-text">{B.title}</h1>
+                  <motion.h1 {...step(1)} className="display text-[clamp(44px,5.6vw,84px)] text-ink-3">
+                    {B.dim} <br className="hidden md:block" />
+                    <b>{B.key}</b>
+                  </motion.h1>
                 ) : (
-                  <h2 className="display text-[clamp(32px,5vw,72px)] text-text">{B.title}</h2>
+                  <motion.h2 {...step(1)} className="display max-w-[22ch] text-[clamp(32px,4.4vw,64px)] !font-medium text-ink-3">
+                    {B.dim} <b>{B.key}</b>
+                  </motion.h2>
                 )}
                 {beat === 0 && (
-                  <div className="mt-8 flex flex-wrap items-center gap-x-6 gap-y-4">
-                    <a href="/app" className="btn btn-green">
+                  <motion.div {...step(2)} className="mt-8 flex flex-wrap items-center gap-x-6 gap-y-4">
+                    <a href="/app" className="btn btn-primary btn-lg">
                       Открыть демо <span className="arr" aria-hidden>→</span>
                     </a>
-                    <p className="text-[17px] text-text-2">
-                      <span className="tnum font-semibold text-text">14,8 л</span> раствора вместо 99,8 л на демо-поле
+                    <p className="text-[17px] text-ink-2">
+                      <span className="tnum font-semibold text-ink">14,8 л</span> раствора вместо 99,8 л на демо-поле
                     </p>
-                  </div>
+                  </motion.div>
                 )}
               </motion.div>
             </AnimatePresence>
 
-            <div className="min-h-[1px] md:min-w-[260px] md:text-right" aria-live="polite">
+            <div className="min-h-[1px] md:min-w-[240px] md:text-right" aria-live="polite">
               {B.value !== undefined && (
-                <div className={TONE[B.tone ?? 'green'] + (B.tone ? '' : ' !text-wind')}>
-                  <div className="font-sans text-[clamp(56px,8vw,120px)] font-semibold leading-none tracking-tight tnum">
+                <div className={TONE[B.tone ?? 'accent']}>
+                  <div className="text-[clamp(56px,8vw,120px)] font-semibold leading-none tracking-[-0.035em] tnum">
                     <NumberFlow value={B.value} locales="ru-RU" format={{ maximumFractionDigits: B.decimals, minimumFractionDigits: B.decimals }} />
-                    {B.unit && <span className="ml-2 text-[0.42em] font-medium">{B.unit}</span>}
+                    {B.unit && <span className="ml-2 text-[0.36em] font-medium tracking-[-0.01em]">{B.unit}</span>}
                   </div>
-                  <p className="eyebrow mt-3 text-text-2">{B.label}</p>
+                  <p className="mt-3 text-[15px] font-medium text-ink-3">{B.label}</p>
                 </div>
               )}
             </div>
@@ -158,12 +187,12 @@ export default function HeroStory() {
               <li
                 key={i}
                 className="h-8 w-[3px] rounded-full transition-colors duration-300"
-                style={{ background: i === beat ? 'var(--color-green)' : 'color-mix(in oklab, var(--color-text) 18%, transparent)' }}
+                style={{ background: i === beat ? 'var(--color-accent)' : 'rgba(255,255,255,.18)' }}
               />
             ))}
           </ol>
           {beat === 0 && (
-            <p className="eyebrow absolute bottom-5 left-1/2 hidden -translate-x-1/2 text-text-2 md:block" aria-hidden>
+            <p className="mono absolute bottom-5 left-1/2 hidden -translate-x-1/2 text-ink-3 md:block" aria-hidden>
               листайте
             </p>
           )}

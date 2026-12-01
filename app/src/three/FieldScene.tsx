@@ -51,13 +51,15 @@ export type FieldSceneProps = Partial<FieldState> & {
 };
 
 const C = {
-  bg: cssColor('--color-night', '#0c1310'),
-  plume: new THREE.Color(cssColor('--color-plume', '#ff8a3d')),
-  mint: new THREE.Color(cssColor('--color-green', '#34c77b')),
-  red: new THREE.Color(cssColor('--color-risk', '#ff5a4e')),
-  pollen: new THREE.Color(cssColor('--color-bee', '#ffc83d')),
-  safe: new THREE.Color(cssColor('--color-green', '#34c77b')),
-  wind: new THREE.Color(cssColor('--color-wind', '#5aa9ff')),
+  bg: cssColor('--color-bg', '#000000'),
+  plume: new THREE.Color(cssColor('--color-cloud', '#e0906f')),
+  mint: new THREE.Color(cssColor('--color-accent', '#5ec8b4')),
+  red: new THREE.Color(cssColor('--color-risk', '#e5534b')),
+  pollen: new THREE.Color(cssColor('--color-bee', '#f4b740')),
+  safe: new THREE.Color(cssColor('--color-accent', '#5ec8b4')),
+  /** спокойный буфер пасеки: мёд, при риске краснеет */
+  hive: new THREE.Color(cssColor('--color-bee', '#f4b740')),
+  wind: new THREE.Color(cssColor('--color-wind', '#6aa9d6')),
 };
 
 /* ---------- поле подсолнечника ---------- */
@@ -151,10 +153,10 @@ function Ground() {
     const g = new THREE.PlaneGeometry(60, 44, 120, 88).rotateX(-Math.PI / 2);
     const pos = g.attributes.position;
     const colors = new Float32Array(pos.count * 3);
-    const soil = new THREE.Color('#1f2e1d');
-    const grass = new THREE.Color('#2c4a28');
-    const road = new THREE.Color('#4d5b50');
-    const far = new THREE.Color('#121c16');
+    const soil = new THREE.Color('#25221d');
+    const grass = new THREE.Color('#1e221c');
+    const road = new THREE.Color('#4a4946');
+    const far = new THREE.Color('#0a0a0a');
     const c = new THREE.Color();
     const [roadX] = fromImage(0.075, 0);
     for (let i = 0; i < pos.count; i++) {
@@ -202,7 +204,7 @@ function Treeline({ quality }: { quality: 'high' | 'low' }) {
   return (
     <instancedMesh ref={ref} args={[undefined, undefined, n]}>
       <icosahedronGeometry args={[0.75, 1]} />
-      <meshStandardMaterial color="#21391f" roughness={1} flatShading />
+      <meshStandardMaterial color="#1d2a1e" roughness={1} flatShading />
     </instancedMesh>
   );
 }
@@ -236,7 +238,7 @@ function Hives({ hives, stateRef }: { hives: Spot[]; stateRef: MutableRefObject<
   const col = useMemo(() => new THREE.Color(), []);
   useFrame(({ clock }) => {
     const r = stateRef.current.risk;
-    col.copy(C.safe).lerp(C.red, r);
+    col.copy(C.hive).lerp(C.red, r);
     mats.current.forEach((m) => m && m.color.copy(col));
     const t = clock.elapsedTime;
     pulses.current.forEach((p, i) => {
@@ -379,7 +381,7 @@ function ReleaseMarks({ releases, stateRef }: { releases: Release[]; stateRef: M
               start={[r.x, top, r.z]}
               end={[r.target.x, ty, r.target.z]}
               mid={mid}
-              color="#8ff0bd"
+              color="#a6e6d9"
               lineWidth={2}
               dashed
               dashSize={0.22}
@@ -390,7 +392,7 @@ function ReleaseMarks({ releases, stateRef }: { releases: Release[]; stateRef: M
             />
             <mesh position={[r.x, gy + (0.55 + r.h) / 2, r.z]}>
               <cylinderGeometry args={[0.02, 0.02, 0.55 + r.h, 6]} />
-              <meshBasicMaterial ref={(m) => void (m && (beams.current[i] = m))} color="#34c77b" transparent toneMapped={false} />
+              <meshBasicMaterial ref={(m) => void (m && (beams.current[i] = m))} color={C.mint} transparent toneMapped={false} />
             </mesh>
             <mesh position={[r.x, top, r.z]}>
               <sphereGeometry args={[0.09, 16, 12]} />
@@ -724,7 +726,7 @@ function SceneContents(props: Required<Pick<FieldSceneProps, 'quality' | 'camera
     <>
       <color attach="background" args={[C.bg]} />
       <fog attach="fog" args={[C.bg, 20, 46]} />
-      <hemisphereLight args={['#cfe3ff', '#1a2418', 0.9]} />
+      <hemisphereLight args={['#dfe6ec', '#1a1a18', 0.9]} />
       <directionalLight position={[-14, 9, -9]} intensity={2.0} color="#fff0d8" />
       <directionalLight position={[10, 12, 8]} intensity={0.55} color="#c9dcff" />
       <Ground />
