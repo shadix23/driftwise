@@ -129,12 +129,9 @@ type DriftProps = {
   droplet: Droplet;
   kernel: Kernel | null;
   manual: boolean;
-  onWind: (v: number) => void;
-  onDir: (v: number) => void;
   onH: (v: number) => void;
   onDroplet: (d: Droplet) => void;
   onAuto: () => void;
-  active: boolean;
 };
 
 export function DriftCard(p: DriftProps) {
@@ -144,7 +141,6 @@ export function DriftCard(p: DriftProps) {
       icon={<Wind size={16} />}
       kicker="Шаг 3. Снос облака"
       title="Куда уйдёт препарат"
-      active={p.active}
       right={
         p.manual ? (
           <button type="button" onClick={p.onAuto} className="press focus-ring rounded-full border border-line px-2.5 py-1 text-[11.5px] text-ink-2 hover:bg-surface-2">
@@ -170,7 +166,7 @@ export function DriftCard(p: DriftProps) {
                 role="radio"
                 aria-checked={p.droplet === d}
                 onClick={() => p.onDroplet(d)}
-                className={`press focus-ring relative rounded-[9px] py-1.5 text-[12.5px] ${p.droplet === d ? 'text-surface' : 'text-ink-2 hover:text-ink'}`}
+                className={`press focus-ring relative rounded-[9px] py-1.5 text-[12.5px] max-lg:min-h-10 ${p.droplet === d ? 'text-surface' : 'text-ink-2 hover:text-ink'}`}
               >
                 {p.droplet === d && <motion.span layoutId="drop-pill" className="absolute inset-0 rounded-[9px] bg-night" transition={{ type: 'spring', stiffness: 500, damping: 38 }} />}
                 <span className="relative">{DROPLET_LABEL[d]}</span>
@@ -251,7 +247,7 @@ export function PlanCard({ plan, scene, mode, onMode, stage, riskB, riskS, onExp
         isPlan && (
           <div className="grid grid-cols-2 gap-0.5 rounded-full bg-surface-2 p-0.5 text-[11.5px]" role="radiogroup" aria-label="Режим карты">
             {(['blanket', 'smart'] as Mode[]).map((m) => (
-              <button key={m} type="button" role="radio" aria-checked={mode === m} onClick={() => onMode(m)} className={`press focus-ring relative rounded-full px-2.5 py-1 ${mode === m ? 'text-surface' : 'text-ink-2'}`}>
+              <button key={m} type="button" role="radio" aria-checked={mode === m} onClick={() => onMode(m)} className={`press focus-ring relative rounded-full px-2.5 py-1 max-lg:min-h-9 max-lg:px-3.5 ${mode === m ? 'text-surface' : 'text-ink-2'}`}>
                 {mode === m && <motion.span layoutId="mode-pill" className={`absolute inset-0 rounded-full ${m === 'smart' ? 'bg-mist' : 'bg-plume'}`} transition={{ type: 'spring', stiffness: 500, damping: 38 }} />}
                 <span className="relative">{m === 'smart' ? 'Наше' : 'Сплошное'}</span>
               </button>

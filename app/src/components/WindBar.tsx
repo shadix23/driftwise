@@ -29,11 +29,11 @@ export default function WindBar({ value, fromForecast, vent, risk, riskText, onC
             Риск для пасеки {risk}: {riskText.t}
           </motion.span>
           {!fromForecast && (
-            <button type="button" onClick={onReset} className="press focus-ring grid size-7 place-items-center rounded-full text-ink-3 hover:bg-surface hover:text-ink" aria-label="Вернуть прогноз">
+            <button type="button" onClick={onReset} className="press focus-ring grid size-7 place-items-center rounded-full text-ink-3 max-lg:size-9 hover:bg-surface hover:text-ink" aria-label="Вернуть прогноз">
               <RotateCcw size={14} />
             </button>
           )}
-          <button type="button" onClick={() => onMeasure(!showMeasure)} aria-pressed={showMeasure} className={`press focus-ring flex items-center gap-1.5 rounded-full px-2.5 py-1 text-[12px] ${showMeasure ? 'bg-ink text-surface' : 'border border-line text-ink-2 hover:bg-surface'}`}>
+          <button type="button" onClick={() => onMeasure(!showMeasure)} aria-pressed={showMeasure} className={`press focus-ring flex items-center gap-1.5 rounded-full px-2.5 py-1 text-[12px] max-lg:min-h-9 ${showMeasure ? 'bg-ink text-surface' : 'border border-line text-ink-2 hover:bg-surface'}`}>
             <Gauge size={13} /> Замер
           </button>
         </div>

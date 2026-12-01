@@ -87,3 +87,9 @@ button:disabled { cursor: default; }
 .sb-range:active::-webkit-slider-thumb { transform: scale(1.12); }
 .sb-range::-moz-range-thumb { width: 16px; height: 16px; border-radius: 50%; background: var(--color-surface); border: 2px solid var(--color-ink); }
 .sb-range:focus-visible::-webkit-slider-thumb { outline: 2px solid var(--color-pollen); outline-offset: 2px; }
+/* телефон: высокая зона касания при тонкой дорожке, крупный бегунок */
+@media (max-width: 1023px) {
+  .sb-range { box-sizing: border-box; height: 34px; padding: 14px 0; background-clip: content-box !important; }
+  .sb-range::-webkit-slider-thumb { width: 26px; height: 26px; }
+  .sb-range::-moz-range-thumb { width: 24px; height: 24px; }
+}

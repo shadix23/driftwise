@@ -1,3 +1,4 @@
+import NumberFlow from '@number-flow/react';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { AnimatePresence, motion } from 'motion/react';
 import { ArrowRight, Eye, Hexagon, Layers, Plane, RotateCcw, Upload, Wind } from 'lucide-react';
@@ -12,7 +13,7 @@ import { simulateKernel } from './engine/drift';
 import { beeRisk, optimize, PROT, riskLabel } from './engine/optimize';
 import { beeActivity, fetchLive, seedForecast, stabilityAt, windows } from './engine/weather';
 import { getDiagnosis } from './lib/vlm';
-import type { Diagnosis, Droplet, HourWx, Pt, Scene, VisionResult, Zone } from './engine/types';
+import type { Diagnosis, Droplet, HourWx, Plan, Pt, Scene, VisionResult, Zone } from './engine/types';
 
 const ORDER = ['sunflower', 'orchard', 'wheat'];
 
@@ -194,9 +195,10 @@ export default function App() {
           <Logo />
           <div className="leading-none">
             <div className="font-display text-[20px] font-semibold tracking-[-0.01em] text-ink">DriftWise</div>
-            <div className="mt-1 hidden text-[12px] text-ink-3 sm:block">точечная защита растений без вреда для пчёл</div>
+            <div className="mt-1 hidden text-[12px] leading-tight text-ink-3 sm:block xl:max-w-[200px]">точечная защита растений без вреда для пчёл</div>
           </div>
         </a>
+        <HeroFacts plan={stage === 'plan' ? plan : null} />
         <nav className="order-3 -mx-3 flex w-[calc(100%+1.5rem)] gap-2 overflow-x-auto px-3 scrollbar-none sm:order-none sm:mx-0 sm:ml-auto sm:w-auto sm:px-0" aria-label="Снимки">
           {[...SCENES].sort((a, b) => ORDER.indexOf(a.id) - ORDER.indexOf(b.id)).map((s) => {
             const on = !upload && s.id === sceneId;
@@ -233,25 +235,26 @@ export default function App() {
               <span className="hidden text-[12.5px] text-ink-3 md:inline">{scene.crop}</span>
               <div className="ml-auto flex items-center gap-1.5">
                 {vision && (
-                  <button type="button" onClick={() => setShowMask((v) => !v)} aria-pressed={showMask} className={`press focus-ring flex items-center gap-1.5 rounded-full px-2.5 py-1 text-[12px] ${showMask ? 'bg-ink text-surface' : 'text-ink-3 hover:text-ink'}`}>
+                  <button type="button" onClick={() => setShowMask((v) => !v)} aria-pressed={showMask} className={`press focus-ring flex items-center gap-1.5 rounded-full px-2.5 py-1 text-[12px] max-lg:min-h-9 ${showMask ? 'bg-ink text-surface' : 'text-ink-3 hover:text-ink'}`}>
                     <Layers size={13} /> Маска
                   </button>
                 )}
                 {stage !== 'scan' && (
-                  <button type="button" onClick={() => setAddingHive((v) => !v)} aria-pressed={addingHive} className={`press focus-ring flex items-center gap-1.5 rounded-full px-2.5 py-1 text-[12px] ${addingHive ? 'bg-pollen text-night' : 'text-ink-3 hover:text-ink'}`}>
+                  <button type="button" onClick={() => setAddingHive((v) => !v)} aria-pressed={addingHive} className={`press focus-ring flex items-center gap-1.5 rounded-full px-2.5 py-1 text-[12px] max-lg:min-h-9 ${addingHive ? 'bg-pollen text-night' : 'text-ink-3 hover:text-ink'}`}>
                     <Hexagon size={13} /> Улей +
                   </button>
                 )}
+                <div className="ml-1.5 hidden lg:block">
+                  <CtaButton {...cta} compact={false} />
+                </div>
               </div>
             </div>
             <MapStage
               scene={scene}
-              imgUrl={scene.image}
               vision={vision}
               stage={stage}
               zones={zones}
               plan={plan}
-              blanketDep={plan?.depBlanket ?? null}
               blanketMask={blanketMask}
               mode={mode}
               drift={drift}
@@ -282,9 +285,6 @@ export default function App() {
               <Legend c="#3E7CB1" t="вода" />
               <Legend c="#E8833A" t="облако сплошной обработки" />
               <Legend c="#19BEA8" t="точечный выпуск" />
-              <div className="ml-auto hidden lg:block">
-                <CtaButton {...cta} compact={false} />
-              </div>
             </div>
           </div>
 
@@ -334,13 +334,10 @@ export default function App() {
               releaseH={releaseH}
               droplet={droplet}
               kernel={kernel}
-              manual={false}
-              onWind={() => {}}
-              onDir={() => {}}
+              manual={Object.keys(manual).length > 0}
               onH={setReleaseH}
               onDroplet={setDroplet}
               onAuto={() => setManual({})}
-              active
             />
           )}
           {plan && (stage === 'drift' || stage === 'plan') && <PlanCard plan={plan} scene={scene} mode={mode} onMode={setMode} stage={stage} riskB={riskB} riskS={riskS} onExport={(k) => exportPlan(k, plan, scene, vision!.grid.cols, drift)} />}
@@ -359,6 +356,40 @@ export default function App() {
       <footer className="mt-8 text-center text-[11.5px] text-ink-3">
         DriftWise, прототип для Abai Bol Hackathon 2026, кейс 2 Smart Bloom. Демо-снимки сгенерированы для прототипа. Модель сноса упрощённая. Теплицы: следующий этап.
       </footer>
+    </div>
+  );
+}
+
+// короткий hero в строке шапки: карта остаётся на первом экране
+function HeroFacts({ plan }: { plan: Plan | null }) {
+  const times = plan && plan.smart.liters > 0 ? plan.blanket.liters / plan.smart.liters : 0;
+  return (
+    <div className="hidden min-w-0 items-center gap-4 border-l border-line pl-4 xl:flex" aria-label="Ключевые цифры">
+      <Fact n="43-76%" t="меньше препарата у точечных систем" src="UAEX 2025, Iowa State 2024" />
+      <Fact n="35%" t="мирового урожая зависит от опылителей" src="FAO, IPBES 2016" />
+      <AnimatePresence initial={false}>
+        {times > 1 && (
+          <motion.div key="live" initial={{ opacity: 0, x: -6 }} animate={{ opacity: 1, x: 0 }} exit={{ opacity: 0 }} className="flex items-center gap-2 rounded-full bg-forest py-1 pl-3 pr-3.5 text-forest-ink">
+            <span className="font-mono text-[16px] font-medium leading-none">
+              в <NumberFlow value={Math.round(times)} /> {raz(Math.round(times))}
+            </span>
+            <span className="text-[11px] leading-tight opacity-80">меньше раствора
+              <br />на этом поле
+            </span>
+          </motion.div>
+        )}
+      </AnimatePresence>
+    </div>
+  );
+}
+
+const raz = (n: number) => (n % 10 >= 2 && n % 10 <= 4 && (n % 100 < 12 || n % 100 > 14) ? 'раза' : 'раз');
+
+function Fact({ n, t, src }: { n: string; t: string; src: string }) {
+  return (
+    <div className="flex items-center gap-2" title={`Источник: ${src}`}>
+      <span className="font-mono text-[16px] font-medium leading-none text-ink">{n}</span>
+      <span className="max-w-[124px] text-[11px] leading-tight text-ink-3">{t}</span>
     </div>
   );
 }

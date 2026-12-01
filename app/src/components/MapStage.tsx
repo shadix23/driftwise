@@ -12,12 +12,10 @@ export type Stage = 'pick' | 'scan' | 'vision' | 'drift' | 'plan';
 
 type Props = {
   scene: Scene;
-  imgUrl: string;
   vision: VisionResult | null;
   stage: Stage;
   zones: Zone[];
   plan: Plan | null;
-  blanketDep: Float32Array | null;
   blanketMask: Uint8Array | null;
   mode: Mode;
   drift: DriftParams;
@@ -78,7 +76,7 @@ export default function MapStage(p: Props) {
   }, [vision]);
 
   const showDrift = stage === 'drift' || stage === 'plan';
-  const dep = mode === 'smart' && plan ? plan.depSmart : p.blanketDep;
+  const dep = plan ? (mode === 'smart' ? plan.depSmart : plan.depBlanket) : null;
 
   // карта осевшего препарата
   useEffect(() => {
@@ -322,9 +320,9 @@ export default function MapStage(p: Props) {
       className={`relative w-full overflow-hidden rounded-[14px] bg-night select-none ${p.addingHive ? 'cursor-crosshair' : ''}`}
       style={{ aspectRatio: `${scene.widthM} / ${scene.heightM}` }}
     >
-      {p.imgUrl && (
+      {scene.image && (
         <img
-          src={p.imgUrl}
+          src={scene.image}
           alt={`Снимок: ${scene.title}`}
           className="absolute inset-0 h-full w-full object-cover transition-[filter] duration-700"
           style={{ filter: stage === 'pick' ? 'none' : 'grayscale(0.85) contrast(1.05) brightness(1.04)' }}
@@ -447,10 +445,34 @@ export default function MapStage(p: Props) {
           })}
 
         {/* предписание */}
-        {plan && mode === 'smart' && stage === 'plan' && vision && (
+        {plan && mode === 'smart' && stage === 'plan' && vision && (() => {
+          // маршрут дрона прорисовывается от первой точки к последней, точки загораются, когда линия до них дошла
+          const pts = plan.route.map((i) => [((plan.points[i].col + 0.5) / vision.grid.cols) * VW, ((plan.points[i].row + 0.5) / vision.grid.rows) * VH]);
+          const cum = [0];
+          for (let k = 1; k < pts.length; k++) cum.push(cum[k - 1] + Math.hypot(pts[k][0] - pts[k - 1][0], pts[k][1] - pts[k - 1][1]));
+          const total = cum[cum.length - 1] || 1;
+          const drawS = reduce ? 0 : Math.min(2.2, Math.max(0.9, pts.length * 0.14));
+          const at = (order: number) => (reduce ? 0 : 0.2 + drawS * (cum[order] / total));
+          const d = pts.map(([x, y], k) => `${k ? 'L' : 'M'}${x.toFixed(1)} ${y.toFixed(1)}`).join('');
+          const unit = size.w ? VW / size.w : 1;
+          return (
           <g>
+            {pts.length > 1 && (
+              <motion.path
+                key={`route-${plan.route.join('-')}`}
+                d={d}
+                fill="none"
+                stroke="#E9FFF9"
+                strokeWidth={2 * unit}
+                strokeLinecap="round"
+                strokeLinejoin="round"
+                initial={{ pathLength: 0, opacity: 0.95 }}
+                animate={{ pathLength: 1, opacity: 0 }}
+                transition={{ pathLength: { duration: drawS, delay: 0.2, ease: [0.45, 0, 0.25, 1] }, opacity: { duration: 0.5, delay: 0.2 + drawS + 0.2 } }}
+              />
+            )}
             <motion.polyline
-              points={plan.route.map((i) => `${((plan.points[i].col + 0.5) / vision.grid.cols) * VW},${((plan.points[i].row + 0.5) / vision.grid.rows) * VH}`).join(' ')}
+              points={pts.map(([x, y]) => `${x},${y}`).join(' ')}
               fill="none"
               stroke="#F3EFE4"
               strokeOpacity={0.75}
@@ -460,7 +482,7 @@ export default function MapStage(p: Props) {
               vectorEffect="non-scaling-stroke"
               initial={{ opacity: 0 }}
               animate={{ opacity: 1 }}
-              transition={{ duration: 0.8, delay: 0.3 }}
+              transition={{ duration: 0.5, delay: reduce ? 0 : 0.2 + drawS }}
             />
             {plan.route.map((pi, order) => {
               const pt = plan.points[pi];
@@ -471,7 +493,7 @@ export default function MapStage(p: Props) {
               const hy = ((pt.hitRow + 0.5) / rows) * VH;
               const far = Math.hypot(hx - sx, hy - sy) > 10;
               return (
-                <motion.g key={pt.id} initial={{ opacity: 0, scale: 0.4 }} animate={{ opacity: 1, scale: 1 }} transition={{ delay: 0.25 + order * 0.035, type: 'spring', stiffness: 380, damping: 24 }} style={{ transformOrigin: `${sx}px ${sy}px` }}>
+                <motion.g key={pt.id} initial={{ opacity: 0, scale: 0.4 }} animate={{ opacity: 1, scale: 1 }} transition={{ delay: at(order), type: 'spring', stiffness: 380, damping: 24 }} style={{ transformOrigin: `${sx}px ${sy}px` }}>
                   {far && <line x1={sx} y1={sy} x2={hx} y2={hy} stroke="#E9FFF9" strokeWidth={1.6} markerEnd="url(#arrow)" vectorEffect="non-scaling-stroke" />}
                   <circle cx={sx} cy={sy} r={9} fill="#13968A" stroke="#E9FFF9" strokeWidth={1.5} vectorEffect="non-scaling-stroke" />
                   <text x={sx} y={sy + 3.6} fontSize={9.5} textAnchor="middle" fontFamily="JetBrains Mono" fontWeight={500} fill="#fff">{order + 1}</text>
@@ -485,7 +507,8 @@ export default function MapStage(p: Props) {
               return <path key={i} d={`M${x - 5} ${y - 5}L${x + 5} ${y + 5}M${x + 5} ${y - 5}L${x - 5} ${y + 5}`} stroke="#F2C35B" strokeWidth={2} vectorEffect="non-scaling-stroke" />;
             })}
           </g>
-        )}
+        );
+        })()}
       </svg>
 
       {/* HUD: компас-циферблат ветра */}
