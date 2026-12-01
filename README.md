@@ -19,7 +19,7 @@
 cd app
 npm install
 npm run dev          # http://localhost:5190
-node --experimental-strip-types scripts/engine-check.ts   # проверки физики и оптимизатора (22 проверки)
+node --experimental-strip-types scripts/engine-check.ts   # проверки физики и оптимизатора (25 проверок)
 ```
 Для живого VLM положите в `smart-bloom/.env` (пример в `.env.example`) `VLM_API_KEY`. Без ключа всё работает на сохранённых ответах.
 

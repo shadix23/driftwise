@@ -52,6 +52,19 @@ const up = plan.points.reduce((a, p) => a + (p.hitCol - p.col), 0) / plan.points
 ok(up > 0.5, `точки выпуска стоят против ветра от места оседания (${up.toFixed(1)} кл.)`);
 ok(plan.smart.hiveLoad <= HARD_BUDGET * plan.smart.released + 1e-6, 'суммарно в буфер улья не больше 1% выпуска');
 
+// сетка 72 (как в приложении): то же поле 480 на 320 м, клетка 6,7 м, ветер 2,6 м/с
+{
+  const C = 72, Rr = 48, M = C * Rr, cm = 480 / C;
+  const g2 = { cols: C, rows: Rr, cellM: cm, infest: new Float32Array(M), veg: new Float32Array(M).fill(1), flower: new Float32Array(M), water: new Float32Array(M) };
+  for (let r = 20; r < 28; r++) for (let c = 30; c < 39; c++) g2.infest[r * C + c] = 0.8;
+  const v2 = { ...vis, grid: g2 } as VisionResult;
+  const sp = Math.max(cm * 1.6, 1.2);
+  const p2 = optimize(v2, zones, scene, simulateKernel({ ...base, wind: 2.6, droplet: 'fine', stable: 1 }, cm, sp), sp);
+  ok(p2.shift.cells > 1.3, `сетка 72: сдвиг заметно больше клетки (${p2.shift.meters.toFixed(1)} м = ${p2.shift.cells.toFixed(1)} кл.)`);
+  ok(p2.smart.coverage > p2.naive.coverage, `сетка 72: очаги закрыты лучше, чем без учёта ветра (${(p2.smart.coverage * 100).toFixed(0)}% против ${(p2.naive.coverage * 100).toFixed(0)}%)`);
+  ok(p2.smart.hiveLoad <= HARD_BUDGET * p2.smart.released + 1e-6, 'сетка 72: суммарно в буфер улья не больше 1% выпуска');
+}
+
 // цветение и буфер
 ok(bloomRule(sceneById('sunflower')).level === 'ok', 'главная сцена: подсолнечник до цветения, правило пропускает');
 ok(bloomRule(sceneById('orchard')).level === 'block', 'цветущий сад: правило «не по цветущему» блокирует');
