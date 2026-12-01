@@ -24,6 +24,9 @@ updated: 2026-12-01
 - [x] Бриф питча [[hackathon/03-pitch-brief]] (01.12) - hackathon-master
 - [ ] Слайды до 10 по брифу - pitch-deck; pitch-video до 2:00 по брифу - video-editor
 - [ ] Проверка по критериям жюри - ответственный: verifier, user-tester
+- [x] Режим «Теплица»: идея [[hackathon/06-greenhouse]], движок `app/src/engine/greenhouse/**`, компоненты `app/src/greenhouse/**`, превью `/greenhouse.html` (01.12) - hackathon-master
+- [ ] Подключить «Поле / Теплица» в App.tsx после 3D-режима - frontend или hackathon-master
+- [ ] Нормы культур и правила шмелей подтвердить: hackathon/research-request.md - researcher
 
 ## Ответственные
 | Результат | Роль |
@@ -34,6 +37,7 @@ updated: 2026-12-01
 | Pitch-video до 2 минут | video-editor |
 
 ## Решения
+- 01.12: теплица стала вторым режимом (кейс 2: влажность, температура, свет, цветение); поток HAF и форточек как «ветер», шмели вместо пчёл.
 - 01.12: фокус открытый грунт и агродроны (подсолнечник, сад, пшеница с цветущей полосой); теплица - следующий этап.
 - 01.12: VLM - Groq `qwen/qwen3.8-27b` (Llama 4 Scout недоступна на ключе), кэш реальных ответов для демо.
 - 01.12: продукт переименован в DriftWise, Smart Bloom - название кейса.
