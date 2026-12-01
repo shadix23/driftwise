@@ -1,7 +1,7 @@
 import NumberFlow from '@number-flow/react';
 import { lazy, Suspense, useCallback, useEffect, useId, useMemo, useRef, useState } from 'react';
 import { AnimatePresence, motion } from 'motion/react';
-import { AlertTriangle, ArrowUpRight, Camera, Download, Eye, Hexagon, Layers, Plane, RotateCcw, Upload, Wind } from 'lucide-react';
+import { AlertTriangle, ArrowUpRight, LoaderCircle, Sprout, Camera, Download, Eye, Hexagon, Layers, Plane, RotateCcw, Upload, Wind } from 'lucide-react';
 import { Hint } from './components/ui';
 import MapStage, { type Mode, type Stage } from './components/MapStage';
 import WeatherStrip from './components/WeatherStrip';
@@ -10,6 +10,7 @@ import { exportPlan } from './lib/export';
 import { DiagnosisCard, DriftCard, FlatCard, PlanCard, VisionCard } from './components/Panel';
 import { SCENES, UPLOAD_SCENE, sceneById } from './engine/scenes';
 import { analyze, toImageData } from './engine/vision';
+import type { WeedMask } from './engine/nn/index.ts';
 import { simulateKernel } from './engine/drift';
 import { beeRisk, optimize, PROT, riskLabel } from './engine/optimize';
 import { beeActivity, fetchLive, seedForecast, stabilityAt, windows } from './engine/weather';
@@ -50,6 +51,10 @@ export default function App() {
   const [droplet, setDroplet] = useState<Droplet>('fine');
   const [addingHive, setAddingHive] = useState(false);
   const [showMask, setShowMask] = useState(true);
+  // обученный сегментатор сорняков: грузится лениво после анализа, основной путь не ждёт
+  const [nn, setNn] = useState<WeedMask | null>(null);
+  const [nnState, setNnState] = useState<'idle' | 'loading' | 'ready' | 'error'>('idle');
+  const [showNn, setShowNn] = useState(false);
   const [tab, setTab] = useState<Tab | null>(null);
   const [view, setView] = useState<'2d' | '3d'>('2d');
   const [twinOn, setTwinOn] = useState(false);
@@ -69,6 +74,9 @@ export default function App() {
     setZones(scene.zones);
     setStage('pick');
     setVision(null);
+    setNn(null);
+    setNnState('idle');
+    setShowNn(false);
     setDiag(null);
     setMode('blanket');
     setManual({});
@@ -160,6 +168,22 @@ export default function App() {
       const v = analyze(toImageData(img), scene.profile, { w: scene.widthM, h: scene.heightM }, 72, marked);
       setVision(v);
       setTimeout(() => id === reqId.current && setStage('vision'), 1150);
+      // нейросеть параллельно и без блокировки: не загрузилась - слой просто недоступен
+      setNn(null);
+      setNnState('loading');
+      const frame = toImageData(img, 384);
+      import('./engine/nn/index.ts')
+        .then(({ segmentWeeds }) => segmentWeeds(frame))
+        .then((r) => {
+          if (id !== reqId.current) return;
+          setNn(r);
+          setNnState('ready');
+        })
+        .catch((e) => {
+          if (id !== reqId.current) return;
+          console.warn('Сегментатор сорняков недоступен', e);
+          setNnState('error');
+        });
       setDiag(null);
       setDiagLoading(true);
       getDiagnosis(scene.id, img, v, scene.crop, scene.kind).then((d) => {
@@ -315,8 +339,8 @@ export default function App() {
         {/* карта */}
         <div className="min-w-0">
           {/* ряд действий одной строкой: кнопки есть всегда, меняется только их состояние, карта не прыгает */}
-          <div className="flex items-center gap-x-3 pb-3 pt-1 text-ink">
-            <h1 className="min-w-0 truncate text-[17px] font-medium tracking-[-0.02em] sm:text-[19px]">{scene.title}</h1>
+          <div className="flex flex-wrap items-center gap-x-3 gap-y-2 pb-3 pt-1 text-ink">
+            <h1 className="min-w-0 truncate max-sm:basis-full text-[17px] font-medium tracking-[-0.02em] sm:text-[19px]">{scene.title}</h1>
             <span className="hidden min-w-0 truncate text-[13.5px] text-ink-3 2xl:inline">{scene.place}</span>
             <div className="ml-auto flex shrink-0 items-center gap-1.5">
               <div className="flex rounded-full border border-line-2 p-0.5" role="group" aria-label="Вид карты">
@@ -340,6 +364,19 @@ export default function App() {
               <button type="button" disabled={!vision} onClick={() => setShowMask((v) => !v)} aria-pressed={showMask && !!vision} aria-label="Маска" title="Маска очагов" className={`press focus-ring flex items-center gap-1.5 rounded-full border px-3 py-1 text-[13px] disabled:opacity-40 max-lg:size-9 max-lg:justify-center max-lg:px-0 ${showMask && vision ? 'border-ink/40 bg-surface-2 text-ink' : 'border-line-2 text-ink-3 hover:text-ink'}`}>
                 <Layers size={14} /> <span className="max-lg:hidden">Маска</span>
               </button>
+              {showMask && vision && (
+                <button
+                  type="button"
+                  disabled={nnState !== 'ready'}
+                  onClick={() => setShowNn((v) => !v)}
+                  aria-pressed={showNn && nnState === 'ready'}
+                  aria-label="Сорняки (нейросеть)"
+                  title={nnState === 'ready' ? `Сорняки (нейросеть): ${Math.round((nn?.weedShare ?? 0) * 100)}% кадра` : nnState === 'loading' ? 'Нейросеть загружается' : 'Нейросеть недоступна'}
+                  className={`press focus-ring flex items-center gap-1.5 rounded-full border px-3 py-1 text-[13px] disabled:opacity-40 max-lg:size-9 max-lg:justify-center max-lg:px-0 ${showNn && nnState === 'ready' ? 'border-ink/40 bg-surface-2 text-ink' : 'border-line-2 text-ink-3 hover:text-ink'}`}
+                >
+                  {nnState === 'loading' ? <LoaderCircle size={14} className="animate-spin" /> : <Sprout size={14} />} <span className="max-xl:hidden">Сорняки (нейросеть)</span>
+                </button>
+              )}
               <button type="button" disabled={stage === 'scan'} onClick={() => setAddingHive((v) => !v)} aria-pressed={addingHive} aria-label="Добавить улей" title="Добавить улей" className={`press focus-ring flex items-center gap-1.5 rounded-full border px-3 py-1 text-[13px] disabled:opacity-40 max-lg:size-9 max-lg:justify-center max-lg:px-0 ${addingHive ? 'border-ink bg-ink text-bg' : 'border-line-2 text-ink-3 hover:text-ink'}`}>
                 <Hexagon size={14} /> <span className="max-lg:hidden">Улей +</span>
               </button>
@@ -366,6 +403,7 @@ export default function App() {
                 addingHive={addingHive}
                 onAddHive={addHive}
                 showMask={showMask}
+                nnMask={showMask && showNn ? nn : null}
               />
             </div>
             {twinOn && (
@@ -546,7 +584,7 @@ function UploadPanel({ info, stage, onWidth }: { info: UploadInfo; stage: Stage;
             aria-describedby={`${id}-h`}
             className="focus-ring h-10 min-w-0 flex-1 rounded-[10px] border border-line-2 bg-surface px-3 text-[15px] text-ink num placeholder:text-ink-3"
           />
-          <button type="submit" disabled={!val || bad} className="press focus-ring h-10 rounded-[10px] bg-ink px-4 font-semibold text-bg disabled:opacity-40">
+          <button type="submit" disabled={!val || bad} className="press focus-ring h-10 rounded-full bg-btn px-4 font-semibold text-btn-ink hover:bg-btn-hover disabled:opacity-40">
             Задать
           </button>
         </span>

@@ -5,6 +5,7 @@ import { L } from '../engine/vision';
 import { spawn, step, turbulence, windTo, mulberry32, type Particle, type Turb } from '../engine/drift';
 import { hiveBufferM, PROT } from '../engine/optimize';
 import { rgba, themeRgb } from '../lib/theme';
+import type { WeedMask } from '../engine/nn/index.ts';
 import { Hint } from './ui';
 
 export type Mode = 'blanket' | 'smart';
@@ -23,6 +24,8 @@ type Props = {
   addingHive: boolean;
   onAddHive: (p: Pt) => void;
   showMask: boolean;
+  /** маска обученного сегментатора сорняков (кадр до 384 px, растягивается без сглаживания) */
+  nnMask?: WeedMask | null;
 };
 
 type RGBA = [number, number, number, number];
@@ -83,6 +86,27 @@ export default function MapStage(p: Props) {
     }
     ctx.putImageData(im, 0, 0);
   }, [vision]);
+
+  // слой «Сорняки (нейросеть)»: ледяная заливка поверх снимка
+  const nnRef = useRef<HTMLCanvasElement>(null);
+  useEffect(() => {
+    const c = nnRef.current;
+    const m = p.nnMask;
+    if (!c || !m) return;
+    c.width = m.width;
+    c.height = m.height;
+    const ctx = c.getContext('2d')!;
+    const im = ctx.createImageData(m.width, m.height);
+    const col = themeRgb('--color-wind');
+    for (let i = 0; i < m.mask.length; i++) {
+      if (!m.mask[i]) continue;
+      im.data[i * 4] = col[0];
+      im.data[i * 4 + 1] = col[1];
+      im.data[i * 4 + 2] = col[2];
+      im.data[i * 4 + 3] = 150;
+    }
+    ctx.putImageData(im, 0, 0);
+  }, [p.nnMask]);
 
   const showDrift = stage === 'drift' || stage === 'plan';
   // точки маршрута по порядку облёта. Только существующие точки: после горячей перезагрузки модуля движка
@@ -457,10 +481,11 @@ export default function MapStage(p: Props) {
           className="absolute inset-0 h-full w-full"
           style={{ imageRendering: 'auto' }}
           initial={{ clipPath: 'inset(0 100% 0 0)' }}
-          animate={{ clipPath: 'inset(0 0% 0 0)', opacity: p.showMask ? (showDrift ? 0.45 : 1) : 0 }}
+          animate={{ clipPath: 'inset(0 0% 0 0)', opacity: p.showMask && !p.nnMask ? (showDrift ? 0.45 : 1) : 0 }}
           transition={{ clipPath: { duration: reduce ? 0 : 1.1, ease: [0.65, 0, 0.35, 1] }, opacity: { duration: 0.4 } }}
         />
       )}
+      {p.nnMask && <canvas ref={nnRef} className="absolute inset-0 h-full w-full" style={{ imageRendering: 'pixelated', opacity: showDrift ? 0.5 : 1 }} aria-label={`Сорняки по нейросети: ${Math.round(p.nnMask.weedShare * 100)}% кадра`} role="img" />}
       <canvas ref={heatRef} className="absolute inset-0 h-full w-full transition-opacity duration-500" style={{ opacity: showDrift ? 1 : 0 }} />
       <canvas ref={windRef} className="absolute inset-0 h-full w-full" />
       <canvas ref={partRef} className="absolute inset-0 h-full w-full" />
@@ -665,6 +690,8 @@ export default function MapStage(p: Props) {
             <Key c="var(--color-ink)" t="очаг болезни" ring />
             <Key c="var(--color-weed)" t="сорняки" />
             <Key c="var(--color-water)" t="вода" />
+            {p.nnMask && <Key c="var(--color-wind)" t="сорняки (нейросеть)" />}
+            {p.nnMask && <span className="max-w-[240px] whitespace-normal leading-snug text-ink-2">U-Net, обучена на CoFly-WeedDB; IoU 0,28 на отложенных снимках</span>}
             <span className="mt-1 max-w-[240px] whitespace-normal leading-snug text-ink-2">Буфер {Math.round(buf)} м - зона, куда облако не ложится совсем. Пчёл на поле защищают час обработки и запрет по цветущему.</span>
           </span>
         </Hint>
