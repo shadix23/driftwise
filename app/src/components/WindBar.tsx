@@ -4,7 +4,9 @@ import { Gauge, RotateCcw, Wind } from 'lucide-react';
 import { useRef } from 'react';
 import NumberFlow from '@number-flow/react';
 import { Chip, GlassSlider } from './glass';
-import { dirName } from '../engine/weather';
+// откуда дует ветер, полным словом: «с востока», а не «с В»
+const FROM = ['с севера', 'с северо-востока', 'с востока', 'с юго-востока', 'с юга', 'с юго-запада', 'с запада', 'с северо-запада'];
+const fromName = (deg: number) => FROM[Math.round((((deg % 360) + 360) % 360) / 45) % 8];
 
 export type Anemo = { wind: number; gust: number; dir: number; temp: number; rh: number };
 
@@ -45,7 +47,7 @@ export default function WindBar({ value, fromForecast, vent, onChange, onReset, 
             <div className="text-[26px] font-medium tracking-[-0.03em] text-ink num">
               <NumberFlow value={Math.round(value.dir)} suffix="°" />
             </div>
-            <div className="mt-0.5 text-[13px] text-ink-2">{vent ? 'вентиляция' : `с ${dirName(value.dir)}`}</div>
+            <div className="mt-0.5 whitespace-nowrap text-[13px] text-ink-2">{vent ? 'вентиляция' : fromName(value.dir)}</div>
           </div>
         </div>
       </div>
@@ -103,7 +105,7 @@ function Compass({ dir, onChange }: { dir: number; onChange: (d: number) => void
       aria-valuemin={0}
       aria-valuemax={359}
       aria-valuenow={Math.round(dir)}
-      aria-valuetext={`${Math.round(dir)} градусов, с ${dirName(dir)}`}
+      aria-valuetext={`${Math.round(dir)} градусов, ${fromName(dir)}`}
       onKeyDown={onKey}
       onPointerDown={(e) => {
         (e.currentTarget as Element).setPointerCapture(e.pointerId);

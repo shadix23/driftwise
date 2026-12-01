@@ -469,11 +469,17 @@ export default function MapStage(p: Props) {
   })();
 
   return (
+    // рамка на всю колонку: левый край совпадает с заголовком и полосой ветра; на lg высота не больше экрана,
+    // снимок со всеми слоями лежит во внутреннем «мире» с родной пропорцией и обрезается сверху и снизу поровну
+    <div
+      className={`relative w-full overflow-hidden rounded-[14px] bg-night select-none lg:max-h-[max(340px,calc(100svh-260px))] ${p.addingHive ? 'cursor-crosshair' : ''}`}
+      style={{ aspectRatio: `${scene.widthM} / ${scene.heightM}` }}
+    >
     <div
       ref={wrapRef}
       onClick={onClick}
-      className={`relative mx-auto w-full overflow-hidden rounded-[14px] bg-night select-none lg:w-[min(100%,max(520px,calc((100svh-300px)*var(--ar))))] ${p.addingHive ? 'cursor-crosshair' : ''}`}
-      style={{ aspectRatio: `${scene.widthM} / ${scene.heightM}`, ['--ar' as string]: scene.widthM / scene.heightM }}
+      className="absolute inset-x-0 top-1/2 -translate-y-1/2"
+      style={{ aspectRatio: `${scene.widthM} / ${scene.heightM}` }}
     >
       {scene.image && (
         <img
@@ -718,6 +724,7 @@ export default function MapStage(p: Props) {
           <span className="ml-2 text-ink-2">{routePts[hoverPt].liters.toFixed(2).replace('.', ',')} л</span>
         </div>
       )}
+    </div>
       {/* легенда по наведению: на карте только сама картинка */}
       <div className="glass absolute bottom-2 right-2 rounded-full" onClick={(e) => e.stopPropagation()}>
         <Hint label="Легенда карты" up>
