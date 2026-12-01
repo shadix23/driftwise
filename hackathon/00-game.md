@@ -1,4 +1,4 @@
-# 00. Разбор игры: Abai Bol Hackathon 2026, кейс 2 SMART BLOOM
+# 00. Разбор игры: DriftWise на Abai Bol Hackathon 2026, кейс 2 Smart Bloom
 
 ## Сроки
 - Онлайн-этап: сдача до **02.12.2026 23:59 (Алматы, UTC+5)**.

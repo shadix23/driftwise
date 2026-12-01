@@ -3,7 +3,7 @@
 // ветер 1,3-4,5 м/с (штиль опасен инверсией), без дождя. Модель активности пчёл - эвристика прототипа
 // (температура, солнце, ветер), не измерение.
 import type { HourWx, Scene } from './types';
-import { mulberry32 } from './drift';
+import { mulberry32 } from './drift.ts';
 
 export const WIND_MIN = 1.3;
 export const WIND_MAX = 4.5;

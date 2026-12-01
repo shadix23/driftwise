@@ -1,4 +1,4 @@
-// Зрение Smart Bloom: работает в браузере на любом снимке, без сети.
+// Зрение DriftWise: работает в браузере на любом снимке, без сети.
 // 1) спектральные индексы ExG (2g-r-b) и VARI на нормированных каналах;
 // 2) порог Оцу по ExG = маска растительности (сегментация);
 // 3) правила в HSV для стресса: хлороз и ржавчина, некроз, мучнистая роса, цветы, вода;
@@ -123,6 +123,7 @@ export function analyze(
   profile: VisionProfile,
   sizeM: { w: number; h: number },
   cols = 48,
+  marked: { kind: 'flower' | 'water' | 'house'; poly: { x: number; y: number }[] }[] = [],
 ): VisionResult {
   const t0 = performance.now();
   const { width: w, height: h, data } = img;
@@ -148,30 +149,31 @@ export function analyze(
   const raw = { veg: new Uint8Array(N), stress: new Uint8Array(N), necro: new Uint8Array(N), flower: new Uint8Array(N), water: new Uint8Array(N), dark: new Uint8Array(N) };
   let vegN = 0;
   let mS = 0;
-  let mV = 0;
+  let mE = 0;
   for (let i = 0; i < N; i++) {
     const hh = H[i];
     const ss = S[i];
     const vv = V[i];
     const isVeg = exg[i] > thr;
-    const yellowFlower = hh >= 47 && hh <= 64 && ss > 0.55 && vv > 0.72;
+    const yellowFlower = !profile.cropInBloom && hh >= 47 && hh <= 64 && ss > 0.55 && vv > 0.72;
     const pinkFlower = (hh >= 265 || hh <= 8) && ss > 0.14 && ss < 0.6 && vv > 0.55;
     const whiteFlower = profile.whiteIs === 'flower' && ss < 0.13 && vv > 0.8;
     if (yellowFlower || pinkFlower || whiteFlower) raw.flower[i] = 1;
     else if (hh >= 170 && hh <= 235 && ss > 0.12 && vv < 0.75) raw.water[i] = 1;
-    else if (hh >= 22 && hh <= 54 && ss > 0.3 && vv > 0.32 && exg[i] < thr + 0.06) raw.stress[i] = 1;
+    else if (hh >= 22 && hh <= 54 && ss > 0.36 && vv > 0.32 && vv < 0.82 && exg[i] < thr + 0.06) raw.stress[i] = 1;
     else if (hh >= 8 && hh <= 40 && ss > 0.18 && ss < 0.7 && vv > 0.12 && vv < 0.55 && !isVeg) raw.necro[i] = 1;
     if (isVeg) {
       raw.veg[i] = 1;
       vegN++;
       mS += ss;
-      mV += vv;
+      mE += exg[i];
     }
   }
   mS /= Math.max(1, vegN);
-  mV /= Math.max(1, vegN);
+  mE /= Math.max(1, vegN);
+  // сорняк: зелень заметно сочнее культуры (ExG выше среднего по посеву) и насыщеннее
   for (let i = 0; i < N; i++) {
-    if (raw.veg[i] && V[i] < mV - 0.1 && S[i] > mS + 0.04) raw.dark[i] = 1;
+    if (raw.veg[i] && exg[i] > mE + 0.08 && S[i] > mS + 0.04) raw.dark[i] = 1;
   }
 
   const r = Math.max(3, Math.round(w / 64));
@@ -181,6 +183,25 @@ export function analyze(
   const dFlower = density(raw.flower, w, h, r);
   const dWater = density(raw.water, w, h, r);
 
+  // зоны, размеченные агрономом (вода, цветущая полоса, жильё), не считаются посевом
+  const markedM = new Uint8Array(N);
+  for (const z of marked) {
+    const xs = z.poly.map((q) => q.x * w);
+    const ys = z.poly.map((q) => q.y * h);
+    const x0 = Math.max(0, Math.floor(Math.min(...xs)));
+    const x1 = Math.min(w - 1, Math.ceil(Math.max(...xs)));
+    const y0 = Math.max(0, Math.floor(Math.min(...ys)));
+    const y1 = Math.min(h - 1, Math.ceil(Math.max(...ys)));
+    const code = z.kind === 'water' ? 2 : z.kind === 'flower' ? 1 : 3;
+    for (let y = y0; y <= y1; y++)
+      for (let x = x0; x <= x1; x++) {
+        let inside = false;
+        for (let a = 0, b = xs.length - 1; a < xs.length; b = a++) {
+          if (ys[a] > y !== ys[b] > y && x < ((xs[b] - xs[a]) * (y - ys[a])) / (ys[b] - ys[a] + 1e-9) + xs[a]) inside = !inside;
+        }
+        if (inside) markedM[y * w + x] = code;
+      }
+  }
   const labels = new Uint8Array(N);
   const focus = new Uint8Array(N);
   const weedM = new Uint8Array(N);
@@ -188,6 +209,11 @@ export function analyze(
   let flowerN = 0;
   for (let i = 0; i < N; i++) {
     let lab: number = raw.veg[i] ? L.veg : L.soil;
+    if (markedM[i]) {
+      labels[i] = markedM[i] === 2 ? L.water : markedM[i] === 1 ? L.flower : L.soil;
+      if (labels[i] === L.flower) flowerN++;
+      continue;
+    }
     const ds = dStress[i] + dNecro[i];
     if (dWater[i] > 0.55) lab = L.water;
     else if (dFlower[i] > 0.32) lab = L.flower;
@@ -195,7 +221,7 @@ export function analyze(
       lab = dNecro[i] > dStress[i] ? L.necrosis : L.rust;
       focus[i] = 1;
       fusedDens[i] = ds;
-    } else if (dWeed[i] > 0.52) {
+    } else if (dWeed[i] > 0.45) {
       lab = L.weed;
       weedM[i] = 1;
       fusedDens[i] = dWeed[i];
@@ -211,6 +237,10 @@ export function analyze(
   const pushComps = (mask: Uint8Array, kind: 'focus' | 'weed') => {
     for (const c of components(mask, fusedDens, w, h)) {
       if (c.n < minPx) continue;
+      const bw = c.x1 - c.x0 + 1;
+      const bh = c.y1 - c.y0 + 1;
+      if (c.x0 <= 1 || c.y0 <= 1 || c.x1 >= w - 2 || c.y1 >= h - 2) continue;
+      if (Math.max(bw / bh, bh / bw) > 4) continue;
       let nec = 0;
       let rus = 0;
       for (let y = c.y0; y <= c.y1; y++)
@@ -236,6 +266,24 @@ export function analyze(
   pushComps(weedM, 'weed');
   dets.sort((a, b) => b.areaM2 - a.areaM2);
   dets.forEach((d, i) => (d.id = `F${i + 1}`));
+
+  // принятые очаги: пиксели вне их рамок возвращаем в класс «растения»
+  const acc = new Uint8Array(N);
+  for (const d of dets) {
+    const x0 = Math.floor(d.box.x * w);
+    const y0 = Math.floor(d.box.y * h);
+    const x1 = Math.ceil((d.box.x + d.box.w) * w);
+    const y1 = Math.ceil((d.box.y + d.box.h) * h);
+    for (let y = y0; y < y1; y++) for (let x = x0; x < x1; x++) acc[y * w + x] = 1;
+  }
+  for (let i = 0; i < N; i++) {
+    const l = labels[i];
+    if ((l === L.rust || l === L.necrosis || l === L.weed) && !acc[i]) {
+      labels[i] = raw.veg[i] ? L.veg : L.soil;
+      focus[i] = 0;
+      weedM[i] = 0;
+    }
+  }
 
   // сетка для движка сноса
   const rows = Math.max(8, Math.round((cols * h) / w));
@@ -297,8 +345,8 @@ export function toImageData(img: HTMLImageElement, width = WORK_W): ImageData {
 }
 
 export const CLASS_INFO: Record<DetClass, { label: string; color: string }> = {
-  rust: { label: 'Хлороз, ржавчина', color: '#E07A2E' },
-  necrosis: { label: 'Некроз, усыхание', color: '#B4472A' },
+  rust: { label: 'Хлороз, ржавчина', color: '#E0533A' },
+  necrosis: { label: 'Некроз, усыхание', color: '#A8301F' },
   mildew: { label: 'Мучнистая роса', color: '#E9E4D4' },
   weed: { label: 'Сорняки', color: '#4C2FA8' },
 };

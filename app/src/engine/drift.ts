@@ -61,20 +61,21 @@ export function turbulence(p: DriftParams): Turb {
   const u10 = Math.max(0.15, p.wind);
   const uh = (u10 * Math.log(Math.max(H, 0.3) / z0)) / Math.log(10 / z0);
   const s = p.stable;
+  const g = Math.max(0, (p.gust ?? 0) - u10) * 0.35;
   return {
     uh,
-    sU: 0.22 * uh + 0.05,
-    sV: (0.42 * (1 - s) + 0.22 * s) * uh + 0.08,
-    sW: (0.26 * (1 - s) + 0.07 * s) * uh + 0.04,
+    sU: 0.22 * uh + 0.05 + g,
+    sV: (0.42 * (1 - s) + 0.22 * s) * uh + 0.08 + g,
+    sW: (0.26 * (1 - s) + 0.07 * s) * uh + 0.04 + g * 0.5,
     wd: H > 1.6 ? 1.3 : 0.4,
     z0,
     H,
   };
 }
 
-export function spawn(rnd: () => number, T: Turb, droplet: Droplet, spotR: number): Particle {
+export function spawn(rnd: () => number, T: Turb, droplet: Droplet, spotR: number, evap = 1): Particle {
   const g = Math.sqrt(-2 * Math.log(rnd() + 1e-9)) * Math.cos(2 * Math.PI * rnd());
-  const d = VMD[droplet] * Math.exp(0.35 * g);
+  const d = VMD[droplet] * evap * Math.exp(0.35 * g);
   const ang = rnd() * Math.PI * 2;
   const rad = spotR * Math.sqrt(rnd());
   return { x: Math.cos(ang) * rad, y: Math.sin(ang) * rad, z: T.H * (0.85 + 0.3 * rnd()), u: 0, v: 0, w: 0, vs: settling(d), t: 0 };
@@ -110,7 +111,7 @@ export function simulateKernel(p: DriftParams, cellM: number, spotR: number, n =
   let escaped = 0;
   const maxRange = 420;
   for (let i = 0; i < n; i++) {
-    const pt = spawn(rnd, T, p.droplet, spotR);
+    const pt = spawn(rnd, T, p.droplet, spotR, p.evap ?? 1);
     let landed = false;
     const dt = pt.vs < 0.3 ? 0.12 : 0.05;
     for (let s = 0; s < 1400; s++) {

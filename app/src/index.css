@@ -1,33 +1,35 @@
 @import "tailwindcss";
 
-/* Smart Bloom: полевой атлас агронома. Тёплая бумага, тёмно-зелёные чернила, пыльца для пчёл,
+/* DriftWise: полевой атлас агронома. Тёплая бумага, тёмно-зелёные чернила, пыльца для пчёл,
    маджента для химического облака, бирюза для точечного выпуска. Цвет только по смыслу. */
 @theme {
-  --color-bg: #EEEADF;
-  --color-surface: #FAF8F2;
-  --color-surface-2: #F3EFE4;
-  --color-line: #DAD3C1;
-  --color-line-2: #C9C0AA;
-  --color-ink: #15221A;
-  --color-ink-2: #39473D;
-  --color-ink-3: #66705F;
+  --color-bg: #F6F1E4;
+  --color-surface: #FFFDF7;
+  --color-surface-2: #F4EEDF;
+  --color-line: #E3DAC6;
+  --color-line-2: #CFC4AB;
+  --color-ink: #1E2A1F;
+  --color-ink-2: #3B4A3C;
+  --color-ink-3: #5E6B5C;
   --color-night: #111A14;
   --color-night-2: #1C2820;
-  --color-leaf: #2F6B3D;
+  --color-leaf: #2F6B3A;
   --color-leaf-soft: #DCE8D3;
-  --color-pollen: #E3AA3A;
+  --color-pollen: #F2B632;
   --color-pollen-ink: #7E5300;
   --color-pollen-soft: #F6E7C4;
-  --color-rust: #C4561F;
-  --color-rust-soft: #F5DCCB;
-  --color-plume: #B8327F;
-  --color-plume-soft: #F3D8E6;
+  --color-rust: #B3261E;
+  --color-rust-soft: #F7DCD6;
+  --color-plume: #C9621C;
+  --color-plume-soft: #FBE3CF;
+  --color-safe: #3FA66B;
+  --color-wind: #3E7CB1;
   --color-mist: #13968A;
   --color-mist-soft: #D3EDE8;
-  --color-water: #2D6E9E;
+  --color-water: #3E7CB1;
 
-  --font-sans: "Golos Text", ui-sans-serif, system-ui, sans-serif;
-  --font-display: "Unbounded", "Golos Text", sans-serif;
+  --font-sans: "Onest", ui-sans-serif, system-ui, sans-serif;
+  --font-display: "Unbounded", "Onest", sans-serif;
   --font-mono: "JetBrains Mono", ui-monospace, monospace;
 
   --shadow-card: 0 1px 0 rgba(255,255,255,.7) inset, 0 1px 2px rgba(40,34,18,.06), 0 12px 32px -18px rgba(40,34,18,.28);

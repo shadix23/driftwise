@@ -16,6 +16,17 @@ function inPoly(p: Pt, poly: Pt[]): boolean {
   return inside;
 }
 
+/**
+ * Пчелиный риск-балл 0-100: доля выпущенного препарата, осевшая в буферах ульев и на цветении
+ * (2% и больше = максимум), умноженная на активность пчёл в выбранный час. Эвристика прототипа.
+ */
+export function beeRisk(m: PlanMetrics, activity: number): number {
+  const share = m.areaHa > 0 ? m.beeLoad / Math.max(1e-6, m.released) : 0;
+  return Math.round(100 * Math.min(1, share / 0.02) * (0.35 + 0.65 * activity));
+}
+
+export const riskLabel = (r: number) => (r < 20 ? { t: 'низкий', c: 'safe' } : r < 50 ? { t: 'средний', c: 'warn' } : { t: 'высокий', c: 'danger' });
+
 export function hiveBufferM(scene: Scene) {
   return Math.min(45, Math.max(3.5, scene.widthM * 0.08));
 }
@@ -94,6 +105,7 @@ function metrics(dep: Float32Array, released: number, out: number, target: Uint8
     if (prot[k] === PROT.flower) flower += dep[k];
   }
   return {
+    released,
     liters: released * cellHa * rate,
     areaHa: released * cellHa,
     onTarget: released ? onT / released : 0,
@@ -157,7 +169,7 @@ export function optimize(vis: VisionResult, zones: Zone[], scene: Scene, K: Kern
   let released = 0;
   const points: SprayPoint[] = [];
   let covered = 0;
-  for (let it = 0; it < 70 && covered < 0.94 * needSum; it++) {
+  for (let it = 0; it < 140 && covered < 0.94 * needSum; it++) {
     let best = -1;
     let bestGain = 0.05 * release;
     let bestCover = 0;

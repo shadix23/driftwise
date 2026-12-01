@@ -3,17 +3,21 @@ import { AnimatePresence, motion } from 'motion/react';
 import { ArrowRight, Eye, Hexagon, Layers, Plane, RotateCcw, Upload, Wind } from 'lucide-react';
 import MapStage, { type Mode, type Stage } from './components/MapStage';
 import WeatherStrip from './components/WeatherStrip';
+import WindBar, { type Anemo } from './components/WindBar';
+import { exportPlan } from './lib/export';
 import { DiagnosisCard, DriftCard, PlanCard, VisionCard } from './components/Panel';
 import { SCENES, UPLOAD_SCENE, sceneById } from './engine/scenes';
 import { analyze, toImageData } from './engine/vision';
 import { simulateKernel } from './engine/drift';
-import { optimize, PROT } from './engine/optimize';
-import { fetchLive, seedForecast, stabilityAt, windows } from './engine/weather';
+import { beeRisk, optimize, PROT, riskLabel } from './engine/optimize';
+import { beeActivity, fetchLive, seedForecast, stabilityAt, windows } from './engine/weather';
 import { getDiagnosis } from './lib/vlm';
 import type { Diagnosis, Droplet, HourWx, Pt, Scene, VisionResult, Zone } from './engine/types';
 
+const ORDER = ['sunflower', 'orchard', 'wheat'];
+
 export default function App() {
-  const [sceneId, setSceneId] = useState('wheat');
+  const [sceneId, setSceneId] = useState('sunflower');
   const [upload, setUpload] = useState<Scene | null>(null);
   const scene = upload ?? sceneById(sceneId);
   const [img, setImg] = useState<HTMLImageElement | null>(null);
@@ -27,7 +31,8 @@ export default function App() {
   const [hourIdx, setHourIdx] = useState(20);
   const [live, setLive] = useState(false);
   const [liveState, setLiveState] = useState<'off' | 'loading' | 'on' | 'error'>('off');
-  const [manual, setManual] = useState<{ wind?: number; windDir?: number }>({});
+  const [manual, setManual] = useState<Partial<Anemo>>({});
+  const [showMeasure, setShowMeasure] = useState(false);
   const [releaseH, setReleaseH] = useState(scene.releaseH);
   const [droplet, setDroplet] = useState<Droplet>('fine');
   const [addingHive, setAddingHive] = useState(false);
@@ -86,19 +91,31 @@ export default function App() {
   };
 
   const hour = hours[Math.min(hourIdx, hours.length - 1)];
+  const anemo: Anemo = {
+    wind: manual.wind ?? hour?.wind ?? 2,
+    gust: manual.gust ?? Math.round((hour?.wind ?? 2) * 14) / 10,
+    dir: manual.dir ?? hour?.windDir ?? 270,
+    temp: manual.temp ?? hour?.temp ?? 20,
+    rh: manual.rh ?? hour?.rh ?? 60,
+  };
+  // сухо и жарко: капли испаряются и мелеют
+  const dryness = Math.min(1, Math.max(0, (anemo.temp - 18) / 15)) * Math.min(1, Math.max(0, (70 - anemo.rh) / 50));
   const drift = useMemo(
     () => ({
-      wind: manual.wind ?? hour?.wind ?? 2,
-      windDir: manual.windDir ?? hour?.windDir ?? 270,
+      wind: anemo.wind,
+      windDir: anemo.dir,
+      gust: anemo.gust,
+      evap: 1 - 0.25 * dryness,
       releaseH,
       droplet,
       stable: scene.windSource === 'ventilation' ? 0.6 : hour ? stabilityAt(hour) : 0.5,
     }),
-    [manual, hour, releaseH, droplet, scene.windSource],
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [anemo.wind, anemo.dir, anemo.gust, dryness, hour, releaseH, droplet, scene.windSource],
   );
 
   const cellM = vision?.grid.cellM ?? scene.widthM / 48;
-  const spotR = Math.max(cellM * 1.1, 1);
+  const spotR = Math.max(cellM * 1.6, 1.2);
   const kernel = useMemo(() => (vision ? simulateKernel(drift, cellM, spotR) : null), [vision, drift, cellM, spotR]);
   const plan = useMemo(() => (vision && kernel ? optimize(vision, zones, scene, kernel, spotR) : null), [vision, kernel, zones, scene, spotR]);
   const blanketMask = useMemo(() => {
@@ -108,13 +125,19 @@ export default function App() {
     return m;
   }, [plan, vision]);
 
+  const activity = hour ? beeActivity({ ...hour, temp: anemo.temp, wind: anemo.wind }, scene.kind) : 0;
+  const riskB = plan ? beeRisk(plan.blanket, activity) : 0;
+  const riskS = plan ? beeRisk(plan.smart, activity) : 0;
+  const riskNow = stage === 'plan' && mode === 'smart' ? riskS : riskB;
+
   const runAnalyze = useCallback(() => {
     if (!img) return;
     setStage('scan');
     setAddingHive(false);
     const id = ++reqId.current;
     requestAnimationFrame(() => {
-      const v = analyze(toImageData(img), scene.profile, { w: scene.widthM, h: scene.heightM });
+      const marked = zones.filter((z) => z.poly && z.kind !== 'hive').map((z) => ({ kind: z.kind as 'flower' | 'water' | 'house', poly: z.poly! }));
+      const v = analyze(toImageData(img), scene.profile, { w: scene.widthM, h: scene.heightM }, 48, marked);
       setVision(v);
       setTimeout(() => id === reqId.current && setStage('vision'), 1150);
       setDiag(null);
@@ -125,7 +148,7 @@ export default function App() {
         setDiagLoading(false);
       });
     });
-  }, [img, scene]);
+  }, [img, scene, zones]);
 
   const cta = (() => {
     switch (stage) {
@@ -136,11 +159,11 @@ export default function App() {
       case 'vision':
         return { label: 'Смоделировать сплошную обработку', icon: <Wind size={18} />, on: () => (setStage('drift'), setMode('blanket')), disabled: false };
       case 'drift':
-        return { label: 'Построить предписание Smart Bloom', icon: <Plane size={18} />, on: () => (setStage('plan'), setMode('smart')), disabled: !plan };
+        return { label: 'Построить предписание DriftWise', icon: <Plane size={18} />, on: () => (setStage('plan'), setMode('smart')), disabled: !plan };
       default:
         return mode === 'smart'
           ? { label: 'Показать сплошную обработку', icon: <Wind size={18} />, on: () => setMode('blanket'), disabled: false }
-          : { label: 'Показать предписание Smart Bloom', icon: <Plane size={18} />, on: () => setMode('smart'), disabled: false };
+          : { label: 'Показать предписание DriftWise', icon: <Plane size={18} />, on: () => setMode('smart'), disabled: false };
     }
   })();
 
@@ -167,15 +190,15 @@ export default function App() {
     <div className="mx-auto max-w-[1480px] px-3 pb-28 pt-3 sm:px-5 lg:pb-10">
       {/* шапка */}
       <header className="flex flex-wrap items-center gap-3 pb-3 sm:gap-5">
-        <a href="#" className="flex items-center gap-2.5" aria-label="Smart Bloom">
+        <a href="#" className="flex items-center gap-2.5" aria-label="DriftWise">
           <Logo />
           <div className="leading-none">
-            <div className="font-display text-[17px] font-semibold tracking-[-0.01em] text-ink">Smart Bloom</div>
+            <div className="font-display text-[17px] font-semibold tracking-[-0.01em] text-ink">DriftWise</div>
             <div className="mt-1 hidden text-[12px] text-ink-3 sm:block">точечная защита растений без вреда для пчёл</div>
           </div>
         </a>
         <nav className="order-3 -mx-3 flex w-[calc(100%+1.5rem)] gap-2 overflow-x-auto px-3 scrollbar-none sm:order-none sm:mx-0 sm:ml-auto sm:w-auto sm:px-0" aria-label="Снимки">
-          {SCENES.map((s) => {
+          {[...SCENES].sort((a, b) => ORDER.indexOf(a.id) - ORDER.indexOf(b.id)).map((s) => {
             const on = !upload && s.id === sceneId;
             return (
               <button
@@ -203,19 +226,19 @@ export default function App() {
       <main className="grid gap-4 lg:grid-cols-[minmax(0,1fr)_410px] lg:gap-5">
         <div className="min-w-0 space-y-4">
           {/* карта */}
-          <div className="rounded-[22px] bg-night p-2 shadow-float sm:p-2.5">
-            <div className="flex flex-wrap items-center gap-x-3 gap-y-1 px-2 pb-2 pt-1 text-surface sm:px-2.5">
+          <div className="card rounded-[22px] p-2 sm:p-2.5">
+            <div className="flex flex-wrap items-center gap-x-3 gap-y-1 px-2 pb-2 pt-1 text-ink sm:px-2.5">
               <h1 className="font-display text-[15px] font-medium sm:text-[17px]">{scene.title}</h1>
-              <span className="text-[12.5px] text-surface/55">{scene.place}</span>
-              <span className="hidden text-[12.5px] text-surface/55 md:inline">{scene.crop}</span>
+              <span className="text-[12.5px] text-ink-3">{scene.place}</span>
+              <span className="hidden text-[12.5px] text-ink-3 md:inline">{scene.crop}</span>
               <div className="ml-auto flex items-center gap-1.5">
                 {vision && (
-                  <button type="button" onClick={() => setShowMask((v) => !v)} aria-pressed={showMask} className={`press focus-ring flex items-center gap-1.5 rounded-full px-2.5 py-1 text-[12px] ${showMask ? 'bg-white/14 text-surface' : 'text-surface/60 hover:text-surface'}`}>
+                  <button type="button" onClick={() => setShowMask((v) => !v)} aria-pressed={showMask} className={`press focus-ring flex items-center gap-1.5 rounded-full px-2.5 py-1 text-[12px] ${showMask ? 'bg-ink text-surface' : 'text-ink-3 hover:text-ink'}`}>
                     <Layers size={13} /> Маска
                   </button>
                 )}
                 {stage !== 'scan' && (
-                  <button type="button" onClick={() => setAddingHive((v) => !v)} aria-pressed={addingHive} className={`press focus-ring flex items-center gap-1.5 rounded-full px-2.5 py-1 text-[12px] ${addingHive ? 'bg-pollen text-night' : 'text-surface/75 hover:text-surface'}`}>
+                  <button type="button" onClick={() => setAddingHive((v) => !v)} aria-pressed={addingHive} className={`press focus-ring flex items-center gap-1.5 rounded-full px-2.5 py-1 text-[12px] ${addingHive ? 'bg-pollen text-night' : 'text-ink-3 hover:text-ink'}`}>
                     <Hexagon size={13} /> Улей +
                   </button>
                 )}
@@ -237,12 +260,27 @@ export default function App() {
               onAddHive={addHive}
               showMask={showMask}
             />
-            <div className="flex flex-wrap items-center gap-x-4 gap-y-2 px-2 pb-1 pt-2.5 text-[11.5px] text-surface/70 sm:px-2.5">
-              <Legend c="#EC7A28" t="очаг стресса" />
+            {(stage === 'drift' || stage === 'plan') && (
+              <div className="mt-2">
+                <WindBar
+                  value={anemo}
+                  fromForecast={Object.keys(manual).length === 0}
+                  vent={scene.windSource === 'ventilation'}
+                  risk={riskNow}
+                  riskText={riskLabel(riskNow)}
+                  onChange={(v) => setManual((m) => ({ ...m, ...v }))}
+                  onReset={() => setManual({})}
+                  showMeasure={showMeasure}
+                  onMeasure={setShowMeasure}
+                />
+              </div>
+            )}
+            <div className="flex flex-wrap items-center gap-x-4 gap-y-2 px-2 pb-1 pt-2.5 text-[11.5px] text-ink-3 sm:px-2.5">
+              <Legend c="#D6462F" t="очаг болезни" />
               <Legend c="#5C36C8" t="сорняки" />
               <Legend c="#F2C35B" t={`ульи и цветение (${hiveCount})`} hex />
-              <Legend c="#5FA8E0" t="вода" />
-              <Legend c="#D63C96" t="облако сплошной обработки" />
+              <Legend c="#3E7CB1" t="вода" />
+              <Legend c="#E8833A" t="облако сплошной обработки" />
               <Legend c="#19BEA8" t="точечный выпуск" />
               <div className="ml-auto hidden lg:block">
                 <CtaButton {...cta} compact={false} />
@@ -270,9 +308,9 @@ export default function App() {
           <AnimatePresence initial={false}>
             {!vision && (
               <motion.div key="intro" exit={{ opacity: 0, height: 0 }} className="card overflow-hidden p-5">
-                <p className="font-display text-[19px] font-medium leading-snug text-ink">Лечить больные растения и не задеть ульи.</p>
+                <p className="font-display text-[19px] font-medium leading-snug text-ink">Не где болеет, а откуда брызгать, чтобы ветер сам донёс препарат на очаг.</p>
                 <p className="mt-2 text-[14px] leading-relaxed text-ink-2">
-                  Smart Bloom находит на снимке очаги болезни и сорняков, считает, куда ветер унесёт облако препарата, и строит маршрут дрона: где, откуда, сколько и в какой час распылять.
+                  DriftWise находит очаги на снимке с дрона, моделирует, куда ветер унесёт облако, и решает обратную задачу: точки, высоту и курс выпуска, при которых препарат ложится на очаг и не долетает до ульев, цветения и жилья.
                 </p>
                 <ol className="mt-4 space-y-2 text-[13.5px] text-ink-2">
                   {['Зрение: растения, очаги, цветение, вода', 'Диагноз VLM простыми словами', 'Снос облака по ветру и каплям', 'Точки, маршрут и пчелобезопасное окно'].map((t, i) => (
@@ -296,16 +334,16 @@ export default function App() {
               releaseH={releaseH}
               droplet={droplet}
               kernel={kernel}
-              manual={manual.wind != null || manual.windDir != null}
-              onWind={(v) => setManual((m) => ({ ...m, wind: v }))}
-              onDir={(v) => setManual((m) => ({ ...m, windDir: v }))}
+              manual={false}
+              onWind={() => {}}
+              onDir={() => {}}
               onH={setReleaseH}
               onDroplet={setDroplet}
               onAuto={() => setManual({})}
               active
             />
           )}
-          {plan && (stage === 'drift' || stage === 'plan') && <PlanCard plan={plan} scene={scene} mode={mode} onMode={setMode} stage={stage} />}
+          {plan && (stage === 'drift' || stage === 'plan') && <PlanCard plan={plan} scene={scene} mode={mode} onMode={setMode} stage={stage} riskB={riskB} riskS={riskS} onExport={(k) => exportPlan(k, plan, scene, vision!.grid.cols, drift)} />}
           {stage === 'plan' && (
             <button type="button" onClick={() => setStage('pick')} className="press focus-ring flex w-full items-center justify-center gap-2 rounded-xl py-2 text-[13px] text-ink-3 hover:text-ink">
               <RotateCcw size={14} /> Начать заново
@@ -319,7 +357,7 @@ export default function App() {
         <CtaButton {...cta} compact />
       </div>
       <footer className="mt-8 text-center text-[11.5px] text-ink-3">
-        Smart Bloom, прототип для Abai Bol Hackathon 2026, кейс 2. Демо-снимки сгенерированы для прототипа. Модель сноса упрощённая.
+        DriftWise, прототип для Abai Bol Hackathon 2026, кейс 2 Smart Bloom. Демо-снимки сгенерированы для прототипа. Модель сноса упрощённая. Теплицы: следующий этап.
       </footer>
     </div>
   );

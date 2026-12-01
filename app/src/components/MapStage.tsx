@@ -29,8 +29,8 @@ type Props = {
 const MASK_RGBA: Record<number, [number, number, number, number]> = {
   [L.soil]: [0, 0, 0, 0],
   [L.veg]: [120, 200, 110, 34],
-  [L.rust]: [236, 122, 40, 190],
-  [L.necrosis]: [176, 58, 34, 200],
+  [L.rust]: [214, 70, 48, 190],
+  [L.necrosis]: [160, 44, 28, 205],
   [L.mildew]: [240, 236, 220, 170],
   [L.weed]: [92, 54, 200, 180],
   [L.flower]: [240, 190, 60, 130],
@@ -91,14 +91,15 @@ export default function MapStage(p: Props) {
     let mx = 0;
     for (let k = 0; k < dep.length; k++) mx = Math.max(mx, dep[k]);
     const ref = Math.max(mx, 0.6);
+    const cap = mode === 'smart' ? 175 : 120;
     const im = ctx.createImageData(cols, rows);
-    const rgb = mode === 'smart' ? [19, 170, 150] : [196, 46, 132];
+    const rgb = mode === 'smart' ? [19, 170, 150] : [232, 131, 58];
     for (let k = 0; k < dep.length; k++) {
       const a = Math.sqrt(Math.min(1, dep[k] / ref));
       im.data[k * 4] = rgb[0];
       im.data[k * 4 + 1] = rgb[1];
       im.data[k * 4 + 2] = rgb[2];
-      im.data[k * 4 + 3] = Math.round(a * 175);
+      im.data[k * 4 + 3] = Math.round(a * cap);
     }
     ctx.putImageData(im, 0, 0);
   }, [dep, mode, vision, showDrift]);
@@ -121,7 +122,7 @@ export default function MapStage(p: Props) {
     const { cols, rows, cellM } = vision.grid;
     type P = Particle & { ox: number; oy: number };
     const parts: P[] = [];
-    const color = mode === 'smart' ? '25, 190, 168' : '214, 60, 150';
+    const color = mode === 'smart' ? '25, 190, 168' : '240, 128, 48';
     const speed = 2.2;
 
     // источники выпуска
@@ -141,7 +142,7 @@ export default function MapStage(p: Props) {
 
     const emit = (cx: number, cy: number, n: number, r: number) => {
       for (let i = 0; i < n && parts.length < 2200; i++) {
-        const pt = spawn(rnd, T, p.drift.droplet, r) as P;
+        const pt = spawn(rnd, T, p.drift.droplet, r, p.drift.evap) as P;
         pt.ox = cx;
         pt.oy = cy;
         parts.push(pt);
@@ -344,9 +345,9 @@ export default function MapStage(p: Props) {
             const hot = showDrift && risk > 0.05;
             return (
               <motion.g key={z.id} initial={{ opacity: 0, scale: 0.6 }} animate={{ opacity: 1, scale: 1 }} transition={{ delay: 0.95 + i * 0.05, type: 'spring', stiffness: 260, damping: 22 }} style={{ transformOrigin: `${cx}px ${cy}px` }}>
-                <circle cx={cx} cy={cy} r={rr} fill={hot ? 'rgba(214,60,150,.14)' : 'rgba(227,170,58,.10)'} stroke={hot ? '#F07BC0' : '#F2C35B'} strokeWidth={1.5} strokeDasharray="4 4" vectorEffect="non-scaling-stroke" />
-                {hot && <circle cx={cx} cy={cy} r={14} fill="none" stroke="#F07BC0" strokeWidth={2} className="pulse-ring" vectorEffect="non-scaling-stroke" />}
-                <path d={hex(cx, cy, 8.5)} fill={hot ? '#D63C96' : '#E3AA3A'} stroke="#111A14" strokeWidth={1.5} vectorEffect="non-scaling-stroke" />
+                <circle cx={cx} cy={cy} r={rr} fill={hot ? 'rgba(179,38,30,.22)' : 'rgba(242,182,50,.12)'} stroke={hot ? '#FF6B5E' : '#F2C35B'} strokeWidth={1.5} strokeDasharray="4 4" vectorEffect="non-scaling-stroke" />
+                {hot && <circle cx={cx} cy={cy} r={14} fill="none" stroke="#FF6B5E" strokeWidth={2} className="pulse-ring" vectorEffect="non-scaling-stroke" />}
+                <path d={hex(cx, cy, 8.5)} fill={hot ? '#B3261E' : '#F2B632'} stroke="#111A14" strokeWidth={1.5} vectorEffect="non-scaling-stroke" />
               </motion.g>
             );
           })}
@@ -388,9 +389,9 @@ export default function MapStage(p: Props) {
               strokeDasharray="5 7"
               className="march"
               vectorEffect="non-scaling-stroke"
-              initial={{ pathLength: 0 }}
-              animate={{ pathLength: 1 }}
-              transition={{ duration: 1.2, ease: 'easeInOut' }}
+              initial={{ opacity: 0 }}
+              animate={{ opacity: 1 }}
+              transition={{ duration: 0.8, delay: 0.3 }}
             />
             {plan.route.map((pi, order) => {
               const pt = plan.points[pi];

@@ -1,4 +1,4 @@
-// Общие типы движка Smart Bloom. Координаты на снимке нормированы: x, y в [0, 1], y вниз, север сверху.
+// Общие типы движка DriftWise. Координаты на снимке нормированы: x, y в [0, 1], y вниз, север сверху.
 
 export type Pt = { x: number; y: number };
 
@@ -35,6 +35,8 @@ export type HourWx = {
 export type VisionProfile = {
   /** чем считать белое: цветы (сад), почва/плёнка (теплица) */
   whiteIs: 'flower' | 'soil';
+  /** культура сама цветёт жёлтым (подсолнечник, рапс): жёлтые цветы = посев, а не отдельная зона */
+  cropInBloom?: boolean;
 };
 
 export type DiagnosisItem = {
@@ -124,6 +126,10 @@ export type DriftParams = {
   droplet: Droplet;
   /** 0 - нейтрально днём, 1 - устойчиво ночью */
   stable: number;
+  /** порывы, м/с (0 = нет) */
+  gust: number;
+  /** множитель диаметра капель от испарения (сухо и жарко < 1) */
+  evap: number;
 };
 
 export type Kernel = {
@@ -150,6 +156,7 @@ export type SprayPoint = {
 };
 
 export type PlanMetrics = {
+  released: number;
   liters: number;
   areaHa: number;
   onTarget: number;

@@ -20,7 +20,7 @@ export async function diagnose(input: DiagnoseInput, env: Env) {
   if (!input?.image?.startsWith('data:image/')) throw Object.assign(new Error('Нужен image в data URL'), { status: 400 });
   if (input.image.length > 6_000_000) throw Object.assign(new Error('Снимок больше 4 МБ'), { status: 413 });
   const base = (env.VLM_BASE_URL || 'https://api.groq.com/openai/v1').replace(/\/$/, '');
-  const model = env.VLM_MODEL || 'meta-llama/llama-4-scout-17b-16e-instruct';
+  const model = env.VLM_MODEL || 'qwen/qwen3.8-27b';
   const ctrl = new AbortController();
   const timer = setTimeout(() => ctrl.abort(), 20000);
   try {

@@ -30,7 +30,7 @@ function vlmApi(env: Record<string, string>): Plugin {
     next();
   };
   return {
-    name: 'smart-bloom-vlm-api',
+    name: 'driftwise-vlm-api',
     configureServer: (s) => void s.middlewares.use(handle),
     configurePreviewServer: (s) => void s.middlewares.use(handle),
   };

@@ -156,8 +156,9 @@ export function DriftCard(p: DriftProps) {
       }
     >
       <div className="space-y-3">
-        <Slider label={vent ? 'Поток вентиляции' : 'Ветер на 10 м'} value={p.wind} min={0.2} max={vent ? 2 : 8} step={0.1} unit="м/с" onChange={p.onWind} />
-        <Slider label="Откуда дует" value={p.windDir} min={0} max={359} step={1} unit={`° ${dirName(p.windDir)}`} onChange={p.onDir} fmt={(v) => String(Math.round(v))} />
+        <p className="text-[12.5px] text-ink-3">
+          {vent ? 'Поток вентиляции' : 'Ветер'} {p.wind.toFixed(1).replace('.', ',')} м/с, откуда {dirName(p.windDir)}: меняйте под картой.
+        </p>
         <Slider label="Высота выпуска" value={p.releaseH} min={0.5} max={6} step={0.1} unit="м" onChange={p.onH} />
         <div>
           <div className="mb-1.5 text-[12.5px] text-ink-3">Капли</div>
@@ -216,7 +217,7 @@ function Slider({ label, value, min, max, step, unit, onChange, fmt }: { label: 
   );
 }
 
-export function PlanCard({ plan, scene, mode, onMode, stage }: { plan: Plan; scene: Scene; mode: Mode; onMode: (m: Mode) => void; stage: Stage }) {
+export function PlanCard({ plan, scene, mode, onMode, stage, riskB, riskS, onExport }: { plan: Plan; scene: Scene; mode: Mode; onMode: (m: Mode) => void; stage: Stage; riskB: number; riskS: number; onExport: (k: 'kml' | 'geojson' | 'csv') => void }) {
   const b = plan.blanket;
   const s = plan.smart;
   const saveL = b.liters ? 1 - s.liters / b.liters : 0;
@@ -227,7 +228,7 @@ export function PlanCard({ plan, scene, mode, onMode, stage }: { plan: Plan; sce
 
   const journal = () => {
     const lines = [
-      `Smart Bloom: журнал обработки`,
+      `DriftWise: журнал обработки`,
       `Участок: ${scene.title}, ${scene.place}`,
       `Точек выпуска: ${plan.points.length}, раствор ${ru(s.liters, 1)} л вместо ${ru(b.liters, 0)} л при сплошной обработке`,
       `Буфер ульев ${Math.round(scene.widthM * 0.08)} м: препарат не направляется`,
@@ -241,18 +242,6 @@ export function PlanCard({ plan, scene, mode, onMode, stage }: { plan: Plan; sce
       setTimeout(() => setCopied(false), 1800);
     });
   };
-  const csv = () => {
-    const cellM = scene.widthM / 48;
-    const rows = ['n,x_m,y_m,target_x_m,target_y_m,liters', ...plan.route.map((i, n) => {
-      const pt = plan.points[i];
-      return [n + 1, ((pt.col + 0.5) * cellM).toFixed(1), ((pt.row + 0.5) * cellM).toFixed(1), ((pt.hitCol + 0.5) * cellM).toFixed(1), ((pt.hitRow + 0.5) * cellM).toFixed(1), pt.liters.toFixed(2)].join(',');
-    })];
-    const a = document.createElement('a');
-    a.href = URL.createObjectURL(new Blob([rows.join('\n')], { type: 'text/csv' }));
-    a.download = `smart-bloom-${scene.id}-prescription.csv`;
-    a.click();
-  };
-
   return (
     <Card
       icon={<Plane size={16} />}
@@ -280,10 +269,12 @@ export function PlanCard({ plan, scene, mode, onMode, stage }: { plan: Plan; sce
             </div>
           </div>
           <div className="rounded-2xl bg-night p-3.5 text-surface">
-            <div className="text-[11.5px] text-surface/60">Нагрузка на зоны пчёл</div>
-            <div className="mt-1 font-display text-[30px] font-medium leading-none text-pollen num">
-              <NumberFlow value={Math.round(beeCut * 100)} prefix="-" suffix="%" />
+            <div className="text-[11.5px] text-surface/60">Пчелиный риск-балл</div>
+            <div className="mt-1 flex items-baseline gap-1.5 font-display text-[30px] font-medium leading-none text-pollen num">
+              <span className="text-[16px] text-surface/45 line-through decoration-1">{riskB}</span>
+              <NumberFlow value={riskS} />
             </div>
+            <div className="mt-1 text-[11px] text-surface/55">нагрузка на зоны пчёл -{Math.round(beeCut * 100)}%</div>
           </div>
         </div>
       )}
@@ -292,7 +283,7 @@ export function PlanCard({ plan, scene, mode, onMode, stage }: { plan: Plan; sce
           <tr className="text-left text-[11.5px] text-ink-3">
             <th className="pb-1.5 font-normal">Модель на этом снимке</th>
             <th className="pb-1.5 text-right font-normal">Сплошное</th>
-            <th className="pb-1.5 text-right font-normal">{isPlan ? 'Smart Bloom' : ''}</th>
+            <th className="pb-1.5 text-right font-normal">{isPlan ? 'DriftWise' : ''}</th>
           </tr>
         </thead>
         <tbody className="num">
@@ -318,9 +309,11 @@ export function PlanCard({ plan, scene, mode, onMode, stage }: { plan: Plan; sce
             {copied ? <Check size={15} className="text-mist" /> : <ClipboardCopy size={15} />}
             {copied ? 'Скопировано' : 'Журнал для пасечника'}
           </button>
-          <button type="button" onClick={csv} className="press focus-ring flex items-center justify-center gap-2 rounded-xl border border-line bg-surface-2 px-3 py-2.5 text-[13px] font-medium text-ink hover:bg-surface" aria-label="Скачать предписание CSV">
-            <Download size={15} /> CSV
-          </button>
+          {(['kml', 'geojson', 'csv'] as const).map((k) => (
+            <button key={k} type="button" onClick={() => onExport(k)} className="press focus-ring flex items-center justify-center gap-1.5 rounded-xl border border-line bg-surface-2 px-2.5 py-2.5 font-mono text-[12px] font-medium uppercase text-ink hover:bg-surface" aria-label={`Скачать предписание ${k}`}>
+              <Download size={13} /> {k === 'geojson' ? 'json' : k}
+            </button>
+          ))}
         </div>
       )}
       <p className="mt-2 flex gap-1.5 text-[11.5px] leading-snug text-ink-3">
