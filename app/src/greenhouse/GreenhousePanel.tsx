@@ -117,11 +117,12 @@ export function GreenhousePanel(p: Props) {
             )}
           </div>
           <ul className="-mx-1">
-            {h.hotspots.map((s) => (
+            {h.hotspots.map((s, n) => (
               <li key={s.id}>
                 <button type="button" disabled={p.step === 0} onClick={() => p.onSelect(p.selected === s.id ? null : s.id)} className={`press focus-ring flex w-full items-center gap-3 rounded-lg px-1 py-1.5 text-left text-[13px] max-lg:min-h-11 ${p.selected === s.id ? 'bg-surface-2' : 'enabled:hover:bg-surface-2'}`}>
                   <img src={s.photo.src} alt="" className="size-9 shrink-0 rounded-full border border-line-2 object-cover" style={{ objectPosition: s.photo.pos }} />
-                  <span className="flex-1 truncate text-ink">{GH_CLASS[s.cls].label}</span>
+                  {/* до анализа болезнь не называем: только номер фото */}
+                  <span className="flex-1 truncate text-ink">{p.step === 0 ? `Фото ${n + 1}` : GH_CLASS[s.cls].label}</span>
                   <span className="text-ink-2 num">ряд {s.row + 1}</span>
                 </button>
               </li>

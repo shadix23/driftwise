@@ -67,6 +67,22 @@ function Summary({ plan, stage, mode, onMode }: { plan: Plan | null; stage: Stag
       </div>
     );
   }
+  // цветение: план не выдаётся, число нейтральное, без зелёного «успеха»
+  if (plan.bloom?.level === 'block') {
+    return (
+      <div className="min-h-[84px]">
+        <p className={`${big} text-ink-3`} aria-label={`${liters(plan.smart.liters)} литров, план не выдаётся`}>
+          {liters(plan.smart.liters)}
+          <span className="ml-2 font-normal">л</span>
+        </p>
+        <p className="mt-2 flex items-center gap-2 text-[15px] font-medium leading-snug text-plume">
+          <AlertTriangle size={15} className="shrink-0" />
+          план не выдаётся: цветение
+        </p>
+        <p className="mt-1.5 text-[13px] leading-snug text-ink-2">{plan.bloom.text}</p>
+      </div>
+    );
+  }
   const smart = mode === 'smart';
   return (
     <div className="min-h-[84px]" role="radiogroup" aria-label="Что показать на карте">
@@ -89,27 +105,22 @@ function Summary({ plan, stage, mode, onMode }: { plan: Plan | null; stage: Stag
         </button>{' '}
         при сплошной обработке
       </p>
-      {plan.bloom && plan.bloom.level === 'block' && (
-        <p className="mt-3 flex gap-2 text-[13px] leading-snug text-ink">
-          <AlertTriangle size={14} className="mt-0.5 shrink-0 text-plume" />
-          {plan.bloom.text}
-        </p>
-      )}
     </div>
   );
 }
 
 // задание пилоту словами: подпись слева, значение справа, без рамок
-function Facts({ hours, scene, wind, windDir, hives, risk, ready }: Props) {
+function Facts({ hours, scene, wind, windDir, hives, risk, ready, plan }: Props) {
+  const ban = plan?.bloom?.level === 'block';
   const first = windows(hours, scene)[0];
   const midnight = hours.findIndex((h, i) => i > 0 && h.hour === 0);
   const vent = scene.windSource === 'ventilation';
   const flight = first ? `${midnight > 0 && first.start >= midnight ? 'завтра' : 'сегодня'} ${hh(hours[first.start].hour)}:00-${hh(hours[first.end].hour + 1)}:00` : 'окна нет 48 ч';
-  const apiary = hives === 0 ? 'ульи не отмечены' : `${hives} ${hivesWord(hives)}${ready ? `, риск ${riskLabel(risk).t}` : ''}`;
+  const apiary = hives === 0 ? 'ульи не отмечены' : `${hives} ${hivesWord(hives)}${ban ? ', цветение: запрет' : ready ? `, риск ${riskLabel(risk).t}` : ''}`;
   const rows = [
-    { k: 'Вылет', v: flight, tone: first ? 'text-ink' : 'text-plume', title: 'Можно: вечер и ночь, ветер 1,3-4,5 м/с, без дождя (рекомендации extension-служб США). На шкале ниже окна выделены.' },
+    { k: 'Вылет', v: ban ? 'запрещено' : flight, tone: first && !ban ? 'text-ink' : 'text-plume', title: ban ? 'Культура цветёт: вылет на обработку запрещён до конца цветения.' : 'Можно: вечер и ночь, ветер 1,3-4,5 м/с, без дождя (рекомендации extension-служб США). На шкале ниже окна выделены.' },
     { k: vent ? 'Вентиляция' : 'Ветер', v: vent ? `${ru1(wind)} м/с` : `${ru1(wind)} м/с ${dirFrom(windDir)}`, tone: 'text-ink' },
-    { k: 'Пасека', v: apiary, tone: 'text-ink', title: ready ? `Риск для пчёл ${risk} из 100: доля препарата у ульев и цветения с поправкой на лёт пчёл. До 20 низкий, до 50 средний.` : undefined },
+    { k: 'Пасека', v: apiary, tone: ban ? 'text-plume' : 'text-ink', title: ban ? 'Пчёлы кормятся на цветущей культуре: обработка запрещена.' : ready ? `Риск для пчёл ${risk} из 100: доля препарата у ульев и цветения с поправкой на лёт пчёл. До 20 низкий, до 50 средний.` : undefined },
   ];
   return (
     <dl className="mt-5 grid gap-y-2 text-[15px] leading-snug">

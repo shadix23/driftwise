@@ -44,7 +44,8 @@ export const DRIFT_K = 0.22;
 export const MEAN_FALL = 0.55;
 
 /** Высота выпуска: сильнее ветер, ниже выпуск (как в оптимизаторе приложения). */
-export const releaseHeight = (wind: number) => Math.min(3.5, Math.max(1.2, 3 - (wind - 3) * 0.35));
+// на 2,6 м/с высота 3,0 м, как у демо-поля в приложении (scene.releaseH)
+export const releaseHeight = (wind: number) => Math.min(3.5, Math.max(1.2, 3 - (wind - 2.6) * 0.35));
 
 /**
  * Обратная задача в упрощённом виде: точка выпуска сдвигается против ветра так,
@@ -60,8 +61,18 @@ export function computeReleases(hotspots: Spot[], wind: number, dirRad: number, 
 /** Пчелиный риск демо-модели: ветер выше 4,5 м/с уносит мелкую фракцию за буфер ульев. */
 export const beeRisk = (wind: number) => Math.min(1, Math.max(0, (wind - 4.2) / 2.6));
 
-/** Смещение точки выпуска в метрах для подписи (масштаб снимка 420 м на 16 единиц). */
-export const offsetMeters = (wind: number) => ((wind * DRIFT_K * releaseHeight(wind)) / MEAN_FALL) * (420 / FIELD_W) * 0.18;
+/**
+ * Сдвиг против ветра, м: таблица из движка приложения (simulateKernel + kernelShift, src/engine),
+ * ветер 0,5-7 м/с с шагом 0,1, мелкие капли, ночь, высота releaseHeight. На 2,6 м/с 10 м, как NUM.shiftM.
+ * Пересчёт: node --experimental-strip-types scripts/shift-table.ts
+ */
+const SHIFT_TABLE = [2.5,2.7,2.9,3.4,3.8,4.3,4.7,5.1,5.6,6,6.4,6.8,7.1,7.5,7.8,8.1,8.4,8.8,9.2,9.5,9.8,10.1,10.3,10.6,10.8,11.2,11.5,11.8,12.1,12.4,12.8,13,13.2,13.4,13.7,13.8,13.9,14.1,14.2,14.4,14.6,14.8,15,15.2,15.4,15.4,15.6,15.7,15.7,15.8,15.9,16,16,16,16,16,16,16,16,16,16,16,16,16,16,16];
+export const offsetMeters = (wind: number) => {
+  const x = Math.min(SHIFT_TABLE.length - 1, Math.max(0, (wind - 0.5) * 10));
+  const i = Math.floor(x);
+  const b = SHIFT_TABLE[Math.min(SHIFT_TABLE.length - 1, i + 1)];
+  return SHIFT_TABLE[i] + (b - SHIFT_TABLE[i]) * (x - i);
+};
 
 export const smooth = (a: number, b: number, x: number) => {
   const t = Math.min(1, Math.max(0, (x - a) / (b - a)));

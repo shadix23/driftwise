@@ -67,7 +67,7 @@ export default function GreenhouseMode({ house: base = DEMO_HOUSE, climate: seri
       <div className="min-w-0 space-y-5">
         <div className="min-w-0">
           <div className="mb-3 flex items-center gap-3">
-            <h2 className="min-w-0 flex-1 text-balance leading-snug sm:truncate text-[17px] font-medium tracking-[-0.02em] text-ink sm:text-[19px]">Теплица 1, {CROP_LABEL[crop].toLowerCase()}, <span className="num">{base.lengthM}×{ru(base.spans * base.spanW)} м</span></h2>
+            <h2 className="min-w-0 flex-1 text-balance leading-snug sm:truncate text-[17px] font-medium tracking-[-0.02em] text-ink sm:text-[19px]">Теплица 1, {CROP_LABEL[crop].toLowerCase()}<span className="max-sm:hidden">, </span><span className="num max-sm:mt-0.5 max-sm:block max-sm:text-[13px] max-sm:font-normal max-sm:tracking-normal max-sm:text-ink-2">{base.lengthM}×{ru(base.spans * base.spanW)} м</span></h2>
             {/* шаг штрихами, как внизу hero на лендинге: текущий ледяной */}
             <span role="img" className="flex shrink-0 items-center gap-1" aria-label={`Шаг ${step + 1} из ${GH_STEPS.length}`} aria-live="polite">
               {GH_STEPS.map((t, k) => (

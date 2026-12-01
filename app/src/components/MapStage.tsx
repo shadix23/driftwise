@@ -36,13 +36,14 @@ function maskColors(): Record<number, RGBA> {
     [L.soil]: [0, 0, 0, 0],
     // «Ночная смена»: культура без заливки, очаги ледяным, сорняки и вода серо-синим; зелёный и коралл только у препарата
     [L.veg]: [0, 0, 0, 0],
-    // заливка очагов не плотнее 18%: под маской видно само пятно на снимке, граница идёт контуром 1,5 px
-    [L.rust]: t('--color-ink', 46),
-    [L.necrosis]: t('--color-necrosis', 46),
-    [L.mildew]: t('--color-mildew', 46),
+    // заливка очагов 9%: вместе с контуром слой маски в среднем не плотнее 18% над пятном (замер по альфе канваса),
+    // под маской видно само бурое пятно на снимке, граница идёт контуром 1,5 px
+    [L.rust]: t('--color-ink', 23),
+    [L.necrosis]: t('--color-necrosis', 23),
+    [L.mildew]: t('--color-mildew', 23),
     // сорняки без заливки: штриховка и контур (отличаются от очагов рисунком, а не только цветом)
     [L.weed]: [0, 0, 0, 0],
-    [L.flower]: t('--color-pollen', 46),
+    [L.flower]: t('--color-pollen', 23),
     [L.water]: t('--color-water', 60),
   };
 }
@@ -113,7 +114,7 @@ export default function MapStage(p: Props) {
     hg.imageSmoothingEnabled = false;
     hg.drawImage(fill, 0, 0, W, H);
     hg.globalCompositeOperation = 'source-in';
-    hg.strokeStyle = rgba(themeRgb('--color-weed'), 0.75);
+    hg.strokeStyle = rgba(themeRgb('--color-weed'), 0.55);
     hg.lineWidth = 1 * dpr;
     hg.beginPath();
     const step = 6 * dpr;
@@ -138,7 +139,7 @@ export default function MapStage(p: Props) {
           if (at(x, y - 1) !== g) (ctx.moveTo(X0, Y0), ctx.lineTo(X1, Y0));
           if (at(x, y + 1) !== g) (ctx.moveTo(X0, Y1), ctx.lineTo(X1, Y1));
         }
-      ctx.strokeStyle = rgba(themeRgb(g === 1 ? '--color-ink' : '--color-weed'), g === 1 ? 0.9 : 0.8);
+      ctx.strokeStyle = rgba(themeRgb(g === 1 ? '--color-ink' : '--color-weed'), g === 1 ? 0.7 : 0.65);
       ctx.lineWidth = 1.5 * dpr;
       ctx.stroke();
     }

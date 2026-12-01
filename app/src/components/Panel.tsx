@@ -149,7 +149,7 @@ export function VisionCard({ vision, scene }: { vision: VisionResult; scene: Sce
 }
 
 export function DiagnosisCard({ diag, loading }: { diag: Diagnosis | null; loading: boolean }) {
-  const source = diag?.source === 'vlm' ? 'ИИ-диагноз' : diag?.source === 'cache' ? 'сохранённый ответ ИИ' : 'офлайн-оценка';
+  const source = diag?.source === 'vlm' ? 'ИИ-диагноз' : diag?.source === 'cache' ? 'сохранённый ответ ИИ' : 'предварительная оценка по цвету';
   const [top, ...rest] = diag?.items ?? [];
   return (
     <Card
