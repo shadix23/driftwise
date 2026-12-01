@@ -1,11 +1,9 @@
-import NumberFlow from '@number-flow/react';
 import { lazy, Suspense, useCallback, useEffect, useId, useMemo, useRef, useState } from 'react';
 import { AnimatePresence, motion } from 'motion/react';
 import { AlertTriangle, ArrowUpRight, LoaderCircle, Sprout, Camera, Download, Eye, Hexagon, Layers, Plane, RotateCcw, Upload, Wind } from 'lucide-react';
-import { Hint } from './components/ui';
 import { Chip, Segmented } from './components/glass';
 import MapStage, { type Mode, type Stage } from './components/MapStage';
-import WeatherStrip from './components/WeatherStrip';
+import FlightCard from './components/FlightCard';
 import WindBar, { type Anemo } from './components/WindBar';
 import { exportPlan } from './lib/export';
 import { DiagnosisCard, DriftCard, FlatCard, PlanCard, VisionCard } from './components/Panel';
@@ -13,7 +11,7 @@ import { SCENES, UPLOAD_SCENE, sceneById } from './engine/scenes';
 import { analyze, toImageData } from './engine/vision';
 import type { WeedMask } from './engine/nn/index.ts';
 import { simulateKernel } from './engine/drift';
-import { beeRisk, optimize, PROT, riskLabel } from './engine/optimize';
+import { beeRisk, optimize, PROT } from './engine/optimize';
 import { beeActivity, fetchLive, seedForecast, stabilityAt, windows } from './engine/weather';
 import { getDiagnosis } from './lib/vlm';
 import { checkTopView, groundWidthM, readPhotoMeta, type PhotoMeta, type ViewCheck } from './lib/photo';
@@ -440,26 +438,27 @@ export default function App() {
         {/* правая колонка: итог, риск, окно и детали по вкладкам; высота колонки не больше экрана */}
         <aside className="order-2 flex min-w-0 flex-col lg:order-none lg:col-start-2 lg:row-span-2 lg:row-start-1 lg:max-h-[calc(100svh-84px)]" aria-label="Итог">
           <div className="panel-glow flex min-h-0 flex-col divide-y divide-line rounded-[14px] border border-line">
-            <div className="px-5 py-4">
-              <Compare plan={plan} stage={stage} mode={mode} onMode={setMode} />
-            </div>
-            <div className="px-5 py-4">
-              <BeeRisk risk={riskNow} ready={!!plan && sprayed} blanket={riskB} showBlanket={stage === 'plan' && mode === 'smart'} hives={hiveCount} />
-            </div>
-            <div className="px-5 py-4">
-              <WeatherStrip
-                hours={hours}
-                scene={scene}
-                selected={hourIdx}
-                onSelect={(i) => {
-                  setHourIdx(i);
-                  setManual({});
-                }}
-                live={live}
-                liveState={liveState}
-                onLive={onLive}
-              />
-            </div>
+            <FlightCard
+              plan={plan}
+              stage={stage}
+              mode={mode}
+              onMode={setMode}
+              risk={riskNow}
+              ready={!!plan && sprayed}
+              hives={hiveCount}
+              wind={anemo.wind}
+              windDir={anemo.dir}
+              hours={hours}
+              scene={scene}
+              selected={hourIdx}
+              onSelect={(i) => {
+                setHourIdx(i);
+                setManual({});
+              }}
+              live={live}
+              liveState={liveState}
+              onLive={onLive}
+            />
 
           {/* детали по вкладкам: появляются после анализа, в той же панели под разделителем */}
           {tabs.some((t) => t.ok) && (
@@ -574,126 +573,6 @@ function UploadPanel({ info, stage, onWidth }: { info: UploadInfo; stage: Stage;
         {meta.lat !== undefined ? ' Координаты взяты из снимка, погода и задание для дрона будут в этой точке.' : ' Координат в снимке нет: погода и задание в условной точке.'}
       </p>
     </form>
-  );
-}
-
-// одно сильное число экрана. Сплошная появляется после шага «сплошная», DriftWise - после предписания.
-function Compare({ plan, stage, mode, onMode }: { plan: Plan | null; stage: Stage; mode: Mode; onMode: (m: Mode) => void }) {
-  const fmt = (v: number) => (v < 100 ? Math.round(v * 10) / 10 : Math.round(v));
-  const nf = (v: number) => ({ minimumFractionDigits: v < 100 ? 1 : 0, maximumFractionDigits: v < 100 ? 1 : 0 });
-  if (!plan || (stage !== 'drift' && stage !== 'plan')) {
-    return (
-      <section aria-label="Расход раствора" className="min-h-[112px]">
-        <h2 className="cap">Расход раствора</h2>
-        <p className="mt-3 max-w-[300px] text-[15px] leading-snug text-ink-2">
-          {stage === 'vision' ? 'Очаги найдены. Дальше посмотрим, куда ветер унесёт сплошную обработку.' : 'Сначала найдём очаги на снимке, потом сравним сплошную обработку с точечной.'}
-        </p>
-      </section>
-    );
-  }
-  if (stage === 'drift') {
-    const v = plan.blanket.liters;
-    return (
-      <section aria-label="Расход раствора" className="min-h-[112px]">
-        <span className="block text-[14px] font-medium text-ink-2">Сплошная обработка</span>
-        <span className="mt-2 flex items-baseline text-[56px] font-medium leading-[0.9] tracking-[-0.045em] text-plume num">
-          <NumberFlow value={fmt(v)} locales="ru-RU" format={nf(v)} />
-          <span className="ml-1.5 text-[24px] tracking-[-0.02em]">л</span>
-        </span>
-        <p className="mt-3 text-[14px] text-ink-2">Облако на карте: всё это уходит мимо очагов.</p>
-      </section>
-    );
-  }
-  const s = plan.smart.liters;
-  const b = plan.blanket.liters;
-  const nt = plan.naive ? Math.round(plan.naive.coverage * 100) : undefined;
-  const st = Math.round(plan.smart.coverage * 100);
-  const save = b > 0 ? Math.round((1 - s / b) * 100) : 0;
-  return (
-    <section aria-label="Расход раствора" className="min-h-[112px]">
-      <div className="grid grid-cols-[1fr_auto] items-end gap-3" role="radiogroup" aria-label="Что показать на карте">
-        <button type="button" role="radio" aria-checked={mode === 'smart'} onClick={() => onMode('smart')} className={`press focus-ring -m-1.5 rounded-[14px] p-1.5 text-left transition-opacity duration-200 ${mode === 'smart' ? '' : 'opacity-50 hover:opacity-80'}`}>
-          <span className="block text-[14px] font-medium text-ink-2">DriftWise, в цель</span>
-          <span className="mt-2 flex items-baseline text-[64px] font-medium leading-[0.86] tracking-[-0.05em] text-leaf num">
-            <NumberFlow value={fmt(s)} locales="ru-RU" format={nf(s)} />
-            <span className="ml-1.5 text-[26px] tracking-[-0.02em]">л</span>
-          </span>
-        </button>
-        <button type="button" role="radio" aria-checked={mode === 'blanket'} onClick={() => onMode('blanket')} className={`press focus-ring -m-1.5 rounded-[14px] p-1.5 text-right transition-opacity duration-200 ${mode === 'blanket' ? '' : 'opacity-75 hover:opacity-100'}`}>
-          <span className="block text-[13px] text-ink-2">сплошная</span>
-          <span className="mt-1 block text-[24px] font-medium leading-none tracking-[-0.03em] text-plume num">
-            <NumberFlow value={fmt(b)} locales="ru-RU" format={nf(b)} />
-            <span className="ml-1 text-[15px]">л</span>
-          </span>
-        </button>
-      </div>
-      {plan.bloom && plan.bloom.level === 'block' && (
-        <p className="mt-2 flex gap-2 text-[13.5px] leading-snug text-ink">
-          <AlertTriangle size={15} className="mt-0.5 shrink-0 text-plume" />
-          {plan.bloom.text}
-        </p>
-      )}
-      <p className="mt-3.5 flex flex-wrap items-baseline gap-x-3 gap-y-0.5 text-[14px] text-ink-2 num">
-        <span>
-          <span className="font-medium text-ink">-{save}%</span> раствора
-        </span>
-        <span>
-          очаги <span className="font-medium text-leaf">{st}%</span>
-        </span>
-        {nt !== undefined && <span className="text-[13px] text-ink-3">без учёта ветра {nt}%</span>}
-      </p>
-    </section>
-  );
-}
-
-// риск для пчёл: одно число и тонкий сравнительный индикатор DriftWise против сплошной, без колец
-function BeeRisk({ risk, ready, blanket, showBlanket, hives }: { risk: number; ready: boolean; blanket: number; showBlanket: boolean; hives: number }) {
-  const lv = riskLabel(risk);
-  const color = lv.c === 'safe' ? 'var(--color-ok)' : 'var(--color-rust)';
-  const rows = ready ? (showBlanket ? [{ k: 'DriftWise', v: risk, c: color }, { k: 'сплошная', v: blanket, c: 'var(--color-plume)', dash: true }] : [{ k: 'сплошная', v: risk, c: color }]) : [];
-  return (
-    <section aria-label="Риск для пчёл">
-      <div className="flex items-center gap-2">
-        <h2 className="cap">Риск для пчёл</h2>
-        <Hint side="right">Балл 0-100: какая доля препарата долетает до ульев и цветения, с поправкой на то, летают ли пчёлы в выбранный час. До 20 низкий, до 50 средний. Отметки на шкале - эти пороги. Оценка модели на этом снимке.</Hint>
-        <span className="ml-auto flex items-center gap-1.5 text-[13px] text-ink-2 num" title="Ульи на снимке">
-          <svg width="13" height="13" viewBox="-7 -7 14 14" aria-hidden>
-            <path d="M5.2 -3V3L0 6L-5.2 3V-3L0 -6Z" fill="none" stroke="var(--color-ink-2)" strokeWidth="1.6" />
-          </svg>
-          {hives} {hives === 1 ? 'улей' : hives >= 2 && hives <= 4 ? 'улья' : 'ульев'}
-        </span>
-      </div>
-      <div className="mt-2.5 flex items-center gap-5">
-        <div className="w-[72px] shrink-0" role="img" aria-label={ready ? `Риск для пчёл ${risk} из 100, ${lv.t}` : 'Риск для пчёл появится после шага «сплошная»'}>
-          <div className="text-[40px] font-medium leading-none tracking-[-0.04em] num" style={{ color: ready ? color : 'var(--color-ink-4)' }}>
-            {ready ? <NumberFlow value={risk} /> : '-'}
-          </div>
-          <div className="mt-1 text-[13px]" style={{ color: ready ? color : 'var(--color-ink-3)' }}>
-            {ready ? lv.t : 'после сплошной'}
-          </div>
-        </div>
-        <div className="grid min-w-0 flex-1 gap-2" aria-hidden>
-          {rows.length === 0 && <div className="relative h-[3px] rounded-full bg-line" />}
-          {rows.map((r) => (
-            <div key={r.k} className="grid grid-cols-[68px_minmax(0,1fr)_24px] items-center gap-2 text-[13px] num">
-              <span className="text-ink-3">{r.k}</span>
-              <span className="relative h-[3px] rounded-full bg-line">
-                <span className="absolute inset-y-[-3px] left-[20%] w-px bg-line-2" />
-                <span className="absolute inset-y-[-3px] left-[50%] w-px bg-line-2" />
-                <motion.span
-                  className="absolute inset-y-0 left-0 rounded-full"
-                  style={{ background: r.dash ? `repeating-linear-gradient(90deg, ${r.c} 0 4px, transparent 4px 6px)` : r.c }}
-                  initial={{ width: 0 }}
-                  animate={{ width: `${Math.max(2, Math.min(100, r.v))}%` }}
-                  transition={{ type: 'spring', stiffness: 220, damping: 30 }}
-                />
-              </span>
-              <span className="text-right text-ink-2">{r.v}</span>
-            </div>
-          ))}
-        </div>
-      </div>
-    </section>
   );
 }
 

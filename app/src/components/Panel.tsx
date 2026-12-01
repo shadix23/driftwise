@@ -1,6 +1,6 @@
 import { AnimatePresence, motion } from 'motion/react';
 import NumberFlow from '@number-flow/react';
-import { Check, ChevronDown, ClipboardCopy, Download, Eye, Flower2, Plane, Sparkles, TriangleAlert, Wind } from 'lucide-react';
+import { Check, ChevronDown, ClipboardCopy, Eye, Flower2, Plane, Sparkles, TriangleAlert, Wind } from 'lucide-react';
 import { createContext, useContext, useState, type ReactNode } from 'react';
 import type { Diagnosis, Droplet, Kernel, Plan, Scene, VisionResult } from '../engine/types';
 import { CLASS_INFO } from '../engine/vision';
@@ -112,7 +112,7 @@ export function DiagnosisCard({ diag, loading }: { diag: Diagnosis | null; loadi
     <Card
       icon={<Sparkles size={15} />}
       title="Диагноз"
-      hint={diag ? <>{diag.summary}{diag.model ? <span className="mt-1 block font-mono text-[13px] text-ink-3">{diag.model}</span> : null}</> : undefined}
+      hint={diag ? <>{diag.summary}{top?.evidence ? <span className="mt-1 block">{top.evidence}</span> : null}{diag.model ? <span className="mt-1 block font-mono text-[13px] text-ink-3">{diag.model}</span> : null}</> : undefined}
       right={diag && <span className={`rounded-full px-2 py-0.5 text-[13px] font-medium ${badge.c}`}>{badge.t}</span>}
     >
       <AnimatePresence mode="wait">
@@ -135,10 +135,7 @@ export function DiagnosisCard({ diag, loading }: { diag: Diagnosis | null; loadi
                 </div>
                 <div className="min-w-0 flex-1">
                   <div className="pr-[92px] text-[15px] font-semibold leading-snug text-ink">{top.name}</div>
-                  <div className="mt-1 flex items-center gap-1 text-[13px] text-ink-2">
-                    уверенность модели
-                    <Hint side="right" label="Что видно на снимке">{top.evidence}</Hint>
-                  </div>
+                  <div className="mt-1 text-[13px] text-ink-2" title={top.evidence}>уверенность модели</div>
                 </div>
               </div>
             )}
@@ -222,14 +219,11 @@ function Slider({ label, value, min, max, step, unit, onChange }: { label: strin
   );
 }
 
-export function PlanCard({ plan, scene, mode, onMode, stage, riskB, riskS, onExport }: { plan: Plan; scene: Scene; mode: Mode; onMode: (m: Mode) => void; stage: Stage; riskB: number; riskS: number; onExport: (k: 'kml' | 'geojson' | 'csv') => void }) {
+export function PlanCard({ plan, scene, stage, onExport }: { plan: Plan; scene: Scene; mode: Mode; onMode: (m: Mode) => void; stage: Stage; riskB: number; riskS: number; onExport: (k: 'kml' | 'geojson' | 'csv') => void }) {
   const b = plan.blanket;
   const s = plan.smart;
-  const saveL = b.liters ? 1 - s.liters / b.liters : 0;
-  const beeCut = b.beeLoad > 1e-6 ? 1 - s.beeLoad / b.beeLoad : 0;
   const [copied, setCopied] = useState(false);
   const isPlan = stage === 'plan';
-  const unitL = s.liters < 20 && b.liters < 200 ? 1 : 0;
 
   const journal = () => {
     const lines = [
@@ -247,13 +241,11 @@ export function PlanCard({ plan, scene, mode, onMode, stage, riskB, riskS, onExp
       setTimeout(() => setCopied(false), 1800);
     });
   };
+  // только то, чего нет в карточке вылета: литры и риск там, здесь площадь и попадание
   const rows: PlanRow[] = [
-    { k: 'Раствор', a: `${ru(b.liters, unitL)} л`, c: `${ru(s.liters, 1)} л` },
     { k: 'Площадь', a: `${ru(b.areaHa, 2)} га`, c: `${ru(s.areaHa, 2)} га` },
-    { k: 'На очагах', a: `${ru(b.onTarget * 100, 0)}%`, c: `${ru(s.onTarget * 100, 0)}%`, good: true },
+    { k: 'На очагах', a: `${ru(b.onTarget * 100, 0)}%`, c: `${ru(s.onTarget * 100, 0)}%` },
     { k: 'Покрытие очагов', a: `${ru(b.coverage * 100, 0)}%`, c: `${ru(s.coverage * 100, 0)}%` },
-    { k: 'Риск для пчёл', a: String(riskB), c: String(riskS), good: true },
-    { k: 'За поле', a: `${ru(b.offField * 100, 1)}%`, c: `${ru(s.offField * 100, 1)}%` },
   ];
   const pts: PtRow[] = plan.route.map((i, n) => ({ n: n + 1, cell: `${plan.points[i].col}:${plan.points[i].row}`, l: plan.points[i].liters }));
   return (
@@ -265,33 +257,31 @@ export function PlanCard({ plan, scene, mode, onMode, stage, riskB, riskS, onExp
     >
       <DataTable label="Сравнение" sortable={false} data={rows} columns={isPlan ? PLAN_COLS : PLAN_COLS.slice(0, 2)} rowKey={(r) => r.k} />
       {isPlan && plan.naive && (
-        <p className="mt-3 text-[13.5px] leading-snug text-ink-2">
-          Без учёта ветра: очаги закрыты на {ru(plan.naive.coverage * 100, 0)}% вместо {ru(plan.smart.coverage * 100, 0)}%. Ветер уносит облако на {ru(plan.shift.meters, 0)} м, DriftWise выпускает на столько же против ветра.
+        <p className="mt-3 text-[13px] leading-snug text-ink-2">
+          Без учёта ветра очаги закрыты на {ru(plan.naive.coverage * 100, 0)}%: облако сносит на {ru(plan.shift.meters, 0)} м, поэтому точки выпуска сдвинуты против ветра.
         </p>
       )}
-      {isPlan && plan.bloom && plan.bloom.level !== 'ok' && (
-        <p className="mt-3 flex gap-2 border-t border-line pt-3 text-[13.5px] leading-snug text-ink">
-          <TriangleAlert size={15} className="mt-0.5 shrink-0 text-plume" />
+      {isPlan && plan.bloom && plan.bloom.level === 'warn' && (
+        <p className="mt-3 flex gap-2 text-[13px] leading-snug text-ink">
+          <TriangleAlert size={14} className="mt-0.5 shrink-0 text-plume" />
           {plan.bloom.text}
         </p>
       )}
       {isPlan && plan.untreated.length > 0 && (
-        <div className="mt-3 flex items-center gap-2 border-t border-line pt-3 text-[13.5px] text-ink-2">
-          <TriangleAlert size={15} className="shrink-0" />
-          <span className="flex-1">{plan.untreated.length} у ульев не трогаем</span>
-          <Hint>Эти клетки очагов слишком близко к ульям или цветению: облако задело бы их. На карте отмечены крестиком, обработать вручную или биопрепаратом.</Hint>
-        </div>
+        <p className="mt-3 text-[13px] leading-snug text-ink-2">
+          {plan.untreated.length} у ульев не трогаем: облако задело бы пчёл. На карте крестик, вручную или биопрепаратом.
+        </p>
       )}
       {isPlan && (
-        <div className="mt-4 flex flex-wrap items-center gap-1.5">
+        <div className="mt-4 flex flex-wrap items-center gap-2">
           <button type="button" onClick={journal} className="lg-chip press focus-ring flex h-8 items-center gap-1.5 rounded-full px-3 text-[13px] font-medium text-ink hover:text-ink">
             {copied ? <Check size={14} className="text-leaf" /> : <ClipboardCopy size={14} />}
             {copied ? 'Скопировано' : 'Журнал пасечнику'}
           </button>
-          <span className="ml-auto flex gap-1.5">
+          <span className="ml-auto flex items-center gap-0.5" title="Скачать предписание для дрона">
             {(['kml', 'geojson', 'csv'] as const).map((k) => (
-              <button key={k} type="button" onClick={() => onExport(k)} className="press focus-ring flex h-8 items-center gap-1 rounded-full border border-line-2 px-2.5 text-[13px] font-medium uppercase tracking-[0.04em] text-ink-2 transition-colors hover:border-line-3 hover:text-ink" aria-label={`Скачать предписание ${k}`}>
-                <Download size={12} /> {k === 'geojson' ? 'GeoJSON' : k}
+              <button key={k} type="button" onClick={() => onExport(k)} className="focus-ring rounded-[6px] px-1 py-1 text-[13px] font-medium text-ink-2 transition-colors hover:text-ink max-lg:min-h-9" aria-label={`Скачать предписание ${k === 'geojson' ? 'GeoJSON' : k.toUpperCase()}`}>
+                {k === 'geojson' ? 'GeoJSON' : k.toUpperCase()}
               </button>
             ))}
           </span>
@@ -306,11 +296,11 @@ export function PlanCard({ plan, scene, mode, onMode, stage, riskB, riskS, onExp
   );
 }
 
-type PlanRow = { k: string; a: string; c: string; good?: boolean };
+type PlanRow = { k: string; a: string; c: string };
 const PLAN_COLS: Col<PlanRow>[] = [
   { id: 'k', accessorKey: 'k', header: '', cell: (c) => <span className="text-ink-2">{c.getValue() as string}</span> },
-  { id: 'a', accessorKey: 'a', header: 'Сплошная', meta: { num: true }, cell: (c) => <span className="text-plume">{c.getValue() as string}</span> },
-  { id: 'c', accessorKey: 'c', header: 'DriftWise', meta: { num: true }, cell: (c) => <span className={c.row.original.good ? 'font-medium text-leaf' : 'text-ink'}>{c.getValue() as string}</span> },
+  { id: 'a', accessorKey: 'a', header: 'Сплошная', meta: { num: true }, cell: (c) => <span className="text-ink-2">{c.getValue() as string}</span> },
+  { id: 'c', accessorKey: 'c', header: 'DriftWise', meta: { num: true }, cell: (c) => <span className="text-ink">{c.getValue() as string}</span> },
 ];
 type PtRow = { n: number; cell: string; l: number };
 const PT_COLS: Col<PtRow>[] = [
