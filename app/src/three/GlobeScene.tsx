@@ -46,13 +46,13 @@ function inner(w: WindGrid, lat: number, lon: number) {
 type GlobeData = { land: number[]; kz: number[]; border: number[][] };
 
 const COL = {
-  bg: cssColor('--color-bg', '#000000'),
-  ocean: '#0c0f0e',
-  land: new THREE.Color('#8a918d'),
-  kz: new THREE.Color('#f2f4f3'),
-  slow: new THREE.Color('#a3aaa6'),
-  fast: new THREE.Color('#f2f4f3'),
-  target: cssColor('--color-hit', '#2fcb7e'),
+  bg: cssColor('--color-bg', '#000412'),
+  ocean: cssColor('--color-scene-ocean', '#0a1126'),
+  land: new THREE.Color(cssColor('--color-scene-land', '#56647c')),
+  kz: new THREE.Color(cssColor('--color-ink', '#e6eef2')),
+  slow: new THREE.Color(cssColor('--color-ink-2', '#a9b6c6')),
+  fast: new THREE.Color(cssColor('--color-ink', '#e6eef2')),
+  target: cssColor('--color-hit', '#2bf08a'),
 };
 
 function Dots({ data }: { data: GlobeData }) {
@@ -280,7 +280,7 @@ function GlobeContents({ progressRef, quality, still }: { progressRef: MutableRe
       off = true;
     };
   }, [invalidate]);
-  const atmoU = useMemo(() => ({ uCol: { value: new THREE.Color('#3a403d') }, uPow: { value: 3.4 } }), []);
+  const atmoU = useMemo(() => ({ uCol: { value: new THREE.Color(cssColor('--color-scene-atmo', '#1d3170')) }, uPow: { value: 3.4 } }), []);
   return (
     <>
       <color attach="background" args={[COL.bg]} />
@@ -298,7 +298,7 @@ function GlobeContents({ progressRef, quality, still }: { progressRef: MutableRe
         <shaderMaterial vertexShader={ATMO_VERT} fragmentShader={ATMO_FRAG} uniforms={atmoU} transparent side={THREE.BackSide} depthWrite={false} blending={THREE.AdditiveBlending} />
       </mesh>
       <ambientLight intensity={0.9} />
-      <directionalLight position={[-3, 2, 4]} intensity={1.2} color="#f2f4f3" />
+      <directionalLight position={[-3, 2, 4]} intensity={1.2} color={cssColor('--color-scene-key', '#bfd0ff')} />
       <Rig progressRef={progressRef} globe={globe} still={still} />
       <EffectComposer multisampling={quality === 'high' ? 4 : 0} enableNormalPass={false}>
         <Vignette offset={0.35} darkness={0.6} />

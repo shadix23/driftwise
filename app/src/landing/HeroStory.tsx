@@ -5,8 +5,11 @@
 import { lazy, Suspense, useEffect, useRef, useState, type MutableRefObject } from 'react';
 import { AnimatePresence, motion, useMotionValueEvent, useScroll } from 'motion/react';
 import NumberFlow from '@number-flow/react';
+import { ArrowUpRight } from 'lucide-react';
+import Aurora from './Aurora';
+import { useLiveWind, type LiveWind } from './liveWind';
 import { defaultFieldState, smooth, type FieldState } from '../three/field';
-import { hasWebGL, useQuality, useReducedMotion } from './env';
+import { hasWebGL, useMedia, useQuality, useReducedMotion } from './env';
 import { FIELD_POSTER, NUM, STORY_VIDEO, ru, type StoryVideo } from './story';
 
 const FieldScene = lazy(() => import('../three/FieldScene'));
@@ -29,6 +32,7 @@ const BEATS: Beat[] = [
 
 const TONE = { miss: 'text-miss', hit: 'text-hit' } as const;
 const STILL_P = [0.3, 1.6, 2.6, 3.7];
+const STEPS = ['Поле', 'Сплошная', 'Снос', 'DriftWise'];
 const N = BEATS.length;
 /** ?poster: только сцена во весь экран, без текста и шапки (для съёмки постера headless Chrome). */
 const POSTER_MODE = typeof location !== 'undefined' && new URLSearchParams(location.search).has('poster');
@@ -43,6 +47,9 @@ export default function HeroStory() {
   const quality = useQuality();
   const [gl] = useState(() => hasWebGL());
   const video = STORY_VIDEO;
+  const wide = useMedia('(min-width: 768px)');
+  const live = useLiveWind();
+  const chromium = typeof window !== 'undefined' && 'chrome' in window;
   const { scrollYProgress } = useScroll({ target: section, offset: ['start start', 'end end'] });
 
   const apply = (v: number) => {
@@ -79,6 +86,11 @@ export default function HeroStory() {
           transition: intro ? { duration: 0.7, delay: 0.1 + i * 0.08, ease: EASE } : { duration: 0.38, delay: i * 0.04, ease: EASE },
         };
 
+  const line = (i: number) =>
+    reduced || !intro
+      ? { initial: false as const }
+      : { initial: { y: '105%' }, animate: { y: '0%' }, transition: { duration: 0.7, delay: 0.15 + i * 0.09, ease: EASE } };
+
   const posterSrc = video?.poster ?? FIELD_POSTER;
 
   return (
@@ -106,66 +118,98 @@ export default function HeroStory() {
           </div>
         ) : null}
 
-        {/* затемнение только под текстом */}
-        {!POSTER_MODE && <div className="pointer-events-none absolute inset-x-0 bottom-0 h-[60%] bg-gradient-to-t from-bg via-bg/80 to-transparent" />}
+        {/* затемнение под текстом: слева на широком экране, снизу на телефоне */}
+        {!POSTER_MODE && (
+          <>
+            <div className="pointer-events-none absolute inset-y-0 left-0 hidden w-[64%] bg-gradient-to-r from-bg via-bg/75 to-transparent md:block" />
+            <div className="pointer-events-none absolute inset-x-0 bottom-0 h-[62%] bg-gradient-to-t from-bg via-bg/80 to-transparent md:h-[34%]" />
+            <div className="pointer-events-none absolute inset-x-0 top-0 h-32 bg-gradient-to-b from-bg/80 to-transparent" />
+          </>
+        )}
 
-        <div hidden={POSTER_MODE} className="wrap relative flex h-full flex-col justify-end pb-[max(36px,6svh)] pt-24">
-          <div className="grid items-end gap-6 md:grid-cols-[1fr_auto] md:gap-10">
-            <AnimatePresence mode="wait">
-              <motion.div
-                key={beat}
-                exit={reduced ? { opacity: 0, transition: { duration: 0 } } : { opacity: 0, y: -8, transition: { duration: 0.16 } }}
-                className="max-w-[820px]"
-              >
-                {beat === 0 ? (
-                  <>
-                    <motion.h1 {...step(0)} className="display text-[clamp(42px,5.4vw,80px)] text-ink-3">
-                      Препарат на очаг. <br className="hidden md:block" />
-                      <b>Облако мимо ульев.</b>
-                    </motion.h1>
-                    <motion.p {...step(1)} className="mt-5 max-w-[46ch] text-[clamp(16px,1.3vw,19px)] leading-[1.5] text-ink-2">
-                      Кейс Smart Bloom: условия для роста и цветения. Подсолнечник в бутонах: лечим больные участки точечно до цветения, чтобы листья кормили корзинку, а пчёлы получили чистый цветок.
-                    </motion.p>
-                    <motion.div {...step(2)} className="mt-7 flex flex-wrap items-center gap-x-6 gap-y-4">
-                      <a href="/app" className="btn btn-primary btn-lg">
-                        Открыть демо <span className="arr" aria-hidden>→</span>
-                      </a>
-                      <p className="text-[16px] text-ink-2">
-                        <span className="tnum font-semibold text-hit">{ru(NUM.smart)} л</span> вместо <span className="tnum text-miss">{ru(NUM.blanket)} л</span> на демо-поле
-                      </p>
-                    </motion.div>
-                  </>
-                ) : (
-                  <motion.h2 {...step(0)} className="display max-w-[20ch] text-[clamp(30px,4vw,56px)] !font-medium text-ink">
-                    {B.title}
-                  </motion.h2>
-                )}
-              </motion.div>
-            </AnimatePresence>
+        {/* аврора-ветер: светлый слой поверх поля; до 768 px и при reduced motion статичный градиент */}
+        {!POSTER_MODE && (
+          <div className="pointer-events-none absolute inset-x-0 top-0 h-[46%] mix-blend-screen" aria-hidden>
+            {wide && !reduced && gl ? (
+              <Aurora className="h-full w-full" tone={beat === 1 || beat === 2 ? 1 : 0} speed={0.4} height={0.28} layers={3} paused={false} />
+            ) : (
+              <div className="aurora-still h-full w-full" />
+            )}
+          </div>
+        )}
 
-            <div className="min-h-[1px] md:min-w-[220px] md:text-right" aria-live="polite">
-              {B.value !== undefined && (
-                <div className={TONE[B.tone ?? 'hit']}>
-                  <div className="text-[clamp(52px,7.5vw,112px)] font-semibold leading-none tracking-[-0.035em] tnum">
-                    <NumberFlow value={B.value} locales="ru-RU" format={{ maximumFractionDigits: B.decimals, minimumFractionDigits: B.decimals }} />
-                    {B.unit && <span className="ml-2 text-[0.36em] font-medium tracking-[-0.01em]">{B.unit}</span>}
+        <LiquidGlassDefs />
+
+        <div hidden={POSTER_MODE} className="wrap relative flex h-full flex-col pt-16">
+          {/* верхняя рейка */}
+          <div className="flex items-center justify-between gap-4 py-4">
+            <p className="cap m-0">Ночная обработка подсолнечника</p>
+          </div>
+
+          <WindCard live={live} warp={chromium} className="mt-1 md:absolute md:right-0 md:top-[92px] md:mt-0 md:w-[280px]" />
+
+          <div className="flex flex-1 flex-col justify-end pb-6 md:justify-center md:pb-0">
+            <div className="grid items-end gap-6 md:grid-cols-12 md:gap-x-6">
+              <AnimatePresence mode="wait">
+                <motion.div
+                  key={beat}
+                  exit={reduced ? { opacity: 0, transition: { duration: 0 } } : { opacity: 0, y: -8, transition: { duration: 0.16 } }}
+                  className="md:col-span-8 lg:col-span-7"
+                >
+                  {beat === 0 ? (
+                    <>
+                      <h1 className="h1-display m-0">
+                        <span className="ln"><motion.span {...line(0)}>Препарат на очаг.</motion.span></span>
+                        <span className="ln"><motion.span {...line(1)}>Облако мимо ульев.</motion.span></span>
+                      </h1>
+                      <motion.p {...step(2)} className="mt-6 hidden max-w-[44ch] text-[clamp(16px,1.2vw,18px)] md:block leading-[1.55] text-ink-2">
+                        Подсолнечник лечат в бутонах, пока пчёлы не вышли на цветок. DriftWise находит очаги на снимке с дрона и выбирает, откуда брызгать, чтобы ветер донёс препарат на очаг, а не на пасеку.
+                      </motion.p>
+                      <motion.div {...step(3)} className="mt-8 flex flex-wrap items-center gap-3">
+                        <a href="/app" className="btn btn-primary">
+                          Открыть демо-поле <ArrowUpRight className="arr" aria-hidden />
+                        </a>
+                        <a href="#how" className="btn btn-outline hidden sm:inline-flex">
+                          Как это считается
+                        </a>
+                      </motion.div>
+                      <motion.p {...step(4)} className="mt-5 text-[15px] text-ink-2">
+                        <span className="tnum font-medium text-hit">{ru(NUM.smart)} л</span> вместо <span className="tnum font-medium text-miss">{ru(NUM.blanket)} л</span> на демо-поле, расчёт модели
+                      </motion.p>
+                    </>
+                  ) : (
+                    <motion.h2 {...step(0)} className="m-0 max-w-[22ch] text-[clamp(28px,3.2vw,46px)] font-medium leading-[1.12] tracking-[-0.025em] text-ink">
+                      {B.title}
+                    </motion.h2>
+                  )}
+                </motion.div>
+              </AnimatePresence>
+
+              <div className="min-h-[1px] md:col-span-4 md:col-start-9 md:text-right" aria-live="polite">
+                {B.value !== undefined && (
+                  <div className={TONE[B.tone ?? 'hit']}>
+                    <div className="text-[clamp(52px,7vw,104px)] font-medium leading-none tracking-[-0.035em] tnum">
+                      <NumberFlow value={B.value} locales="ru-RU" format={{ maximumFractionDigits: B.decimals, minimumFractionDigits: B.decimals }} />
+                      {B.unit && <span className="ml-2 text-[0.36em] tracking-[-0.01em]">{B.unit}</span>}
+                    </div>
+                    <p className="mt-3 text-[15px] font-medium text-ink-2">{B.label}</p>
                   </div>
-                  <p className="mt-3 text-[15px] font-medium text-ink-2">{B.label}</p>
-                </div>
-              )}
+                )}
+              </div>
             </div>
           </div>
 
-          {/* шкала сюжета */}
-          <ol className="absolute right-6 top-1/2 hidden -translate-y-1/2 flex-col gap-3 lg:flex" aria-hidden>
-            {BEATS.map((_, i) => (
-              <li
-                key={i}
-                className="h-7 w-[3px] rounded-full transition-colors duration-300"
-                style={{ background: i === beat ? 'var(--color-ink)' : 'rgba(242,244,243,.18)' }}
-              />
-            ))}
-          </ol>
+          {/* нижняя рейка: факт о поле и шаги сюжета */}
+          <div className="flex items-center justify-between gap-6 border-t border-line py-4 pb-[max(16px,env(safe-area-inset-bottom))]">
+            <p className="cap m-0 hidden md:block">Демо-поле 420 × 280 м, 3 очага, пасека</p>
+            <ol className="m-0 flex list-none gap-5 p-0 text-[12px] font-medium uppercase tracking-[0.2em]" aria-hidden>
+              {STEPS.map((t, i) => (
+                <li key={t} className="transition-colors duration-300" style={{ color: i === beat ? 'var(--color-ink)' : 'var(--color-ink-3)' }}>
+                  {t}
+                </li>
+              ))}
+            </ol>
+          </div>
         </div>
       </div>
     </section>
@@ -207,5 +251,60 @@ function ScrubVideo({ video, timeRef, still }: { video: StoryVideo; timeRef: Mut
       className="absolute inset-0 h-full w-full object-cover transition-opacity duration-300"
       style={{ opacity: shown ? 1 : 0 }}
     />
+  );
+}
+
+/** SVG-фильтр преломления для «жидкого стекла»: лёгкая волна смещает фон за карточкой (только Chromium). */
+function LiquidGlassDefs() {
+  return (
+    <svg width="0" height="0" className="absolute" aria-hidden focusable="false">
+      <filter id="lg-warp" x="0" y="0" width="100%" height="100%" colorInterpolationFilters="sRGB">
+        <feTurbulence type="fractalNoise" baseFrequency="0.008 0.012" numOctaves="2" seed="7" result="n" />
+        <feGaussianBlur in="n" stdDeviation="2" result="nb" />
+        <feDisplacementMap in="SourceGraphic" in2="nb" scale="38" xChannelSelector="R" yChannelSelector="G" />
+      </filter>
+    </svg>
+  );
+}
+
+/** Стеклянная карточка с живым ветром над демо-полем и ближайшим окном обработки. */
+function WindCard({ live, warp, className = '' }: { live: LiveWind; warp: boolean; className?: string }) {
+  return (
+    <div className={`glass ${warp ? 'lg-warp' : ''} px-4 py-3 md:px-5 md:py-4 ${className}`} role="status" aria-live="polite">
+      <p className="m-0 hidden text-[14px] text-ink-2 md:block">Ветер над демо-полем</p>
+      {live.state === 'loading' && (
+        <>
+          <p className="m-0 mt-1 text-[28px] font-medium leading-tight tracking-[-0.02em] text-ink-3 tnum">-,- м/с</p>
+          <p className="m-0 mt-1 text-[14px] text-ink-2">Загружаем прогноз</p>
+        </>
+      )}
+      {live.state === 'error' && (
+        <>
+          <p className="m-0 mt-1 text-[20px] font-medium leading-tight text-ink">Прогноз недоступен</p>
+          <p className="m-0 mt-1 text-[14px] text-ink-2">В демо ветер 3,0 м/с, окно вечером</p>
+        </>
+      )}
+      {live.state === 'ok' && (
+        <>
+          <p className="m-0 flex items-baseline gap-3 text-[22px] font-medium md:mt-1 md:text-[28px] leading-tight tracking-[-0.02em] text-ink tnum">
+            {ru(live.wind)} м/с
+            <svg viewBox="0 0 16 16" className="h-4 w-4 self-center text-ink-2" style={{ transform: `rotate(${live.dir + 180}deg)` }} aria-hidden>
+              <path d="M8 2v12M8 2l-4 4M8 2l4 4" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" />
+            </svg>
+          </p>
+          <p className="m-0 mt-1 text-[14px] text-ink-2">
+            <span className="md:hidden">Ветер над полем, </span>
+            {live.dirName}, {Math.round(live.dir)}°.{' '}
+            {live.window ? (
+              <>
+                Окно <span className="whitespace-nowrap text-hit">{live.window}</span>
+              </>
+            ) : (
+              'Окна в ближайшие двое суток нет'
+            )}
+          </p>
+        </>
+      )}
+    </div>
   );
 }

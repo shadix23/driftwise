@@ -7,7 +7,7 @@ float terrain(vec2 p){
 
 // Облако капель: каждая капля живёт uLife секунд, рождается в точке выпуска
 // (сплошная обработка: на змейке дрона; DriftWise: наветренно от очага),
-// оседает со скоростью по своему диаметру и сносится ветром.
+// оседает со скоростью по своему диаметру и сносится ветром. Цвет капли задаёт исход (uColA мимо, uColB в цель).
 export const SPRAY_VERT = /* glsl */ `
 uniform float uTime, uLife, uWind, uMix, uK, uH, uDwell, uN, uRows, uPathT, uPixel;
 uniform vec2 uDir;
@@ -60,8 +60,18 @@ void main(){
   float landed = 1.0 - smoothstep(tf, tf + 1.6, t);
   float tail = 1.0 - smoothstep(uLife*0.8, uLife, t);
   vAlpha = fadeIn * landed * tail * alive;
-  vTgt = tgt;
-  gl_PointSize = mix(2.2, 5.5, aSize) * uPixel * (20.0 / -mv.z);
+  // цвет по исходу: где капля осядет. На очаге зелёная (в цель), за его границей коралловая (мимо).
+  vec2 land = src + uDir * uWind * uK * tf + vec2(sin(aSeed*91.0 + tf*1.3), cos(aSeed*57.0 + tf*1.1)) * 0.07 * tf;
+  float hit = 0.0;
+  for (int i = 0; i < 8; i++) {
+    if (float(i) < uN) {
+      vec3 hs = uHot[i];
+      hit = max(hit, step(distance(land, hs.xy), hs.z));
+    }
+  }
+  vTgt = hit;
+  // «мимо» рисуется кольцом, а не точкой: отличие видно и без цвета, поэтому кольцо чуть крупнее
+  gl_PointSize = mix(2.2, 5.5, aSize) * mix(1.5, 1.0, hit) * uPixel * (20.0 / -mv.z);
 }`;
 
 export const SPRAY_FRAG = /* glsl */ `
@@ -71,7 +81,9 @@ varying float vAlpha;
 varying float vTgt;
 void main(){
   float d = length(gl_PointCoord - 0.5);
-  float a = smoothstep(0.5, 0.0, d) * vAlpha * uSpray;
+  float disc = smoothstep(0.5, 0.0, d);
+  float ring = smoothstep(0.5, 0.38, d) * smoothstep(0.16, 0.3, d) * 1.4;
+  float a = mix(ring, disc, vTgt) * vAlpha * uSpray;
   if (a < 0.01) discard;
   gl_FragColor = vec4(mix(uColA, uColB, vTgt), a * 0.5);
   #include <tonemapping_fragment>

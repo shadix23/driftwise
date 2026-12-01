@@ -15,8 +15,8 @@
     "eval:nn": "node --experimental-strip-types scripts/nn-eval.ts"
   },
   "dependencies": {
+    "@fontsource-variable/playfair": "^5.3.0",
     "@fontsource/jetbrains-mono": "^5.2.0",
-    "@fontsource/literata": "^5.3.0",
     "@fontsource/onest": "^5.3.1",
     "@number-flow/react": "^0.6.2",
     "@react-three/drei": "^10.7.9",

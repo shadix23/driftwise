@@ -1,6 +1,7 @@
 import { lazy, Suspense, useEffect, useRef, useState } from 'react';
 import { useMotionValueEvent, useScroll } from 'motion/react';
 import NumberFlow from '@number-flow/react';
+import { ArrowUpRight } from 'lucide-react';
 import { beeRisk, offsetMeters, releaseHeight } from '../three/field';
 import { hasWebGL, useInView, useQuality, useReducedMotion } from './env';
 import { NUM, ru } from './story';
@@ -45,19 +46,19 @@ export function WindOverKz() {
     <section ref={section} id="wind-kz" className="border-t border-line bg-bg py-[clamp(72px,10vh,120px)]">
       <div className="wrap grid items-center gap-10 md:grid-cols-12 md:gap-x-6">
         <div className="md:col-span-5">
-          <h2 className="h2 !text-ink">Над Казахстаном ветер меняется каждый час.</h2>
+          <h2 className="h2">Над Казахстаном ветер меняется каждый час.</h2>
           <p className="lead mt-6 max-w-[40ch]">
             Так дул приземный ветер 18 июля 2025 года в 14:00 по Алматы, в сезон обработок подсолнечника. У демо-поля на севере он шёл с юго-запада, около 3&nbsp;м/с, и именно его DriftWise берёт в расчёт сноса.
           </p>
-          <p className="mono mt-6 text-ink-3">Open-Meteo, реанализ ERA5, 10 м, сетка 2,5°</p>
+          <p className="mt-6 text-[14px] text-ink-3">Open-Meteo, реанализ ERA5, 10 м, сетка 2,5°</p>
         </div>
-        <div ref={ref} className="relative aspect-square overflow-hidden rounded-[24px] border border-line bg-bg md:col-span-7 md:aspect-[5/4]">
+        <div ref={ref} className="relative aspect-square overflow-hidden rounded-[14px] border border-line bg-bg md:col-span-7 md:aspect-[5/4]">
           {gl ? (
             <Suspense fallback={null}>
               {inView ? <GlobeScene className="absolute inset-0" progressRef={progress} quality={quality} still={reduced} active={inView} /> : null}
             </Suspense>
           ) : null}
-          <span className="mono pointer-events-none absolute bottom-4 left-4 flex items-center gap-2 text-ink-2">
+          <span className="pointer-events-none absolute bottom-4 left-4 flex items-center gap-2 text-[14px] text-ink-2">
             <span className="inline-block h-2 w-2 rounded-full bg-hit" aria-hidden />
             демо-поле, 54,78° с. ш. 69,05° в. д.
           </span>
@@ -74,9 +75,9 @@ export function Idea() {
     <section id="idea" className="sec bg-bg">
       <div className="wrap">
         <h2 className="h2">
-          Облако уносит к ульям, <b>поэтому мы брызгаем выше по ветру.</b>
+          Облако уносит к ульям, поэтому мы брызгаем выше по ветру.
         </h2>
-        <div className="reveal mt-14 grid gap-4 md:grid-cols-2">
+        <div className="mt-14 grid gap-4 md:grid-cols-2">
           <DriftDiagram mode="over" />
           <DriftDiagram mode="upwind" />
         </div>
@@ -92,13 +93,13 @@ function DriftDiagram({ mode }: { mode: 'over' | 'upwind' }) {
   const path = up ? `M ${droneX} 104 Q 400 150 310 240` : 'M 300 104 Q 230 170 90 228';
   return (
     <figure className="frame m-0">
-      <div className="frame-in px-5 pt-5 pb-4 md:px-7 md:pt-6">
+      <div className="px-5 pt-5 pb-4 md:px-7 md:pt-6">
         <div className="flex items-baseline justify-between gap-4">
-          <span className="text-[17px] font-semibold tracking-[-0.015em]">{up ? 'DriftWise' : 'Обычный полёт над очагом'}</span>
-          <span className="mono shrink-0 whitespace-nowrap text-ink-3">ветер ←</span>
+          <span className="text-[17px] font-medium tracking-[-0.015em]">{up ? 'DriftWise' : 'Обычный полёт над очагом'}</span>
+          <span className="shrink-0 whitespace-nowrap text-[14px] text-ink-2">ветер ←</span>
         </div>
         <svg viewBox="0 0 600 290" className="mt-3 w-full" aria-hidden>
-          <line x1="0" y1="250" x2="600" y2="250" stroke="rgba(255,255,255,.14)" strokeWidth="1.5" />
+          <line x1="0" y1="250" x2="600" y2="250" stroke="var(--color-line-2)" strokeWidth="1.5" />
           {[60, 100, 140].map((y, i) => (
             <line key={y} x1={560 - i * 20} y1={y} x2={420 - i * 20} y2={y} stroke="var(--color-ink)" strokeOpacity="0.35" strokeWidth="1.5" className="dash-flow" />
           ))}
@@ -115,10 +116,11 @@ function DriftDiagram({ mode }: { mode: 'over' | 'upwind' }) {
             <line x1="-40" y1="-10" x2="40" y2="-10" stroke="var(--color-ink)" strokeWidth="3" strokeLinecap="round" />
           </g>
           {/* облако */}
-          <path d={path} fill="none" stroke={plume} strokeWidth="26" strokeOpacity="0.26" strokeLinecap="round" />
-          <path d={path} fill="none" stroke={plume} strokeWidth="1.5" className="dash-flow" />
+          {/* в цель: сплошная лента; мимо: прерывистая, чтобы отличие читалось и без цвета */}
+          <path d={path} fill="none" stroke={plume} strokeWidth="26" strokeOpacity="0.24" strokeLinecap={up ? 'round' : 'butt'} strokeDasharray={up ? undefined : '10 9'} />
+          <path d={path} fill="none" stroke={plume} strokeWidth={up ? 2 : 1.5} strokeDasharray={up ? undefined : '5 5'} className={up ? undefined : 'dash-flow'} />
         </svg>
-        <figcaption className={`mt-1 flex items-center gap-2 text-[15px] font-medium ${up ? 'text-hit' : 'text-miss'}`}>
+        <figcaption className={`mt-1 flex items-center gap-2 text-[16px] font-medium ${up ? 'text-hit' : 'text-miss'}`}>
           {up ? <Check /> : <Cross />}
           {up ? 'Облако ложится на очаг' : 'Облако уходит на пасеку'}
         </figcaption>
@@ -171,12 +173,12 @@ export function WindLab() {
         <div className="pointer-events-none absolute inset-x-0 top-0 h-48 bg-gradient-to-b from-bg to-transparent" />
         <div className="pointer-events-none absolute inset-x-0 bottom-0 h-[62%] bg-gradient-to-t from-bg via-bg/75 to-transparent" />
         <div className="wrap relative flex h-full flex-col justify-between py-[clamp(56px,9vh,96px)]">
-          <h2 className="h2 max-w-[18ch] !text-ink">Подвиньте ветер и смотрите, куда ляжет облако.</h2>
+          <h2 className="h2 max-w-[18ch]">Подвиньте ветер и смотрите, куда ляжет облако.</h2>
           <div className="grid items-end gap-8 md:grid-cols-12 md:gap-x-6">
             <div className="md:col-span-6">
               <label htmlFor="wind" className="flex items-end justify-between gap-4">
-                <span className="text-[15px] font-medium text-ink-3">Скорость ветра</span>
-                <span className="text-[clamp(48px,6vw,80px)] font-semibold leading-none tracking-[-0.035em] text-ink tnum">
+                <span className="text-[15px] font-medium text-ink-2">Скорость ветра</span>
+                <span className="text-[clamp(48px,6vw,80px)] font-medium leading-none tracking-[-0.035em] text-ink tnum">
                   <NumberFlow value={wind} locales="ru-RU" format={{ minimumFractionDigits: 1, maximumFractionDigits: 1 }} />
                   <span className="ml-2 text-[0.36em] font-medium">м/с</span>
                 </span>
@@ -200,14 +202,14 @@ export function WindLab() {
             </div>
             <dl className="grid grid-cols-2 gap-6 md:col-span-4 md:col-start-9 md:text-right">
               <div>
-                <dt className="text-[15px] font-medium text-ink-3">Высота выпуска</dt>
-                <dd className="m-0 mt-2 text-[32px] font-semibold tracking-[-0.03em] tnum">
+                <dt className="text-[15px] font-medium text-ink-2">Высота выпуска</dt>
+                <dd className="m-0 mt-2 text-[32px] font-medium tracking-[-0.03em] tnum">
                   <NumberFlow value={releaseHeight(wind)} locales="ru-RU" format={{ minimumFractionDigits: 1, maximumFractionDigits: 1 }} /> м
                 </dd>
               </div>
               <div>
-                <dt className="text-[15px] font-medium text-ink-3">Сдвиг против ветра</dt>
-                <dd className="m-0 mt-2 text-[32px] font-semibold tracking-[-0.03em] tnum">
+                <dt className="text-[15px] font-medium text-ink-2">Сдвиг против ветра</dt>
+                <dd className="m-0 mt-2 text-[32px] font-medium tracking-[-0.03em] tnum">
                   <NumberFlow value={Math.round(offsetMeters(wind))} locales="ru-RU" /> м
                 </dd>
               </div>
@@ -250,7 +252,7 @@ export function HowItWorks() {
   return (
     <section id="how" className="sec bg-bg-1">
       <div className="wrap">
-        <h2 className="h2 !text-ink">От снимка до вылета: четыре шага.</h2>
+        <h2 className="h2">От снимка до вылета: четыре шага.</h2>
         <div className="mt-14 grid gap-10 md:grid-cols-12 md:gap-x-6">
           <div className="relative order-2 md:order-1 md:col-span-5">
             {STEPS.map((s, i) => (
@@ -267,18 +269,17 @@ export function HowItWorks() {
                   style={{ transform: `scaleX(${step >= i ? 1 : 0})` }}
                   aria-hidden
                 />
-                <span className="mono text-ink-3">{s.n}</span>
-                <h3 className="mt-2 text-[clamp(28px,3vw,40px)] font-semibold tracking-[-0.03em]">{s.t}</h3>
+                <h3 className="m-0 text-[clamp(26px,2.6vw,36px)] font-medium tracking-[-0.025em]">{s.t}</h3>
                 <p className="mt-3 max-w-[32ch] text-[18px] leading-snug text-ink-2">{s.d}</p>
               </div>
             ))}
           </div>
           <div className="order-1 md:order-2 md:col-span-7">
-            <div className="frame sticky top-[max(80px,12svh)]">
-              <div className="frame-in relative aspect-[3/2]">
+            <figure className="sticky top-[max(80px,12svh)] m-0">
+              <div className="frame relative aspect-[3/2]">
                 <img src="/landing/field-bud.jpg" srcSet="/landing/field-bud-sm.jpg 720w, /landing/field-bud.jpg 1280w" sizes="(max-width: 820px) 100vw, 60vw" alt="Снимок поля подсолнечника в бутонах с дрона: пасека слева, три очага болезни" className="absolute inset-0 h-full w-full object-cover" loading="lazy" />
                 <svg viewBox="0 0 1536 1024" className="absolute inset-0 h-full w-full" aria-hidden>
-                  <rect x="0" y="0" width="1536" height="1024" fill="#000" style={{ opacity: step >= 2 ? 0.4 : 0, transition: 'opacity 420ms' }} />
+                  <rect x="0" y="0" width="1536" height="1024" fill="var(--color-bg)" style={{ opacity: step >= 2 ? 0.45 : 0, transition: 'opacity 420ms' }} />
                   {step === 0 && (
                     <line x1="0" y1="0" x2="0" y2="1024" stroke="var(--color-ink)" strokeOpacity="0.8" strokeWidth="4">
                       <animate attributeName="x1" values="0;1536;0" dur="4s" repeatCount="indefinite" />
@@ -291,8 +292,6 @@ export function HowItWorks() {
                       return (
                         <g key={h.x}>
                           <circle cx={h.x} cy={h.y} r={h.r} fill="none" stroke={col} strokeWidth="5" />
-                          <rect x={h.x - h.r} y={h.y - h.r - 50} width={h.k.length * 22 + 28} height="40" rx="20" fill={col} />
-                          <text x={h.x - h.r + 14} y={h.y - h.r - 22} fill="#000" fontFamily="JetBrains Mono" fontSize="24" fontWeight="500">{h.k}</text>
                         </g>
                       );
                     })}
@@ -309,18 +308,14 @@ export function HowItWorks() {
                     ))}
                   </g>
                   <g style={on(3)}>
-                    <polyline points={HOT.map((h) => `${h.x + 260},${h.y - 30}`).join(' ')} fill="none" stroke="#eee" strokeWidth="3" strokeDasharray="2 10" strokeLinecap="round" />
+                    <polyline points={HOT.map((h) => `${h.x + 260},${h.y - 30}`).join(' ')} fill="none" stroke="var(--color-ink)" strokeWidth="3" strokeDasharray="2 10" strokeLinecap="round" />
                   </g>
                 </svg>
-                <div className="absolute bottom-4 left-4 right-4 flex flex-wrap gap-2" style={on(3)}>
-                  {['Окно: вечер, 2,7 м/с', 'KML', 'GeoJSON', 'CSV'].map((t, i) => (
-                    <span key={t} className={`rounded-full px-3.5 py-2 font-mono text-[13px] ${i === 0 ? 'bg-ink text-bg' : 'border border-line-2 bg-bg/80 text-ink'}`}>
-                      {t}
-                    </span>
-                  ))}
-                </div>
               </div>
-            </div>
+              <figcaption className="mt-4 text-[15px] text-ink-2" style={on(3)}>
+                <span className="text-hit">Окно: вечер, 2,7 м/с.</span> Задание для дрона в KML, GeoJSON или CSV.
+              </figcaption>
+            </figure>
           </div>
         </div>
       </div>
@@ -332,31 +327,55 @@ export function HowItWorks() {
 
 export function Numbers() {
   const [cut, setCut] = useState(50);
+  const reduced = useReducedMotion();
+  const [ref, inView] = useInView<HTMLDivElement>('-20% 0px');
+  const [shown, setShown] = useState(false);
+  useEffect(() => {
+    if (inView) setShown(true);
+  }, [inView]);
+  const on = shown || reduced;
+  const fmt = { minimumFractionDigits: 1, maximumFractionDigits: 1 };
   return (
     <section id="numbers" className="sec relative bg-bg">
       <div className="wrap relative">
-        <div className="grid items-end gap-6 md:grid-cols-12 md:gap-x-6">
-          <p className="m-0 text-[clamp(84px,13vw,184px)] font-semibold leading-[0.88] tracking-[-0.05em] text-hit tnum md:col-span-7">{ru(NUM.smart)} л</p>
-          <p className="lead m-0 max-w-[34ch] text-[clamp(18px,1.6vw,22px)] md:col-span-5 md:pb-3">
-            раствора на три очага демо-поля 420 на 280 м. <span className="text-ink">Сплошная обработка того же поля: <span className="text-miss">{ru(NUM.blanket)}&nbsp;л.</span></span>
-          </p>
+        <h2 className="h2">Столько раствора уходит на демо-поле 420 на 280 м.</h2>
+        {/* сданный момент: одна пара чисел, зелёное против кораллового */}
+        <div ref={ref} className="mt-12 grid items-end gap-x-6 gap-y-8 md:grid-cols-12">
+          <div className="md:col-span-7">
+            <p className="m-0 text-[clamp(84px,12vw,176px)] font-medium leading-[0.88] tracking-[-0.05em] text-hit tnum">
+              <NumberFlow value={on ? NUM.smart : 0} locales="ru-RU" format={fmt} animated={!reduced} />
+              <span className="ml-3 text-[0.34em] tracking-[-0.01em]">л</span>
+            </p>
+            <p className="m-0 mt-4 text-[17px] text-ink-2">DriftWise, три очага закрыты на {NUM.covSmart}%</p>
+          </div>
+          <div className="md:col-span-5">
+            <p className="m-0 inline-block border-b-2 border-dashed border-miss/70 pb-1 text-[clamp(52px,6.4vw,92px)] font-medium leading-[0.9] tracking-[-0.04em] text-miss tnum">
+              <NumberFlow value={on ? NUM.blanket : 0} locales="ru-RU" format={fmt} animated={!reduced} />
+              <span className="ml-2 text-[0.4em] tracking-[-0.01em]">л</span>
+            </p>
+            <p className="m-0 mt-4 text-[17px] text-ink-2">сплошная обработка того же поля</p>
+          </div>
         </div>
-        <div className="frame reveal mt-12 select-none">
-          <div className="frame-in relative aspect-[3/2] max-h-[72svh] w-full">
+        <div className="mt-16 select-none">
+          <div className="cmp frame relative aspect-[3/2] max-h-[72svh] w-full">
             <img src="/landing/field-bud.jpg" srcSet="/landing/field-bud-sm.jpg 720w, /landing/field-bud.jpg 1280w" sizes="100vw" alt="Демо-поле подсолнечника в бутонах: слева сплошная обработка, справа план DriftWise на три очага" className="absolute inset-0 h-full w-full object-cover" loading="lazy" />
             <svg viewBox="0 0 1536 1024" preserveAspectRatio="xMidYMid slice" className="absolute inset-0 h-full w-full" aria-hidden>
               <defs>
+                <pattern id="cmp-hatch" width="22" height="22" patternUnits="userSpaceOnUse" patternTransform="rotate(45)">
+                  <rect width="22" height="22" fill="var(--color-miss)" fillOpacity="0.16" />
+                  <rect width="7" height="22" fill="var(--color-miss)" fillOpacity="0.5" />
+                </pattern>
                 <clipPath id="cmp-left"><rect x="0" y="0" width={(cut / 100) * 1536} height="1024" /></clipPath>
                 <clipPath id="cmp-right"><rect x={(cut / 100) * 1536} y="0" width="1536" height="1024" /></clipPath>
               </defs>
               <g clipPath="url(#cmp-left)">
-                <rect x="0" y="0" width="1536" height="1024" fill="var(--color-miss)" fillOpacity="0.38" />
+                <rect x="0" y="0" width="1536" height="1024" fill="url(#cmp-hatch)" />
                 {HIVES.map((y) => (
-                  <circle key={y} cx="52" cy={y} r="60" fill="none" stroke="var(--color-miss)" strokeWidth="5" />
+                  <circle key={y} cx="52" cy={y} r="60" fill="none" stroke="var(--color-miss)" strokeWidth="5" strokeDasharray="14 10" />
                 ))}
               </g>
               <g clipPath="url(#cmp-right)">
-                <rect x="0" y="0" width="1536" height="1024" fill="#0a0c0b" fillOpacity="0.35" />
+                <rect x="0" y="0" width="1536" height="1024" fill="var(--color-bg)" fillOpacity="0.4" />
                 {HOT.map((h) => (
                   <circle key={h.x} cx={h.x} cy={h.y} r={h.r * 1.05} fill="var(--color-hit)" fillOpacity="0.4" stroke="var(--color-hit)" strokeWidth="5" />
                 ))}
@@ -366,14 +385,14 @@ export function Numbers() {
               </g>
             </svg>
             <div className="pointer-events-none absolute inset-y-0 w-px bg-ink" style={{ left: `${cut}%` }}>
-              <span className="absolute top-1/2 left-1/2 grid h-11 w-11 -translate-x-1/2 -translate-y-1/2 place-items-center rounded-full bg-ink text-[18px] text-bg">↔</span>
+              <span className="cmp-knob absolute top-1/2 left-1/2 grid h-11 w-11 -translate-x-1/2 -translate-y-1/2 place-items-center rounded-full bg-ink text-[18px] text-bg">↔</span>
             </div>
             <span className="absolute left-3 top-3 rounded-full border border-line-2 bg-bg/80 px-3.5 py-2 text-[14px] font-medium text-ink sm:left-4 sm:top-4">
-              <span className="mr-2 inline-block h-2 w-2 rounded-full bg-miss align-middle" aria-hidden />
+              <span className="mr-2 inline-block h-3 w-3 rounded-[3px] align-middle" style={{ background: 'repeating-linear-gradient(45deg, var(--color-miss) 0 2px, transparent 2px 4px)' }} aria-hidden />
               Сплошная<span className="hidden sm:inline">, {ru(NUM.blanket)} л</span>
             </span>
             <span className="absolute right-3 top-3 rounded-full border border-line-2 bg-bg/80 px-3.5 py-2 text-[14px] font-medium text-ink sm:right-4 sm:top-4">
-              <span className="mr-2 inline-block h-2 w-2 rounded-full bg-hit align-middle" aria-hidden />
+              <span className="mr-2 inline-block h-3 w-3 rounded-[3px] bg-hit align-middle" aria-hidden />
               DriftWise<span className="hidden sm:inline">, {ru(NUM.smart)} л</span>
             </span>
             <input
@@ -383,14 +402,14 @@ export function Numbers() {
               value={cut}
               onChange={(e) => setCut(Number(e.target.value))}
               aria-label="Граница сравнения: сплошная обработка и план DriftWise"
-              className="absolute inset-0 h-full w-full cursor-ew-resize opacity-0"
+              className="cmp-range absolute inset-0 h-full w-full cursor-ew-resize opacity-0"
             />
           </div>
         </div>
         <p className="mt-8 max-w-[62ch] text-[17px] leading-[1.5] text-ink-2">
           Если лечить точечно, но без учёта ветра, очаги закрыты на {NUM.covNaive}% вместо {NUM.covSmart}%: ветер уносит облако на {NUM.shiftM}&nbsp;м. DriftWise выпускает на столько же против ветра.
         </p>
-        <p className="mt-4 text-[15px] text-ink-3">
+        <p className="mt-4 text-[15px] text-ink-2">
           Цифры посчитаны моделью на демо-снимке.{' '}
           <span className="text-ink-2">Треть мирового урожая зависит от опылителей,</span>{' '}
           <a href={FAO} target="_blank" rel="noreferrer" className="underline decoration-line-2 underline-offset-4 hover:text-ink">
@@ -415,11 +434,11 @@ export function People() {
   return (
     <section id="people" className="border-t border-line bg-bg-1 py-[clamp(56px,8vh,88px)]">
       <div className="wrap grid gap-8 md:grid-cols-12 md:gap-x-6">
-        <h2 className="text-[clamp(24px,2.4vw,30px)] font-semibold tracking-[-0.03em] md:col-span-3">Кому это нужно</h2>
-        <ul className="reveal grid gap-6 md:col-span-9 md:grid-cols-3">
+        <h2 className="m-0 text-[clamp(24px,2.4vw,30px)] font-medium tracking-[-0.025em] md:col-span-3">Кому это нужно</h2>
+        <ul className="m-0 grid list-none gap-6 p-0 md:col-span-9 md:grid-cols-3">
           {PEOPLE.map((p) => (
             <li key={p.who} className="text-[17px] leading-[1.5] text-ink-2">
-              <span className="font-semibold text-ink">{p.who}:</span> {p.what}
+              <span className="font-medium text-ink">{p.who}:</span> {p.what}
             </li>
           ))}
         </ul>
@@ -441,13 +460,13 @@ export function Faq() {
   return (
     <section id="faq" className="sec bg-bg">
       <div className="wrap grid gap-10 md:grid-cols-12 md:gap-x-6">
-        <h2 className="h2 !text-ink md:col-span-5">Честно о пределах.</h2>
+        <h2 className="h2 md:col-span-5">Честно о пределах.</h2>
         <div className="faq border-t border-line md:col-span-7">
           {FAQ.map((f) => (
             <details key={f.q} className="border-b border-line">
               <summary className="flex min-h-[72px] items-center justify-between gap-6 py-5 text-[19px] font-medium tracking-[-0.015em]">
                 {f.q}
-                <span className="plus grid h-7 w-7 shrink-0 place-items-center rounded-full bg-card-2 text-ink-2" aria-hidden>
+                <span className="plus grid h-7 w-7 shrink-0 place-items-center rounded-full border border-line-2 text-ink-2" aria-hidden>
                   <svg viewBox="0 0 12 12" className="h-3 w-3">
                     <path d="M6 1v10M1 6h10" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" />
                   </svg>
@@ -466,18 +485,18 @@ export function Faq() {
 
 export function Close() {
   return (
-    <section id="demo" className="relative border-t border-line bg-bg py-[clamp(96px,14vw,168px)]">
-      <div className="wrap grid items-center gap-12 md:grid-cols-12 md:gap-x-6">
-        <img src="/brand/logo-512.png" alt="" width={220} height={220} className="h-[clamp(120px,16vw,220px)] w-auto md:col-span-4" loading="lazy" />
-        <div className="md:col-span-8">
-          <h2 className="display max-w-[16ch] text-[clamp(40px,5.2vw,68px)] text-ink">Подвиньте ветер и посмотрите план.</h2>
-          <p className="lead mt-5">Демо открывается в браузере, без установки.</p>
-          <div className="mt-10 flex flex-wrap gap-3">
-            <a href="/app" className="btn btn-primary btn-lg">
-              Открыть демо <span className="arr" aria-hidden>→</span>
+    <section id="demo" className="relative border-t border-line bg-bg py-[clamp(80px,12vw,152px)]">
+      <div className="wrap">
+        {/* стекло 2 из 2: рифлёная плита со светом синего, коралла и зелёного */}
+        <div className="ribbed px-6 py-14 md:px-16 md:py-24">
+          <h2 className="h1-display m-0 max-w-[20ch]">Подвиньте ветер и посмотрите план.</h2>
+          <p className="lead mt-6 max-w-[40ch]">Демо открывается в браузере, без установки. Поле, ветер и пасека уже на месте.</p>
+          <div className="mt-10 flex flex-wrap items-center gap-x-6 gap-y-3">
+            <a href="/app" className="btn btn-primary">
+              Открыть демо-поле <ArrowUpRight className="arr" aria-hidden />
             </a>
-            <a href={GH} target="_blank" rel="noreferrer" className="btn btn-ghost btn-lg">
-              Код на GitHub
+            <a href={GH} target="_blank" rel="noreferrer" className="tlink">
+              Код на GitHub <ArrowUpRight className="arr" aria-hidden />
             </a>
           </div>
         </div>

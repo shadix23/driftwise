@@ -51,17 +51,49 @@ export type FieldSceneProps = Partial<FieldState> & {
 };
 
 const C = {
-  bg: cssColor('--color-bg', '#000000'),
-  plume: new THREE.Color(cssColor('--color-cloud', '#e0906f')),
-  mint: new THREE.Color(cssColor('--color-accent', '#5ec8b4')),
-  red: new THREE.Color(cssColor('--color-risk', '#e5534b')),
-  pollen: new THREE.Color(cssColor('--color-bee', '#f4b740')),
-  safe: new THREE.Color(cssColor('--color-accent', '#5ec8b4')),
-  /** очаг до обработки: белый контур (палитра «Две краски») */
-  spot: new THREE.Color('#f2f4f3'),
-  /** спокойный буфер пасеки: белый, под облаком становится оранжевым */
-  hive: new THREE.Color(cssColor('--color-bee', '#f4b740')),
-  wind: new THREE.Color(cssColor('--color-wind', '#6aa9d6')),
+  bg: cssColor('--color-bg', '#000412'),
+  plume: new THREE.Color(cssColor('--color-cloud', '#ff6b5b')),
+  mint: new THREE.Color(cssColor('--color-accent', '#2bf08a')),
+  red: new THREE.Color(cssColor('--color-risk', '#ff6b5b')),
+  pollen: new THREE.Color(cssColor('--color-bee', '#c3ceda')),
+  safe: new THREE.Color(cssColor('--color-accent', '#2bf08a')),
+  /** очаг до обработки: ледяной контур */
+  spot: new THREE.Color(cssColor('--color-ink', '#e6eef2')),
+  /** спокойный буфер пасеки: ледяной, под облаком становится коралловым */
+  hive: new THREE.Color(cssColor('--color-bee', '#c3ceda')),
+  wind: new THREE.Color(cssColor('--color-wind', '#c3ceda')),
+};
+
+/** Ночная градация сцены: все цвета предметов из токенов --color-scene-* (landing.css), запасные такие же. */
+const S = (name: string, fallback: string) => cssColor(`--color-scene-${name}`, fallback);
+const P = {
+  sky: S('sky', '#3a4f86'),
+  groundLight: S('ground-light', '#05081a'),
+  key: S('key', '#bfd0ff'),
+  fill: S('fill', '#2b4fbf'),
+  soil: S('soil', '#171a22'),
+  grass: S('grass', '#10161b'),
+  road: S('road', '#2b3242'),
+  far: S('far', '#000412'),
+  tree: S('tree', '#0f1a20'),
+  stem: S('stem', '#2a4630'),
+  leaf: S('leaf', '#2c5e3c'),
+  leaf2: S('leaf-2', '#326a44'),
+  bud: S('bud', '#4c6440'),
+  disc: S('disc', '#33462c'),
+  wall: S('wall', '#8e9cb0'),
+  roof: S('roof', '#4d5a6c'),
+  window: S('window', '#bfd0ff'),
+  hive: S('hive', '#a3afc0'),
+  hive2: S('hive-2', '#6f7d92'),
+  hiveRoof: S('hive-roof', '#8f9cb0'),
+  metal: S('metal', '#1b2436'),
+  shell: S('shell', '#c9d3de'),
+  joint: S('joint', '#46536a'),
+  arm: S('arm', '#223049'),
+  motor: S('motor', '#0e1424'),
+  prop: S('prop', '#0a0f1c'),
+  rotor: S('rotor', '#c3ceda'),
 };
 
 /* ---------- поле подсолнечника ---------- */
@@ -76,11 +108,11 @@ function sunflowerGeometry() {
     g.deleteAttribute('uv');
     return g;
   };
-  const stem = paint(new THREE.CylinderGeometry(0.018, 0.026, 0.56, 5, 1, true).translate(0, 0.28, 0), '#3d6b2a');
-  const leaf = paint(new THREE.ConeGeometry(0.13, 0.03, 4).rotateZ(Math.PI / 2).translate(0.09, 0.32, 0), '#3f8f3a');
-  const leaf2 = paint(new THREE.ConeGeometry(0.12, 0.03, 4).rotateZ(-Math.PI / 2).translate(-0.08, 0.44, 0), '#46a042');
-  const head = paint(new THREE.CylinderGeometry(0.1, 0.09, 0.05, 9), '#7f9b3c'); // бутон: корзинка ещё зелёная, до цветения
-  const disc = paint(new THREE.CylinderGeometry(0.05, 0.05, 0.055, 9).translate(0, 0.004, 0), '#4f6a26');
+  const stem = paint(new THREE.CylinderGeometry(0.018, 0.026, 0.56, 5, 1, true).translate(0, 0.28, 0), P.stem);
+  const leaf = paint(new THREE.ConeGeometry(0.13, 0.03, 4).rotateZ(Math.PI / 2).translate(0.09, 0.32, 0), P.leaf);
+  const leaf2 = paint(new THREE.ConeGeometry(0.12, 0.03, 4).rotateZ(-Math.PI / 2).translate(-0.08, 0.44, 0), P.leaf2);
+  const head = paint(new THREE.CylinderGeometry(0.1, 0.09, 0.05, 9), P.bud); // бутон: корзинка ещё зелёная, до цветения
+  const disc = paint(new THREE.CylinderGeometry(0.05, 0.05, 0.055, 9).translate(0, 0.004, 0), P.disc);
   const face = mergeGeometries([head, disc])!;
   face.rotateZ(-0.9).translate(0.04, 0.6, 0);
   return mergeGeometries([stem, leaf, leaf2, face])!;
@@ -155,10 +187,10 @@ function Ground() {
     const g = new THREE.PlaneGeometry(60, 44, 120, 88).rotateX(-Math.PI / 2);
     const pos = g.attributes.position;
     const colors = new Float32Array(pos.count * 3);
-    const soil = new THREE.Color('#25221d');
-    const grass = new THREE.Color('#1e221c');
-    const road = new THREE.Color('#4a4946');
-    const far = new THREE.Color('#0a0a0a');
+    const soil = new THREE.Color(P.soil);
+    const grass = new THREE.Color(P.grass);
+    const road = new THREE.Color(P.road);
+    const far = new THREE.Color(P.far);
     const c = new THREE.Color();
     const [roadX] = fromImage(0.075, 0);
     for (let i = 0; i < pos.count; i++) {
@@ -206,7 +238,7 @@ function Treeline({ quality }: { quality: 'high' | 'low' }) {
   return (
     <instancedMesh ref={ref} args={[undefined, undefined, n]}>
       <icosahedronGeometry args={[0.75, 1]} />
-      <meshStandardMaterial color="#1d2a1e" roughness={1} flatShading />
+      <meshStandardMaterial color={P.tree} roughness={1} flatShading />
     </instancedMesh>
   );
 }
@@ -218,15 +250,15 @@ function House() {
     <group position={[x, y, z]} rotation={[0, 0.06, 0]}>
       <mesh position={[0, 0.45, 0]} castShadow>
         <boxGeometry args={[2.2, 0.9, 1.7]} />
-        <meshStandardMaterial color="#e9e4d8" roughness={0.9} />
+        <meshStandardMaterial color={P.wall} roughness={0.9} />
       </mesh>
       <mesh position={[0, 1.15, 0]} rotation={[0, Math.PI / 4, 0]} scale={[1, 0.6, 1]}>
         <coneGeometry args={[1.75, 0.85, 4]} />
-        <meshStandardMaterial color="#8d9aa3" roughness={0.6} metalness={0.2} />
+        <meshStandardMaterial color={P.roof} roughness={0.6} metalness={0.2} />
       </mesh>
       <mesh position={[0.4, 0.4, 0.86]}>
         <planeGeometry args={[0.35, 0.3]} />
-        <meshStandardMaterial color="#ffd38a" emissive="#ffb04a" emissiveIntensity={2.2} />
+        <meshStandardMaterial color={P.window} emissive={P.window} emissiveIntensity={0.55} />
       </mesh>
     </group>
   );
@@ -259,11 +291,11 @@ function Hives({ hives, stateRef }: { hives: Spot[]; stateRef: MutableRefObject<
           <group key={i} position={[h.x, y, h.z]}>
             <mesh position={[0, 0.2, 0]} castShadow>
               <boxGeometry args={[0.36, 0.3, 0.3]} />
-              <meshStandardMaterial color={i % 2 ? '#d9dee4' : '#9aa19d'} roughness={0.7} />
+              <meshStandardMaterial color={i % 2 ? P.hive : P.hive2} roughness={0.7} />
             </mesh>
             <mesh position={[0, 0.39, 0]}>
               <boxGeometry args={[0.42, 0.06, 0.36]} />
-              <meshStandardMaterial color="#c9ced3" roughness={0.6} />
+              <meshStandardMaterial color={P.hiveRoof} roughness={0.6} />
             </mesh>
             <mesh rotation={[-Math.PI / 2, 0, 0]} position={[0, 0.06, 0]}>
               <ringGeometry args={[h.r * 0.93, h.r, 64]} />
@@ -477,15 +509,15 @@ export function DroneBody({ rotorsRef }: { rotorsRef: MutableRefObject<THREE.Gro
   return (
     <>
       <RoundedBox args={[0.5, 0.16, 0.42]} radius={0.06} smoothness={3} castShadow>
-        <meshStandardMaterial color="#20252a" roughness={0.45} metalness={0.4} />
+        <meshStandardMaterial color={P.metal} roughness={0.45} metalness={0.4} />
       </RoundedBox>
       <mesh position={[0, -0.16, 0]}>
         <cylinderGeometry args={[0.13, 0.11, 0.2, 16]} />
-        <meshStandardMaterial color="#e8e3d6" roughness={0.5} />
+        <meshStandardMaterial color={P.shell} roughness={0.5} />
       </mesh>
       <mesh position={[0, -0.3, 0]} rotation={[0, 0, Math.PI / 2]}>
         <cylinderGeometry args={[0.012, 0.012, 0.9, 6]} />
-        <meshStandardMaterial color="#555" />
+        <meshStandardMaterial color={P.joint} />
       </mesh>
       <mesh position={[0.26, 0.02, 0]}>
         <sphereGeometry args={[0.025, 8, 8]} />
@@ -499,20 +531,20 @@ export function DroneBody({ rotorsRef }: { rotorsRef: MutableRefObject<THREE.Gro
         <group key={i}>
           <mesh position={[ax / 2, 0, az / 2]} rotation={[0, Math.atan2(-az, ax), 0]}>
             <boxGeometry args={[0.6, 0.035, 0.05]} />
-            <meshStandardMaterial color="#2a3036" roughness={0.5} metalness={0.3} />
+            <meshStandardMaterial color={P.arm} roughness={0.5} metalness={0.3} />
           </mesh>
           <mesh position={[ax, 0.04, az]}>
             <cylinderGeometry args={[0.045, 0.05, 0.08, 12]} />
-            <meshStandardMaterial color="#14171a" metalness={0.6} roughness={0.4} />
+            <meshStandardMaterial color={P.motor} metalness={0.6} roughness={0.4} />
           </mesh>
           <group ref={(r) => void (r && (rotors.current[i] = r))} position={[ax, 0.09, az]}>
             <mesh>
               <boxGeometry args={[0.56, 0.008, 0.045]} />
-              <meshStandardMaterial color="#111" />
+              <meshStandardMaterial color={P.prop} />
             </mesh>
             <mesh rotation={[-Math.PI / 2, 0, 0]}>
               <circleGeometry args={[0.29, 32]} />
-              <meshBasicMaterial color="#cfd8dc" transparent opacity={0.08} depthWrite={false} side={THREE.DoubleSide} />
+              <meshBasicMaterial color={P.rotor} transparent opacity={0.08} depthWrite={false} side={THREE.DoubleSide} />
             </mesh>
           </group>
         </group>
@@ -615,7 +647,7 @@ function Spray({
 /* ---------- ветер ---------- */
 
 function Wind({ stateRef, quality, still }: { stateRef: MutableRefObject<FieldState>; quality: 'high' | 'low'; still: boolean }) {
-  const n = quality === 'high' ? 700 : 260;
+  const n = quality === 'high' ? 140 : 60; // ветер теперь показывает аврора, штрихов втрое меньше
   const mat = useRef<THREE.ShaderMaterial>(null);
   const geo = useMemo(() => {
     const start = new Float32Array(n * 2 * 3);
@@ -641,7 +673,7 @@ function Wind({ stateRef, quality, still }: { stateRef: MutableRefObject<FieldSt
       uDir: { value: new THREE.Vector2(-1, 0) },
       uBox: { value: new THREE.Vector3(14, 10, 0) },
       uCol: { value: C.wind.clone() },
-      uOpacity: { value: 0.32 },
+      uOpacity: { value: 0.1 },
     }),
     [],
   );
@@ -740,9 +772,9 @@ function SceneContents(props: Required<Pick<FieldSceneProps, 'quality' | 'camera
     <>
       <color attach="background" args={[C.bg]} />
       <fog attach="fog" args={[C.bg, 20, 46]} />
-      <hemisphereLight args={['#dfe6ec', '#1a1a18', 0.9]} />
-      <directionalLight position={[-14, 9, -9]} intensity={2.0} color="#fff0d8" />
-      <directionalLight position={[10, 12, 8]} intensity={0.55} color="#c9dcff" />
+      <hemisphereLight args={[P.sky, P.groundLight, 0.75]} />
+      <directionalLight position={[-14, 9, -9]} intensity={1.15} color={P.key} />
+      <directionalLight position={[10, 12, 8]} intensity={0.45} color={P.fill} />
       <Ground />
       <Treeline quality={quality} />
       <House />
@@ -758,12 +790,12 @@ function SceneContents(props: Required<Pick<FieldSceneProps, 'quality' | 'camera
       {quality === 'high' ? (
         <EffectComposer multisampling={4} enableNormalPass={false}>
           <DepthOfField focusDistance={0.02} focalLength={0.06} bokehScale={1.6} />
-          <Bloom mipmapBlur intensity={0.85} luminanceThreshold={0.62} luminanceSmoothing={0.25} />
+          <Bloom mipmapBlur intensity={0.85} luminanceThreshold={0.72} luminanceSmoothing={0.25} />
           <Vignette offset={0.28} darkness={0.72} />
         </EffectComposer>
       ) : (
         <EffectComposer multisampling={0} enableNormalPass={false}>
-          <Bloom mipmapBlur intensity={0.8} luminanceThreshold={0.62} luminanceSmoothing={0.25} />
+          <Bloom mipmapBlur intensity={0.8} luminanceThreshold={0.72} luminanceSmoothing={0.25} />
           <Vignette offset={0.28} darkness={0.72} />
         </EffectComposer>
       )}

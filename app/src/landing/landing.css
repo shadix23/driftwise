@@ -1,36 +1,73 @@
 @import "tailwindcss";
 
-/* Лендинг DriftWise, палитра «Две краски»: графит с каплей зелёного, почти монохром, белая главная кнопка.
-   Цвета только два и они и есть сюжет: зелёный логотипа = препарат попал в цель, оранжевый = облако ушло мимо.
-   Очаги, ульи и ветер белым контуром. Старые имена токенов (accent, cloud, risk, bee, wind, ok) оставлены
-   как псевдонимы, их читают 3D-сцены через cssColor. */
-@theme {
-  --color-bg: #0a0c0b;
-  --color-bg-1: #0d100e;
-  --color-card: #111413;
-  --color-card-2: #181c1a;
-  --color-line: rgba(226, 240, 232, 0.09);
-  --color-line-2: rgba(226, 240, 232, 0.17);
-  --color-ink: #f2f4f3;
-  --color-ink-2: #a3aaa6;
-  --color-ink-3: #7a817d;
-  --color-hit: #2fcb7e;
-  --color-miss: #ff6a2b;
-  --color-accent: #2fcb7e;
-  --color-accent-hover: #4fd893;
-  --color-cloud: #ff6a2b;
-  --color-risk: #ff6a2b;
-  --color-bee: #c9cfcb;
-  --color-bee-glow: #f2f4f3;
-  --color-wind: #c9cfcb;
-  --color-ok: #2fcb7e;
+/* Лендинг DriftWise, палитра «Ночная смена» (design/brief-creative.md, 02.12.2026).
+   Тёмно-синяя основа, ледяной текст и три краски со своей ролью: зелёный = препарат попал в цель,
+   коралл = облако ушло мимо, синий #2B4FBF только свет в авроре и за рифлёным стеклом.
+   Имена токенов прежние, их читают 3D-сцены через cssColor. static: переменные выводятся всегда. */
+@theme static {
+  --color-bg: #000412;
+  --color-bg-1: #050b1f;
+  --color-card: #0a1126;
+  --color-card-2: #14213d;
+  --color-line: rgba(230, 238, 242, 0.1);
+  --color-line-2: rgba(230, 238, 242, 0.18);
+  --color-ink: #e6eef2;
+  --color-ink-2: #a9b6c6;
+  --color-ink-3: #7f8da3;
+  --color-hit: #2bf08a;
+  --color-miss: #ff6b5b;
+  --color-accent: #2bf08a;
+  --color-accent-hover: #6cf5ad;
+  --color-cloud: #ff6b5b;
+  --color-risk: #ff6b5b;
+  --color-bee: #c3ceda;
+  --color-bee-glow: #e6eef2;
+  --color-wind: #c3ceda;
+  --color-ok: #2bf08a;
+  --color-light: #2b4fbf;
   --font-sans: "Onest", ui-sans-serif, system-ui, sans-serif;
-  --font-mono: "JetBrains Mono", ui-monospace, monospace;
+  --font-display: "Playfair Variable", "Noto Serif Display", Georgia, serif;
+  --font-mono: "Onest", ui-sans-serif, system-ui, sans-serif;
   --ease-out: cubic-bezier(0.16, 1, 0.3, 1);
   --ease-io: cubic-bezier(0.65, 0, 0.35, 1);
   --ease-ui: cubic-bezier(0.4, 0, 0.6, 1);
 }
 
+/* Ночная градация 3D-поля: FieldScene и GlobeScene читают эти значения, запасные такие же. */
+:root {
+  --color-scene-sky: #3a4f86;
+  --color-scene-ground-light: #05081a;
+  --color-scene-key: #bfd0ff;
+  --color-scene-fill: #2b4fbf;
+  --color-scene-soil: #171a22;
+  --color-scene-grass: #10161b;
+  --color-scene-road: #2b3242;
+  --color-scene-far: #000412;
+  --color-scene-tree: #0f1a20;
+  --color-scene-stem: #2a4630;
+  --color-scene-leaf: #2c5e3c;
+  --color-scene-leaf-2: #326a44;
+  --color-scene-bud: #4c6440;
+  --color-scene-disc: #33462c;
+  --color-scene-wall: #8e9cb0;
+  --color-scene-roof: #4d5a6c;
+  --color-scene-window: #bfd0ff;
+  --color-scene-hive: #a3afc0;
+  --color-scene-hive-2: #6f7d92;
+  --color-scene-hive-roof: #8f9cb0;
+  --color-scene-metal: #1b2436;
+  --color-scene-shell: #c9d3de;
+  --color-scene-joint: #46536a;
+  --color-scene-arm: #223049;
+  --color-scene-motor: #0e1424;
+  --color-scene-prop: #0a0f1c;
+  --color-scene-rotor: #c3ceda;
+  --color-scene-ocean: #0a1126;
+  --color-scene-land: #56647c;
+  --color-scene-atmo: #1d3170;
+}
+
+@layer base {
 html { background: var(--color-bg); scroll-behavior: auto; }
 body {
   margin: 0;
@@ -43,72 +80,132 @@ body {
 html.lenis, html.lenis body { height: auto; }
 .lenis.lenis-smooth { scroll-behavior: auto !important; }
 
-.wrap { width: min(1200px, 100% - 80px); margin-inline: auto; }
-@media (max-width: 640px) { .wrap { width: calc(100% - 48px); } }
+}
+
+/* компоненты в слое components: утилиты Tailwind (md:absolute, max-w-*) их перекрывают */
+@layer components {
+/* сетка 12 колонок, 1280, поля 64 (мобильный 20) */
+.wrap { width: min(1280px, 100% - 128px); margin-inline: auto; }
+@media (max-width: 900px) { .wrap { width: calc(100% - 64px); } }
+@media (max-width: 640px) { .wrap { width: calc(100% - 40px); } }
 
 .sec { padding-block: clamp(96px, 14vh, 160px); border-top: 1px solid var(--color-line); }
-/* секция ровно в один экран: содержимое по центру по вертикали */
-.scr { min-height: 100svh; display: flex; flex-direction: column; justify-content: center; box-sizing: border-box; }
 
-/* типографика Siriva на Onest */
-.display { font-weight: 600; letter-spacing: -0.035em; line-height: 1.05; text-wrap: balance; }
-.h2 {
-  font-size: clamp(32px, 4vw, 52px); font-weight: 500; letter-spacing: -0.03em; line-height: 1.1;
-  color: var(--color-ink-3); text-wrap: balance; max-width: 28ch;
+/* типографика */
+.h1-display {
+  font-family: var(--font-display); font-style: italic; font-weight: 400; font-optical-sizing: auto;
+  font-size: clamp(44px, 6.4vw, 96px); line-height: 0.98; letter-spacing: -0.02em; color: var(--color-ink);
+  text-wrap: balance;
 }
-.h2 b, .display b { font-weight: inherit; color: var(--color-ink); }
-.mono { font-family: var(--font-mono); font-size: 13px; letter-spacing: 0.02em; }
+.h1-display .ln { display: block; overflow: hidden; padding-bottom: 0.08em; margin-bottom: -0.08em; }
+.h1-display .ln > span { display: block; }
+@media (min-width: 768px) { .h1-display .ln { white-space: nowrap; } }
+.h2 {
+  font-size: clamp(28px, 1.2vw + 22px, 46px); font-weight: 500; letter-spacing: -0.025em; line-height: 1.12;
+  color: var(--color-ink); text-wrap: balance; max-width: 26ch;
+}
+/* капительная метка: одна на секцию, единственное исключение из 13 px */
+.cap { font-size: 12px; font-weight: 500; letter-spacing: 0.2em; text-transform: uppercase; color: var(--color-ink-2); line-height: 1.4; }
 .lead { font-size: 18px; line-height: 1.55; color: var(--color-ink-2); }
 .tnum { font-variant-numeric: tabular-nums; }
 
-/* кнопки Siriva: пилюля 48/56, нажатие scale .97, стрелка на 3px */
+/* кнопки: залитая ледяная пилюля (одна на экран), контурная пилюля, ссылка со стрелкой */
 .btn {
-  display: inline-flex; align-items: center; justify-content: center; gap: 10px;
+  display: inline-flex; align-items: center; justify-content: center; gap: 8px;
   height: 48px; padding: 0 24px; border-radius: 999px;
-  font-weight: 600; font-size: 17px; letter-spacing: -0.01em; text-decoration: none; white-space: nowrap;
-  transition: transform 160ms var(--ease-ui), background-color 240ms var(--ease-ui), border-color 240ms var(--ease-ui), color 240ms var(--ease-ui);
+  font-weight: 500; font-size: 16px; letter-spacing: -0.01em; text-decoration: none; white-space: nowrap;
+  transition: transform 160ms var(--ease-ui), background-color 200ms var(--ease-ui), border-color 200ms var(--ease-ui), color 200ms var(--ease-ui);
 }
-.btn-lg { height: 56px; padding: 0 30px; }
 .btn-sm { height: 40px; padding: 0 18px; font-size: 15px; }
 .btn:active { transform: scale(0.97); }
 .btn-primary { background: var(--color-ink); color: var(--color-bg); }
 .btn-primary:hover { background: #ffffff; }
-.btn-ghost { color: var(--color-ink); border: 1px solid var(--color-line-2); }
-.btn-ghost:hover { border-color: rgba(255, 255, 255, 0.4); background: rgba(255, 255, 255, 0.04); }
-.btn .arr { transition: transform 240ms var(--ease-out); }
-.btn:hover .arr { transform: translateX(3px); }
+.btn-outline { color: var(--color-ink); border: 1px solid rgba(230, 238, 242, 0.45); }
+.btn-outline:hover { border-color: var(--color-ink); }
+.arr { width: 16px; height: 16px; flex: none; transition: transform 180ms var(--ease-out); }
+.btn:hover .arr, .tlink:hover .arr { transform: translate(2px, -2px); }
+.tlink {
+  display: inline-flex; align-items: center; gap: 6px; min-height: 44px;
+  color: var(--color-ink); font-weight: 500; text-decoration: none;
+  background: linear-gradient(currentColor, currentColor) 0 calc(100% - 10px) / 0 1px no-repeat;
+  transition: background-size 240ms var(--ease-out);
+}
+.tlink:hover { background-size: calc(100% - 22px) 1px; }
 
-.link { background: linear-gradient(currentColor, currentColor) 0 100% / 0 1px no-repeat; transition: background-size 260ms var(--ease-out), color 240ms var(--ease-ui); text-decoration: none; }
+.link { background: linear-gradient(currentColor, currentColor) 0 100% / 0 1px no-repeat; transition: background-size 260ms var(--ease-out), color 200ms var(--ease-ui); text-decoration: none; }
 .link:hover { background-size: 100% 1px; }
 
-:focus-visible { outline: 2px solid var(--color-ink); outline-offset: 3px; border-radius: 8px; }
+:focus-visible { outline: 2px solid var(--color-ink); outline-offset: 3px; border-radius: 6px; }
 .btn:focus-visible { border-radius: 999px; }
 
-.skip { position: fixed; left: 16px; top: -60px; z-index: 100; background: var(--color-ink); color: #000; padding: 10px 16px; border-radius: 999px; font-weight: 600; }
+.skip { position: fixed; left: 16px; top: -60px; z-index: 100; background: var(--color-ink); color: var(--color-bg); padding: 10px 16px; border-radius: 999px; font-weight: 500; }
 .skip:focus { top: 12px; }
 
-/* шапка: стекло только здесь */
-.hdr { transition: background-color 300ms var(--ease-ui), border-color 300ms var(--ease-ui); border-bottom: 1px solid transparent; }
-.hdr .hdr-row { height: 64px; transition: height 300ms var(--ease-out); }
-.hdr.is-scrolled { background: rgba(10, 12, 11, 0.72); -webkit-backdrop-filter: blur(24px) saturate(1.4); backdrop-filter: blur(24px) saturate(1.4); border-color: var(--color-line); }
-.hdr.is-scrolled .hdr-row { height: 52px; }
+/* шапка: без размытия, тонкая линия снизу; после прокрутки сплошной фон */
+.hdr { border-bottom: 1px solid var(--color-line); transition: background-color 240ms var(--ease-ui); }
+.hdr .hdr-row { height: 64px; }
+.hdr.is-scrolled { background: var(--color-bg); }
 
-/* поверхности: бордер 1px + inset-подсветка вместо тени */
-.card {
-  background: var(--color-card); border: 1px solid var(--color-line); border-radius: 20px;
-  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.06);
+/* панель: рамка 1 px, радиус 14, без теней и вложенных карточек */
+.frame { background: var(--color-card); border: 1px solid var(--color-line); border-radius: 14px; overflow: hidden; }
+
+/* стекло 1 из 2: карточка живого ветра в hero, «жидкое стекло».
+   Размытие с насыщением, светлая кромка-блик сверху, лёгкий внутренний градиент, без тяжёлой тени.
+   В Chromium (класс .lg-warp) фон за стеклом ещё и преломляется SVG-фильтром #lg-warp из LiquidGlassDefs. */
+.glass {
+  position: relative; isolation: isolate; border-radius: 18px;
+  background: linear-gradient(180deg, rgba(36, 54, 96, 0.5) 0%, rgba(20, 33, 61, 0.42) 55%, rgba(14, 24, 48, 0.55) 100%);
+  -webkit-backdrop-filter: blur(16px) saturate(1.8) brightness(0.92); backdrop-filter: blur(16px) saturate(1.8) brightness(0.92);
+  border: 1px solid rgba(230, 238, 242, 0.16);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.34),
+    inset 0 -1px 0 rgba(255, 255, 255, 0.05),
+    inset 0 0 22px rgba(191, 208, 255, 0.06),
+    0 10px 30px -18px rgba(0, 0, 0, 0.7);
 }
-.frame { background: var(--color-card); border: 1px solid var(--color-line); border-radius: 24px; padding: 8px; }
-.frame-in { background: var(--color-card-2); border-radius: 16px; overflow: hidden; }
+.glass.lg-warp { -webkit-backdrop-filter: url(#lg-warp) blur(14px) saturate(1.8) brightness(0.92); backdrop-filter: url(#lg-warp) blur(14px) saturate(1.8) brightness(0.92); }
+/* блик по верхней кромке: тонкий световой край, гаснет к центру */
+.glass::before {
+  content: ""; position: absolute; inset: 0; border-radius: inherit; pointer-events: none; z-index: -1;
+  background:
+    radial-gradient(120% 60% at 30% -10%, rgba(255, 255, 255, 0.16), transparent 55%),
+    linear-gradient(180deg, rgba(255, 255, 255, 0.06), transparent 40%);
+}
+
+/* стекло 2 из 2: плита финала с рифлёным стеклом, чистый CSS */
+.ribbed { position: relative; overflow: hidden; border-radius: 14px; border: 1px solid var(--color-line-2); background: var(--color-card); isolation: isolate; }
+.ribbed::before {
+  content: ""; position: absolute; inset: -20%; z-index: -2;
+  background:
+    radial-gradient(38% 60% at 18% 70%, rgba(43, 79, 191, 0.85), transparent 70%),
+    radial-gradient(30% 50% at 60% 92%, rgba(255, 107, 91, 0.6), transparent 70%),
+    radial-gradient(34% 55% at 86% 18%, rgba(43, 240, 138, 0.42), transparent 70%);
+  filter: blur(28px);
+}
+.ribbed::after {
+  content: ""; position: absolute; inset: 0; z-index: -1; pointer-events: none;
+  background:
+    repeating-linear-gradient(90deg, rgba(0, 4, 18, 0.34) 0 1px, rgba(230, 238, 242, 0.05) 1px 2px, transparent 2px 6px),
+    linear-gradient(180deg, rgba(0, 4, 18, 0.1), rgba(0, 4, 18, 0.55));
+}
+
+/* аврора: запасной статичный вид (до 768 px и при reduced motion) */
+.aurora-still {
+  background:
+    radial-gradient(60% 34% at 72% 58%, rgba(43, 240, 138, 0.42), transparent 70%),
+    radial-gradient(48% 30% at 38% 40%, rgba(43, 79, 191, 0.55), transparent 72%),
+    radial-gradient(40% 22% at 92% 30%, rgba(43, 240, 138, 0.22), transparent 70%);
+  filter: blur(8px);
+}
 
 /* потоки на схемах */
 @keyframes dw-dash { to { stroke-dashoffset: -40; } }
 .dash-flow { stroke-dasharray: 5 5; animation: dw-dash 1.6s linear infinite; }
 
-/* ползунок ветра: нейтральная дорожка, белая заливка до бегунка */
+/* ползунок ветра: нейтральная дорожка, ледяная заливка до бегунка */
 .wind-range { -webkit-appearance: none; appearance: none; width: 100%; height: 44px; background: transparent; cursor: pointer; --fill: 38%; }
-.wind-range::-webkit-slider-runnable-track { height: 4px; border-radius: 99px; background: linear-gradient(90deg, var(--color-wind) var(--fill), rgba(255, 255, 255, 0.16) var(--fill)); }
-.wind-range::-moz-range-track { height: 4px; border-radius: 99px; background: rgba(255, 255, 255, 0.16); }
+.wind-range::-webkit-slider-runnable-track { height: 4px; border-radius: 99px; background: linear-gradient(90deg, var(--color-wind) var(--fill), rgba(230, 238, 242, 0.16) var(--fill)); }
+.wind-range::-moz-range-track { height: 4px; border-radius: 99px; background: rgba(230, 238, 242, 0.16); }
 .wind-range::-moz-range-progress { height: 4px; border-radius: 99px; background: var(--color-wind); }
 .wind-range::-webkit-slider-thumb { -webkit-appearance: none; width: 26px; height: 26px; margin-top: -11px; border-radius: 50%; background: var(--color-ink); border: 0; transition: transform 150ms var(--ease-out); }
 .wind-range::-moz-range-thumb { width: 26px; height: 26px; border: 0; border-radius: 50%; background: var(--color-ink); }
@@ -117,28 +214,24 @@ html.lenis, html.lenis body { height: auto; }
 .wind-range:focus-visible::-webkit-slider-thumb { box-shadow: 0 0 0 3px var(--color-bg), 0 0 0 5px var(--color-ink); }
 .wind-range:focus-visible::-moz-range-thumb { box-shadow: 0 0 0 3px var(--color-bg), 0 0 0 5px var(--color-ink); }
 
+/* сравнение на снимке: видимый фокус у невидимого ползунка */
+.cmp-range:focus-visible + .cmp-knob, .cmp:has(.cmp-range:focus-visible) .cmp-knob { outline: 2px solid var(--color-ink); outline-offset: 4px; }
+
 /* FAQ на details: плюс поворачивается на 45 градусов */
 .faq summary { list-style: none; cursor: pointer; }
 .faq summary::-webkit-details-marker { display: none; }
-.faq .plus { transition: transform 240ms var(--ease-out), background-color 240ms var(--ease-ui); }
+.faq .plus { transition: transform 240ms var(--ease-out), border-color 200ms var(--ease-ui); }
 .faq details[open] .plus { transform: rotate(45deg); }
-.faq summary:hover .plus { background: #222; }
+.faq summary:hover .plus { border-color: var(--color-ink-2); }
 @supports (interpolate-size: allow-keywords) {
   .faq { interpolate-size: allow-keywords; }
   .faq details::details-content { block-size: 0; overflow: hidden; transition: block-size 250ms var(--ease-out), content-visibility 250ms allow-discrete; }
   .faq details[open]::details-content { block-size: auto; }
 }
 
-/* reveal главных блоков секции по скроллу (CSS scroll-driven, без поддержки - сразу видно) */
-@keyframes dw-reveal { from { opacity: 0; transform: translateY(40px); } to { opacity: 1; transform: none; } }
-@supports (animation-timeline: view()) {
-  @media (prefers-reduced-motion: no-preference) {
-    .reveal { animation: dw-reveal linear both; animation-timeline: view(); animation-range: entry 0% entry 55%; }
-  }
-}
-
 @media (prefers-reduced-motion: reduce) {
   .dash-flow { animation: none; }
-  .btn, .btn .arr, .link, .hdr, .hdr .hdr-row, .faq .plus { transition: none; }
+  .btn, .arr, .tlink, .link, .hdr, .faq .plus { transition: none; }
   .faq details::details-content { transition: none; }
+}
 }
