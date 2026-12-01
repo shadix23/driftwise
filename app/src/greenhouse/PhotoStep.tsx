@@ -27,7 +27,9 @@ export function PhotoStep({ src, onCount }: { src: string; onCount?: (n: number)
   }, [src]);
   return (
     <div className="relative overflow-hidden rounded-[14px]" style={{ aspectRatio: String(ratio) }}>
-      <img ref={img} src={src} alt="Ряд томата в теплице, фото с телефона" onLoad={run} className="absolute inset-0 h-full w-full object-cover" />
+      <img ref={img} src={src} alt="Ряд томата в теплице, фото с телефона" onLoad={run} className="absolute inset-0 h-full w-full object-cover" style={{ filter: 'saturate(0.8)' }} />
+      {/* та же ночная вуаль, что на снимке поля: переход Поле/Теплица без скачка яркости */}
+      <div className="pointer-events-none absolute inset-0" style={{ background: 'var(--color-veil)' }} />
       {dets.map((d) => (
         <span
           key={d.id}

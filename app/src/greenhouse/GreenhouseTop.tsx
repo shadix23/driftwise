@@ -276,7 +276,7 @@ export function GreenhouseTop({ house: h, flow, plan, mode, selected, onSelect, 
               onKeyDown={(e) => (e.key === 'Enter' || e.key === ' ') && onSelect(selected === s.id ? null : s.id)}
               className="cursor-pointer outline-none [&:focus-visible>circle:last-child]:stroke-[var(--color-wind)]"
             >
-              <image href={s.photo.src} x={cx - px * iw} y={cy - py * ih} width={iw} height={ih} clipPath={`url(#gh-clip-${s.id})`} preserveAspectRatio="xMidYMid slice" />
+              <image href={s.photo.src} x={cx - px * iw} y={cy - py * ih} width={iw} height={ih} clipPath={`url(#gh-clip-${s.id})`} preserveAspectRatio="xMidYMid slice" style={{ filter: 'saturate(0.8) brightness(0.78)' }} />
               <circle cx={cx} cy={cy} r={r} fill="none" stroke={color} strokeWidth={selected === s.id ? 3 : 2} vectorEffect="non-scaling-stroke" />
             </g>
           );

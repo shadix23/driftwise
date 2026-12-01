@@ -5,7 +5,7 @@ import { motion } from 'motion/react';
 import { useId, type ReactNode } from 'react';
 import { Hint } from '../components/ui';
 import { HIVES_PER_1000, hhmm, hivesNeeded, type BeePlan, type ProductCat } from '../engine/greenhouse/bees.ts';
-import { houseW } from '../engine/greenhouse/flow.ts';
+import { houseW, rowCount } from '../engine/greenhouse/flow.ts';
 import { Minus, Plus } from 'lucide-react';
 import type { ClimateReport } from '../engine/greenhouse/climate.ts';
 import type { GhCrop, GhPlan, House, VentMode } from '../engine/greenhouse/types.ts';
@@ -29,6 +29,10 @@ function Block({ title, hint, children, right }: { title: string; hint?: ReactNo
   );
 }
 
+const plural = (n: number, one: string, few: string, many: string) => {
+  const m10 = n % 10, m100 = n % 100;
+  return m10 === 1 && m100 !== 11 ? one : m10 >= 2 && m10 <= 4 && (m100 < 12 || m100 > 14) ? few : many;
+};
 const dayMark = (x: number) => (x >= 24 ? ` +${Math.floor(x / 24)}` : '');
 
 function Stepper({ value, onChange, min, max, step, label, fmt }: { value: number; onChange: (v: number) => void; min: number; max: number; step: number; label: string; fmt: (v: number) => string }) {
@@ -99,7 +103,19 @@ export function GreenhousePanel(p: Props) {
       )}
 
       {p.step < 3 && (
-        <Block title={p.step === 0 ? 'Фото с телефона' : `Очаги: ${h.hotspots.length}`}>
+        <Block title={p.step === 0 ? 'Фото с телефона' : 'Очаги'}>
+          {/* одно крупное число, как «12,6 л» у поля; под ним список */}
+          <div className="mb-3 flex items-end justify-between gap-3">
+            <div className="text-[40px] font-medium leading-none tracking-[-0.03em] text-ink num">
+              <NumberFlow value={h.hotspots.length} locales="ru-RU" />
+              <span className="ml-1.5 font-sans text-[15px] font-normal tracking-normal text-ink-2">{p.step === 0 ? 'фото ждут анализа' : `${plural(h.hotspots.length, 'очаг', 'очага', 'очагов')} найдено`}</span>
+            </div>
+            {p.step > 0 && (
+              <div className="pb-1 text-right text-[13px] text-ink-2 num">
+                {new Set(h.hotspots.map((s) => s.row)).size} <span className="text-ink-3">из</span> {rowCount(h)} <span className="font-sans text-ink-3">рядов</span>
+              </div>
+            )}
+          </div>
           <ul className="-mx-1">
             {h.hotspots.map((s) => (
               <li key={s.id}>
