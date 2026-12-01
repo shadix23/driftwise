@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
 import Lenis from 'lenis';
 import HeroStory from './HeroStory';
-import { Close, Faq, HowItWorks, Idea, Numbers, People, WindLab, WindOverKz } from './Sections';
+import { Close, Faq, HowItWorks, Idea, Numbers, People, WindLab } from './Sections';
 import { useReducedMotion } from './env';
 
 const NAV = [
@@ -54,7 +54,6 @@ export default function Landing() {
       </header>
       <main id="main" tabIndex={-1} className="outline-none">
         <HeroStory />
-        <WindOverKz />
         <Idea />
         <WindLab />
         <HowItWorks />
@@ -72,9 +71,6 @@ export default function Landing() {
           <nav aria-label="Ссылки" className="flex flex-wrap gap-x-6">
             <a href={GH} target="_blank" rel="noreferrer" className="link inline-flex min-h-11 items-center hover:text-ink">
               GitHub
-            </a>
-            <a href="https://www.naturalearthdata.com/" target="_blank" rel="noreferrer" className="link inline-flex min-h-11 items-center hover:text-ink">
-              Natural Earth
             </a>
             <a href="https://open-meteo.com/" target="_blank" rel="noreferrer" className="link inline-flex min-h-11 items-center hover:text-ink">
               Open-Meteo
