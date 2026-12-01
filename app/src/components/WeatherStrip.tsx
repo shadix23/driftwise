@@ -45,13 +45,13 @@ export default function WeatherStrip({ hours, scene, selected, onSelect, live, l
             type="button"
             onClick={() => onLive(!live)}
             aria-pressed={live}
-            className="press focus-ring ml-auto flex items-center gap-1.5 rounded-full border border-line-2 px-2.5 py-1 text-[12px] text-ink-2 hover:border-ink-3 max-lg:min-h-9"
+            className="press focus-ring ml-auto flex items-center gap-1.5 rounded-full border border-line-2 px-2.5 py-1 text-[13px] text-ink-2 hover:border-ink-3 max-lg:min-h-9"
           >
             <span className={`size-1.5 rounded-full ${liveState === 'on' ? 'bg-leaf' : liveState === 'loading' ? 'animate-pulse bg-pollen' : liveState === 'error' ? 'bg-rust' : 'bg-ink-3'}`} />
             {live ? (liveState === 'error' ? 'нет сети' : 'Open-Meteo') : '48 ч'}
           </button>
         ) : (
-          <span className="ml-auto text-[12px] text-ink-3">вентиляция</span>
+          <span className="ml-auto text-[13px] text-ink-3">вентиляция</span>
         )}
       </div>
 
@@ -59,13 +59,13 @@ export default function WeatherStrip({ hours, scene, selected, onSelect, live, l
         {first ? (
           <>
             <div className="pointer-events-none absolute -inset-y-1.5 rounded-[10px] border border-leaf/60 bg-leaf-soft" style={{ left: `calc(${winL}% - 3px)`, width: `calc(${winW}% + 4px)` }} />
-            <div className="pointer-events-none absolute -top-8 flex -translate-x-1/2 items-center gap-1 whitespace-nowrap rounded-full border border-leaf/60 bg-surface px-2.5 py-0.5 font-mono text-[12px] text-leaf num" style={{ left: `${pillX}%` }}>
+            <div className="pointer-events-none absolute -top-8 flex -translate-x-1/2 items-center gap-1 whitespace-nowrap rounded-full border border-leaf/60 bg-surface px-2.5 py-0.5 font-mono text-[13px] text-leaf num" style={{ left: `${pillX}%` }}>
               <Check size={12} strokeWidth={2.5} />
               {hh(hours[first.start].hour)}:00 - {hh((hours[first.end].hour + 1) % 24)}:00
             </div>
           </>
         ) : (
-          <div className="absolute -top-8 left-0 text-[12.5px] text-rust">окна нет</div>
+          <div className="absolute -top-8 left-0 text-[13px] text-rust">окна нет</div>
         )}
         <div className="relative flex h-[52px] items-end gap-[2px] focus-ring rounded" role="slider" tabIndex={0} aria-label="Час прогноза" aria-valuemin={0} aria-valuemax={hours.length - 1} aria-valuenow={selected} aria-valuetext={hours[selected] ? `${hh(hours[selected].hour)}:00, ветер ${hours[selected].wind} м/с` : ''} onKeyDown={onKey}>
           {hours.map((h, i) => {
@@ -94,7 +94,7 @@ export default function WeatherStrip({ hours, scene, selected, onSelect, live, l
         </div>
       </div>
 
-      <div className="relative mt-3 h-8 font-mono text-[11px] text-ink-3 num" aria-hidden>
+      <div className="relative mt-3 h-8 font-mono text-[13px] text-ink-3 num" aria-hidden>
         {hours.map((h, i) =>
           h.hour % 6 === 0 ? (
             <span key={h.t} className="absolute top-0 -translate-x-1/2" style={{ left: `${((i + 0.5) / n) * 100}%` }}>
@@ -102,9 +102,9 @@ export default function WeatherStrip({ hours, scene, selected, onSelect, live, l
             </span>
           ) : null,
         )}
-        <span className="absolute bottom-0 left-0 font-sans text-[12px]">сегодня</span>
+        <span className="absolute bottom-0 left-0 font-sans text-[13px]">сегодня</span>
         {midnight > 0 && (
-          <span className="absolute bottom-0 border-l border-line-2 pl-1.5 font-sans text-[12px]" style={{ left: `${(midnight / n) * 100}%` }}>
+          <span className="absolute bottom-0 border-l border-line-2 pl-1.5 font-sans text-[13px]" style={{ left: `${(midnight / n) * 100}%` }}>
             завтра
           </span>
         )}

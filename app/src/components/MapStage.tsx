@@ -31,16 +31,18 @@ function maskColors(): Record<number, RGBA> {
   const t = (n: string, a: number) => [...themeRgb(n), a] as RGBA;
   return {
     [L.soil]: [0, 0, 0, 0],
-    [L.veg]: t('--color-leaf', 30),
-    [L.rust]: t('--color-rust', 190),
-    [L.necrosis]: t('--color-necrosis', 205),
-    [L.mildew]: t('--color-mildew', 170),
-    [L.weed]: t('--color-weed', 180),
-    [L.flower]: t('--color-pollen', 130),
-    [L.water]: t('--color-water', 140),
+    // «Две краски»: культура без заливки, очаги белым, сорняки и вода серым; зелёный и оранжевый только у препарата
+    [L.veg]: [0, 0, 0, 0],
+    [L.rust]: t('--color-ink', 120),
+    [L.necrosis]: t('--color-necrosis', 135),
+    [L.mildew]: t('--color-mildew', 135),
+    [L.weed]: t('--color-weed', 140),
+    [L.flower]: t('--color-pollen', 70),
+    [L.water]: t('--color-water', 110),
   };
 }
-const CLS_COLOR: Record<string, string> = { rust: 'var(--color-rust)', necrosis: 'var(--color-necrosis)', mildew: 'var(--color-mildew)', weed: 'var(--color-weed)' };
+// очаги белым контуром, сорняки серым: цвет детекции не спорит с «в цель / мимо»
+const CLS_COLOR: Record<string, string> = { rust: 'var(--color-ink)', necrosis: 'var(--color-ink)', mildew: 'var(--color-ink)', weed: 'var(--color-weed)' };
 
 const VW = 1000;
 
@@ -83,6 +85,9 @@ export default function MapStage(p: Props) {
   }, [vision]);
 
   const showDrift = stage === 'drift' || stage === 'plan';
+  // точки маршрута по порядку облёта. Только существующие точки: после горячей перезагрузки модуля движка
+  // или пересчёта плана индекс маршрута мог указывать мимо массива точек (ошибка «reading 'col'» в цикле частиц)
+  const routePts = useMemo(() => (plan ? plan.route.map((i) => plan.points[i]).filter((q): q is NonNullable<typeof q> => !!q && Number.isFinite(q.col) && Number.isFinite(q.row)) : []), [plan]);
   const dep = plan ? (mode === 'smart' ? plan.depSmart : plan.depBlanket) : null;
 
   // карта осевшего препарата
@@ -154,7 +159,7 @@ export default function MapStage(p: Props) {
       if (ra !== rb) return ra - rb;
       return ra % 2 ? (b % cols) - (a % cols) : (a % cols) - (b % cols);
     });
-    const route = plan && mode === 'smart' ? plan.route.map((i) => plan.points[i]).filter(Boolean) : [];
+    const route = mode === 'smart' ? routePts : [];
     let tSim = 0;
     let raf = 0;
     let last = performance.now();
@@ -201,7 +206,7 @@ export default function MapStage(p: Props) {
         if (local < hover && tt < route.length * (hover + fly)) {
           drone = { x: ax, y: ay };
           emit(ax, ay, 6, p.spotR);
-        } else if (i + 1 < route.length) {
+        } else if (route[i + 1]) {
           const b = route[i + 1];
           const f = Math.min(1, (local - hover) / fly);
           const e = f * f * (3 - 2 * f);
@@ -240,7 +245,7 @@ export default function MapStage(p: Props) {
     };
     raf = requestAnimationFrame(frame);
     return () => cancelAnimationFrame(raf);
-  }, [vision, showDrift, size, mode, plan, p.drift, p.blanketMask, scene, p.spotR, reduce]);
+  }, [vision, showDrift, size, mode, routePts, p.drift, p.blanketMask, scene, p.spotR, reduce]);
 
   // линии тока ветра: плавные кривые поля поперёк снимка, по ним бегут светлые «кометы»
   const scanningWind = stage === 'scan';
@@ -330,7 +335,7 @@ export default function MapStage(p: Props) {
     return () => cancelAnimationFrame(raf);
   }, [size, reduce, scanningWind, p.drift.windDir, p.drift.wind, scene.widthM, scene.id]);
 
-  const buf = hiveBufferM(scene);
+  const buf = plan?.hiveBufferM ?? hiveBufferM(scene);
   const hiveRisk = useMemo(() => {
     const out: Record<string, number> = {};
     if (!vision || !dep || !showDrift) return out;
@@ -466,11 +471,11 @@ export default function MapStage(p: Props) {
             const unit = size.w ? VW / size.w : 1;
             return (
               <motion.g key={z.id} initial={{ opacity: 0, scale: 0.6 }} animate={{ opacity: 1, scale: 1 }} transition={{ delay: 0.3 + i * 0.05, type: 'spring', stiffness: 260, damping: 22 }} style={{ transformOrigin: `${cx}px ${cy}px` }}>
-                <circle cx={cx} cy={cy} r={rr} fill="var(--color-pollen)" fillOpacity={0.1} stroke={hot ? 'var(--color-rust)' : 'var(--color-pollen)'} strokeWidth={2} strokeDasharray="7 6" vectorEffect="non-scaling-stroke" />
+                <circle cx={cx} cy={cy} r={rr} fill={hot ? 'var(--color-rust)' : 'none'} fillOpacity={0.08} stroke={hot ? 'var(--color-rust)' : 'var(--color-pollen)'} strokeOpacity={hot ? 1 : 0.55} strokeWidth={1.5} strokeDasharray="6 6" vectorEffect="non-scaling-stroke" />
                 {hot && <circle cx={cx} cy={cy} r={16 * unit} fill="none" stroke="var(--color-rust)" strokeWidth={2} className="pulse-ring" vectorEffect="non-scaling-stroke" />}
-                <circle cx={cx} cy={cy} r={13 * unit} fill="var(--color-pollen)" fillOpacity={0.22} />
-                <path d={hex(cx, cy, 9 * unit)} fill="var(--color-pollen)" stroke="var(--color-night)" strokeWidth={1.5} vectorEffect="non-scaling-stroke" />
-                <path d={hex(cx, cy, 3.6 * unit)} fill="var(--color-pollen-glow)" />
+                {/* улей: белый шестиугольник-контур со значком соты, без заливки цветом */}
+                <path d={hex(cx, cy, 10 * unit)} fill="var(--color-night)" fillOpacity={0.75} stroke="var(--color-ink)" strokeWidth={1.6} vectorEffect="non-scaling-stroke" />
+                <path d={hex(cx, cy, 3.4 * unit)} fill="var(--color-ink)" />
               </motion.g>
             );
           })}
@@ -483,16 +488,17 @@ export default function MapStage(p: Props) {
             const y = d.box.y * VH;
             const w = d.box.w * VW;
             const h = d.box.h * VH;
-            const col = CLS_COLOR[d.cls] ?? 'var(--color-rust)';
+            const col = CLS_COLOR[d.cls] ?? 'var(--color-ink)';
             const k = Math.min(14, w / 3, h / 3);
+            const lu = size.w ? VW / size.w : 1; // подпись в экранных пикселях: 13 px на любой ширине
             return (
               <motion.g key={d.id} initial={{ opacity: 0, scale: 1.15 }} animate={{ opacity: showDrift ? 0.55 : 1, scale: 1 }} transition={{ delay: 0.15 + i * 0.06, duration: 0.35, ease: [0.16, 1, 0.3, 1] }} style={{ transformOrigin: `${x + w / 2}px ${y + h / 2}px` }}>
                 <rect x={x} y={y} width={w} height={h} fill="none" stroke={col} strokeOpacity={0.35} strokeWidth={1} vectorEffect="non-scaling-stroke" />
                 <path d={`M${x} ${y + k}V${y}H${x + k} M${x + w - k} ${y}H${x + w}V${y + k} M${x + w} ${y + h - k}V${y + h}H${x + w - k} M${x + k} ${y + h}H${x}V${y + h - k}`} fill="none" stroke={col} strokeWidth={2.5} vectorEffect="non-scaling-stroke" />
                 {!showDrift && (
-                  <g transform={`translate(${x} ${Math.max(0, y - 22)})`}>
-                    <rect width={d.id.length * 9 + 10} height={18} rx={4} fill="var(--color-night)" opacity={0.86} />
-                    <text x={6} y={13} fontSize={11.5} fontFamily="JetBrains Mono" fill={col}>{d.id}</text>
+                  <g transform={`translate(${x} ${Math.max(0, y - 22 * lu)})`}>
+                    <rect width={(d.id.length * 9 + 10) * lu} height={18 * lu} rx={4 * lu} fill="var(--color-night)" opacity={0.86} />
+                    <text x={6 * lu} y={13 * lu} fontSize={13 * lu} fontFamily="JetBrains Mono" fill={col}>{d.id}</text>
                   </g>
                 )}
               </motion.g>
@@ -502,7 +508,7 @@ export default function MapStage(p: Props) {
         {/* предписание */}
         {plan && mode === 'smart' && stage === 'plan' && vision && (() => {
           // маршрут дрона прорисовывается от первой точки к последней, точки загораются, когда линия до них дошла
-          const pts = plan.route.map((i) => [((plan.points[i].col + 0.5) / vision.grid.cols) * VW, ((plan.points[i].row + 0.5) / vision.grid.rows) * VH]);
+          const pts = routePts.map((pt) => [((pt.col + 0.5) / vision.grid.cols) * VW, ((pt.row + 0.5) / vision.grid.rows) * VH]);
           const cum = [0];
           for (let k = 1; k < pts.length; k++) cum.push(cum[k - 1] + Math.hypot(pts[k][0] - pts[k - 1][0], pts[k][1] - pts[k - 1][1]));
           const total = cum[cum.length - 1] || 1;
@@ -510,6 +516,7 @@ export default function MapStage(p: Props) {
           const at = (order: number) => (reduce ? 0 : 0.2 + drawS * (cum[order] / total));
           const d = pts.map(([x, y], k) => `${k ? 'L' : 'M'}${x.toFixed(1)} ${y.toFixed(1)}`).join('');
           const unit = size.w ? VW / size.w : 1;
+          const narrow = size.w > 0 && size.w < 600;
           return (
           <g>
             {pts.length > 1 && (
@@ -539,8 +546,7 @@ export default function MapStage(p: Props) {
               animate={{ opacity: 1 }}
               transition={{ duration: 0.5, delay: reduce ? 0 : 0.2 + drawS }}
             />
-            {plan.route.map((pi, order) => {
-              const pt = plan.points[pi];
+            {routePts.map((pt, order) => {
               const { cols, rows } = vision.grid;
               const sx = ((pt.col + 0.5) / cols) * VW;
               const sy = ((pt.row + 0.5) / rows) * VH;
@@ -550,16 +556,40 @@ export default function MapStage(p: Props) {
               return (
                 <motion.g key={pt.id} initial={{ opacity: 0, scale: 0.4 }} animate={{ opacity: 1, scale: 1 }} transition={{ delay: at(order), type: 'spring', stiffness: 380, damping: 24 }} style={{ transformOrigin: `${sx}px ${sy}px` }}>
                   {far && <line x1={sx} y1={sy} x2={hx} y2={hy} stroke="var(--color-ink)" strokeWidth={1.6} markerEnd="url(#arrow)" vectorEffect="non-scaling-stroke" />}
-                  <circle cx={sx} cy={sy} r={9} fill="var(--color-leaf)" stroke="var(--color-night)" strokeWidth={1.5} vectorEffect="non-scaling-stroke" />
-                  <text x={sx} y={sy + 3.6} fontSize={9.5} textAnchor="middle" fontFamily="JetBrains Mono" fontWeight={600} fill="var(--color-forest-ink)">{order + 1}</text>
+                  {/* на телефоне точки мельче и без номеров: 24 номера на 350 px превращаются в россыпь */}
+                  <circle cx={sx} cy={sy} r={(narrow ? 5 : 10) * unit} fill="var(--color-leaf)" stroke="var(--color-night)" strokeWidth={1.5} vectorEffect="non-scaling-stroke" />
+                  {!narrow && <text x={sx} y={sy + 3.9 * unit} fontSize={11 * unit} textAnchor="middle" fontFamily="Onest" fontWeight={600} fill="var(--color-forest-ink)">{order + 1}</text>}
                 </motion.g>
               );
             })}
+            {/* вектор сдвига: от крупнейшего очага к месту выпуска, на столько же против ветра, на сколько ветер уносит облако */}
+            {plan.shift && plan.shift.meters >= 2 && vision.detections[0] && (() => {
+              const d0 = [...vision.detections].sort((a, b) => b.box.w * b.box.h - a.box.w * a.box.h)[0];
+              const fx = (d0.box.x + d0.box.w / 2) * VW;
+              const fy = (d0.box.y + d0.box.h / 2) * VH;
+              const k = VW / scene.widthM;
+              const tx = fx - plan.shift.dx * k;
+              const ty = fy - plan.shift.dy * k;
+              const lx = Math.min(VW - 230 * unit, Math.max(8 * unit, tx - 110 * unit));
+              const ly = Math.max(20 * unit, Math.min(VH - 8 * unit, ty + (ty < fy ? -16 : 26) * unit));
+              return (
+                <motion.g initial={{ opacity: 0 }} animate={{ opacity: 1 }} transition={{ delay: reduce ? 0 : 0.4 + drawS }}>
+                  <line x1={fx} y1={fy} x2={tx} y2={ty} stroke="var(--color-ink)" strokeWidth={2.5} markerEnd="url(#arrow)" vectorEffect="non-scaling-stroke" />
+                  <circle cx={fx} cy={fy} r={3.5 * unit} fill="var(--color-ink)" />
+                  {!narrow && (
+                    <g transform={`translate(${lx} ${ly})`}>
+                      <rect x={-6 * unit} y={-14 * unit} width={224 * unit} height={20 * unit} rx={10 * unit} fill="var(--color-night)" opacity={0.86} />
+                      <text x={4 * unit} y={1 * unit} fontSize={13 * unit} fontFamily="Onest" fill="var(--color-ink)">выпуск на {Math.round(plan.shift.meters)} м против ветра</text>
+                    </g>
+                  )}
+                </motion.g>
+              );
+            })()}
             {plan.untreated.map((u, i) => {
               const { cols, rows } = vision.grid;
               const x = ((u.col + 0.5) / cols) * VW;
               const y = ((u.row + 0.5) / rows) * VH;
-              return <path key={i} d={`M${x - 5} ${y - 5}L${x + 5} ${y + 5}M${x + 5} ${y - 5}L${x - 5} ${y + 5}`} stroke="var(--color-pollen)" strokeWidth={2} vectorEffect="non-scaling-stroke" />;
+              return <path key={i} d={`M${x - 5} ${y - 5}L${x + 5} ${y + 5}M${x + 5} ${y - 5}L${x - 5} ${y + 5}`} stroke="var(--color-ink-3)" strokeWidth={2} vectorEffect="non-scaling-stroke" />;
             })}
           </g>
         );
@@ -573,19 +603,20 @@ export default function MapStage(p: Props) {
             <Key c="var(--color-leaf)" t="точки выпуска и маршрут" />
             <Key c="var(--color-plume)" t="облако сноса" soft />
             <Key c="var(--color-wind)" t="ветер" line />
-            <Key c="var(--color-pollen)" t="улей и буфер" />
-            <Key c="var(--color-rust)" t="очаг болезни" />
+            <Key c="var(--color-pollen)" t={`улей и буфер ${Math.round(buf)} м`} ring />
+            <Key c="var(--color-ink)" t="очаг болезни" ring />
             <Key c="var(--color-weed)" t="сорняки" />
             <Key c="var(--color-water)" t="вода" />
+            <span className="mt-1 max-w-[240px] whitespace-normal leading-snug text-ink-3">Буфер {Math.round(buf)} м - зона, куда облако не ложится совсем. Пчёл на поле защищают час обработки и запрет по цветущему.</span>
           </span>
         </Hint>
       </div>
-      <div className="pointer-events-none absolute bottom-3 left-3 flex flex-col gap-1 text-[11px] text-ink">
+      <div className="pointer-events-none absolute bottom-3 left-3 flex flex-col gap-1 text-[13px] text-ink">
         <div className="h-[5px] border-x-2 border-b-2 border-ink/90" style={{ width: `${(scaleM / scene.widthM) * 100}%`, minWidth: 28 }} />
         <span className="font-mono drop-shadow">{scaleM} м</span>
       </div>
       {p.addingHive && (
-        <div className="pointer-events-none absolute inset-x-0 top-3 mx-auto w-fit rounded-full bg-pollen px-3 py-1.5 text-[12.5px] font-medium text-night">
+        <div className="pointer-events-none absolute inset-x-0 top-3 mx-auto w-fit rounded-full bg-ink px-3 py-1.5 text-[13px] font-medium text-night">
           Нажмите на снимок, где стоит улей
         </div>
       )}
@@ -593,10 +624,10 @@ export default function MapStage(p: Props) {
   );
 }
 
-function Key({ c, t, soft, line }: { c: string; t: string; soft?: boolean; line?: boolean }) {
+function Key({ c, t, soft, line, ring }: { c: string; t: string; soft?: boolean; line?: boolean; ring?: boolean }) {
   return (
     <span className="flex items-center gap-2 whitespace-nowrap">
-      <i className={line ? 'h-[2px] w-3 rounded' : 'size-2.5 rounded-full'} style={{ background: soft ? `radial-gradient(circle, ${c}, transparent 75%)` : c }} />
+      <i className={line ? 'h-[2px] w-3 rounded' : 'size-2.5 rounded-full'} style={ring ? { border: `1.5px solid ${c}` } : { background: soft ? `radial-gradient(circle, ${c}, transparent 75%)` : c }} />
       {t}
     </span>
   );

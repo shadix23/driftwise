@@ -111,13 +111,14 @@ function maskColors(): Record<number, RGBA> {
   const t = (n: string, a: number) => [...themeRgb(n), a] as RGBA;
   return {
     [L.soil]: [0, 0, 0, 0],
-    [L.veg]: t('--color-leaf', 26),
-    [L.rust]: t('--color-rust', 210),
-    [L.necrosis]: t('--color-necrosis', 220),
-    [L.mildew]: t('--color-mildew', 180),
-    [L.weed]: t('--color-weed', 190),
-    [L.flower]: t('--color-pollen', 130),
-    [L.water]: t('--color-water', 140),
+    // «Две краски»: культура без заливки, очаги белым, остальное серым
+    [L.veg]: [0, 0, 0, 0],
+    [L.rust]: t('--color-ink', 170),
+    [L.necrosis]: t('--color-necrosis', 190),
+    [L.mildew]: t('--color-mildew', 150),
+    [L.weed]: t('--color-weed', 150),
+    [L.flower]: t('--color-pollen', 80),
+    [L.water]: t('--color-water', 120),
   };
 }
 
@@ -171,7 +172,7 @@ export function paintField(
     if (prot) {
       const { cols, rows } = vision.grid;
       const p = themeRgb('--color-pollen');
-      ctx.fillStyle = `rgba(${p.join(',')}, 0.22)`;
+      ctx.fillStyle = `rgba(${p.join(',')}, 0.12)`;
       prot.forEach((v, k) => v === PROT.flower && ctx.fillRect(((k % cols) / cols) * w, (Math.floor(k / cols) / rows) * h, w / cols + 1, h / rows + 1));
     }
   }

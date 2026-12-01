@@ -210,7 +210,7 @@ function Crop({ f, vision, photo, q, pal }: { f: Frame; vision: VisionResult; ph
       if (photo) {
         const k = p.k * 4;
         col.setRGB(Math.min(1, (photo[k] / 255) * 1.2), Math.min(1, (photo[k + 1] / 255) * 1.2), Math.min(1, (photo[k + 2] / 255) * 1.2), THREE.SRGBColorSpace);
-      } else col.copy(pal.leaf);
+      } else col.copy(pal.ink2).multiplyScalar(0.45);
       col.lerp(pal.necrosis, sick * 0.85);
       m.setColorAt(i, col);
     });
@@ -237,12 +237,12 @@ void main(){ float k = clamp(1.0 - vY, 0.0, 1.0); float a = clamp(k * k * uOp, 0
 
 function Beacons({ f, vision, pal, liveRef, dep }: { f: Frame; vision: VisionResult; pal: Pal; liveRef: MutableRefObject<Live>; dep: Float32Array | null }) {
   const items = useMemo(() => {
-    const cls: Record<string, THREE.Color> = { rust: pal.rust, necrosis: pal.necrosis, mildew: pal.mildew, weed: pal.weed };
+    const cls: Record<string, THREE.Color> = { rust: pal.necrosis, necrosis: pal.necrosis, mildew: pal.mildew, weed: pal.weed };
     return vision.detections.map((d) => {
       const [x, z] = uvToWorld(f, d.centroid.x, d.centroid.y);
       const rM = Math.max(Math.sqrt(d.areaM2 / Math.PI), 0.5 * Math.min(d.box.w * f.widthM, d.box.h * f.heightM), 3);
       const r = Math.max(0.18, rM * f.uPerM);
-      return { id: d.id, x, z, r, col: cls[d.cls] ?? pal.rust, cell: Math.min(vision.grid.rows - 1, Math.floor(d.centroid.y * vision.grid.rows)) * vision.grid.cols + Math.min(vision.grid.cols - 1, Math.floor(d.centroid.x * vision.grid.cols)) };
+      return { id: d.id, x, z, r, col: cls[d.cls] ?? pal.necrosis, cell: Math.min(vision.grid.rows - 1, Math.floor(d.centroid.y * vision.grid.rows)) * vision.grid.cols + Math.min(vision.grid.cols - 1, Math.floor(d.centroid.x * vision.grid.cols)) };
     });
   }, [vision, f, pal]);
   const cover = useMemo(() => {

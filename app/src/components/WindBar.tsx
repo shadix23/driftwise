@@ -46,7 +46,7 @@ export default function WindBar({ value, fromForecast, vent, onChange, onReset, 
         <div className="flex items-center gap-4 border-line md:border-l md:pl-6">
           <Compass dir={value.dir} onChange={(d) => onChange({ dir: d })} />
           <div className="leading-tight">
-            <div className="font-mono text-[26px] font-medium tracking-[-0.03em] text-ink num">{Math.round(value.dir)}°</div>
+            <div className="font-display text-[26px] font-semibold tracking-[-0.03em] text-ink num">{Math.round(value.dir)}°</div>
             <div className="mt-1 text-[13px] text-ink-3">{vent ? 'вентиляция' : `с ${dirName(value.dir)}`}</div>
           </div>
         </div>
@@ -74,8 +74,8 @@ function Range({ label, v, min, max, step, on }: { label: string; v: number; min
   return (
     <label className="grid grid-cols-[64px_74px_minmax(0,1fr)] items-center gap-2 sm:grid-cols-[72px_84px_minmax(0,1fr)]">
       <span className="text-[14px] text-ink-2">{label}</span>
-      <span className="font-mono text-[15px] text-ink num">
-        {ru1(v)} <span className="text-[12px] text-ink-3">м/с</span>
+      <span className="font-display text-[15px] font-medium text-ink num">
+        {ru1(v)} <span className="text-[13px] text-ink-3">м/с</span>
       </span>
       <input type="range" min={min} max={max} step={step} value={v} onChange={(e) => on(Number(e.target.value))} className="sb-range w-full" style={{ background: `linear-gradient(90deg, var(--color-wind) ${pct}%, var(--color-line-2) ${pct}%)` }} />
     </label>
@@ -139,7 +139,7 @@ function Compass({ dir, onChange }: { dir: number; onChange: (d: number) => void
 function Num({ label, v, step, on }: { label: string; v: number; step: number; on: (x: number) => void }) {
   return (
     <label className="block">
-      <span className="text-[12px] text-ink-3">{label}</span>
+      <span className="text-[13px] text-ink-3">{label}</span>
       <input type="number" inputMode="decimal" step={step} value={Number.isFinite(v) ? Math.round(v * 10) / 10 : ''} onChange={(e) => e.target.value !== '' && on(Number(e.target.value))} className="focus-ring mt-0.5 w-full rounded-[14px] border border-line bg-surface-2 px-2.5 py-1.5 font-mono text-[13px] text-ink num" />
     </label>
   );

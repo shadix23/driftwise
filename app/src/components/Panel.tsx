@@ -46,11 +46,11 @@ export function Card({ icon, title, children, right, hint }: { icon: ReactNode; 
 function Big({ value, unit, label, tone = 'text-ink' }: { value: ReactNode; unit?: string; label: string; tone?: string }) {
   return (
     <div>
-      <div className={`font-mono text-[40px] font-medium leading-none tracking-[-0.03em] num ${tone}`}>
+      <div className={`font-display text-[40px] font-semibold leading-none tracking-[-0.035em] num ${tone}`}>
         {value}
         {unit && <span className="ml-1.5 font-sans text-[15px] font-normal tracking-normal text-ink-3">{unit}</span>}
       </div>
-      <div className="mt-1.5 text-[12px] text-ink-3">{label}</div>
+      <div className="mt-1.5 text-[13px] text-ink-3">{label}</div>
     </div>
   );
 }
@@ -58,8 +58,8 @@ function Big({ value, unit, label, tone = 'text-ink' }: { value: ReactNode; unit
 function Mini({ k, v }: { k: string; v: ReactNode }) {
   return (
     <div className="text-right">
-      <div className="font-mono text-[15px] text-ink num">{v}</div>
-      <div className="text-[11px] text-ink-3">{k}</div>
+      <div className="font-display text-[16px] font-medium text-ink num">{v}</div>
+      <div className="text-[13px] text-ink-3">{k}</div>
     </div>
   );
 }
@@ -69,7 +69,7 @@ export function VisionCard({ vision, scene }: { vision: VisionResult; scene: Sce
   const sickHa = vision.stressShare * haTotal;
   const big = scene.widthM >= 100;
   return (
-    <Card icon={<Eye size={15} />} title="Очаги" hint={<>ExG, порог Оцу {ru(vision.otsu, 3)}, HSV-правила, связные компоненты. Снимок {vision.w}x{vision.h} px, {ru(vision.ms, 0)} мс в браузере, без сервера.</>}>
+    <Card icon={<Eye size={15} />} title="Очаги" hint={<>ExG, порог Оцу {ru(vision.otsu, 3)}, (зажат в 0,03-0,14), правила по цвету, связные компоненты. Ульи и дом размечены вручную. Снимок {vision.w}x{vision.h} px, {ru(vision.ms, 0)} мс в браузере, без сервера.</>}>
       <div className="flex items-end justify-between gap-3">
         <Big value={big ? ru(sickHa, 2) : ru(sickHa * 1e4, 0)} unit={big ? 'га' : 'м²'} label="поражено" tone="text-rust" />
         <div className="flex gap-5 pb-1">
@@ -80,10 +80,10 @@ export function VisionCard({ vision, scene }: { vision: VisionResult; scene: Sce
       <ul className="mt-4 divide-y divide-line">
         {vision.detections.slice(0, 6).map((d, i) => (
           <motion.li key={d.id} initial={{ opacity: 0, x: -6 }} animate={{ opacity: 1, x: 0 }} transition={{ delay: 0.2 + i * 0.05 }} className="flex items-center gap-3 py-2" title={`тяжесть ${Math.round(d.severity * 100)}%`}>
-            <span className="w-6 font-mono text-[11.5px] text-ink-3">{d.id}</span>
+            <span className="w-6 font-mono text-[13px] text-ink-3">{d.id}</span>
             <span className="size-2 shrink-0 rounded-full" style={{ background: CLS_COLOR[d.cls] }} />
             <span className="min-w-0 flex-1 truncate text-[13.5px] text-ink">{CLASS_INFO[d.cls].label}</span>
-            <span className="font-mono text-[12px] text-ink-3 num">{ru(d.areaM2, 0)} м²</span>
+            <span className="font-mono text-[13px] text-ink-3 num">{ru(d.areaM2, 0)} м²</span>
           </motion.li>
         ))}
         {vision.detections.length === 0 && <li className="py-2 text-[13.5px] text-ink-3">Очагов нет</li>}
@@ -93,14 +93,14 @@ export function VisionCard({ vision, scene }: { vision: VisionResult; scene: Sce
 }
 
 export function DiagnosisCard({ diag, loading }: { diag: Diagnosis | null; loading: boolean }) {
-  const badge = diag?.source === 'vlm' ? { t: 'VLM', c: 'bg-leaf-soft text-leaf' } : diag?.source === 'cache' ? { t: 'VLM, кэш', c: 'bg-pollen-soft text-pollen' } : { t: 'офлайн', c: 'bg-surface-2 text-ink-3' };
+  const badge = diag?.source === 'vlm' ? { t: 'VLM', c: 'bg-leaf-soft text-leaf' } : diag?.source === 'cache' ? { t: 'VLM, кэш', c: 'bg-surface-2 text-ink-2' } : { t: 'офлайн', c: 'bg-surface-2 text-ink-3' };
   const [top, ...rest] = diag?.items ?? [];
   return (
     <Card
       icon={<Sparkles size={15} />}
       title="Диагноз"
-      hint={diag ? <>{diag.summary}{diag.model ? <span className="mt-1 block font-mono text-[11px] text-ink-3">{diag.model}</span> : null}</> : undefined}
-      right={diag && <span className={`rounded-full px-2 py-0.5 font-mono text-[11px] font-medium ${badge.c}`}>{badge.t}</span>}
+      hint={diag ? <>{diag.summary}{diag.model ? <span className="mt-1 block font-mono text-[13px] text-ink-3">{diag.model}</span> : null}</> : undefined}
+      right={diag && <span className={`rounded-full px-2 py-0.5 text-[13px] font-medium ${badge.c}`}>{badge.t}</span>}
     >
       <AnimatePresence mode="wait">
         {loading || !diag ? (
@@ -119,7 +119,7 @@ export function DiagnosisCard({ diag, loading }: { diag: Diagnosis | null; loadi
                 <Ring value={top.confidence} size={76} stroke={7} color="var(--color-rust)" label={top.name} />
                 <div className="min-w-0 flex-1">
                   <div className="text-[15px] font-semibold leading-snug text-ink">{top.name}</div>
-                  <div className="mt-1 flex items-center gap-1 text-[12px] text-ink-3">
+                  <div className="mt-1 flex items-center gap-1 text-[13px] text-ink-3">
                     уверенность модели
                     <Hint side="right" label="Что видно на снимке">{top.evidence}</Hint>
                   </div>
@@ -174,7 +174,7 @@ export function DriftCard(p: DriftProps) {
       hint={<>{vent ? 'Поток вентиляции' : 'Ветер'} {p.wind.toFixed(1).replace('.', ',')} м/с, откуда {dirName(p.windDir)}. Упрощённая модель: 2 400 капель, логнормальный спектр, оседание по размеру, профиль ветра, турбулентность и поток от винтов. Не заменяет AGDISP.</>}
       right={
         p.manual && (
-          <button type="button" onClick={p.onAuto} className="press focus-ring rounded-full border border-line-2 px-2.5 py-1 text-[11.5px] text-ink-2 hover:bg-surface-2 max-lg:min-h-9">
+          <button type="button" onClick={p.onAuto} className="press focus-ring rounded-full border border-line-2 px-2.5 py-1 text-[13px] text-ink-2 hover:bg-surface-2 max-lg:min-h-9">
             по прогнозу
           </button>
         )
@@ -199,7 +199,7 @@ export function DriftCard(p: DriftProps) {
               role="radio"
               aria-checked={p.droplet === d}
               onClick={() => p.onDroplet(d)}
-              className={`press focus-ring relative rounded-[9px] py-1.5 text-[12.5px] max-lg:min-h-10 ${p.droplet === d ? 'text-bg' : 'text-ink-2 hover:text-ink'}`}
+              className={`press focus-ring relative rounded-[9px] py-1.5 text-[13px] max-lg:min-h-10 ${p.droplet === d ? 'text-bg' : 'text-ink-2 hover:text-ink'}`}
             >
               {p.droplet === d && <motion.span layoutId="drop-pill" className="absolute inset-0 rounded-[9px] bg-ink" transition={{ type: 'spring', stiffness: 500, damping: 38 }} />}
               <span className="relative">{DROPLET_LABEL[d]}</span>
@@ -215,7 +215,7 @@ function Slider({ label, value, min, max, step, unit, onChange, fmt }: { label: 
   const pct = ((value - min) / (max - min)) * 100;
   return (
     <label className="block">
-      <div className="mb-1 flex items-baseline justify-between text-[12.5px]">
+      <div className="mb-1 flex items-baseline justify-between text-[13px]">
         <span className="text-ink-3">{label}</span>
         <span className="font-mono text-ink num">
           {fmt ? fmt(value) : value.toFixed(1).replace('.', ',')} {unit}
@@ -249,7 +249,7 @@ export function PlanCard({ plan, scene, mode, onMode, stage, riskB, riskS, onExp
       `DriftWise: журнал обработки`,
       `Участок: ${scene.title}, ${scene.place}`,
       `Точек выпуска: ${plan.points.length}, раствор ${ru(s.liters, 1)} л вместо ${ru(b.liters, 0)} л при сплошной обработке`,
-      `Буфер ульев ${Math.round(scene.widthM * 0.08)} м: препарат не направляется`,
+      `Буфер ульев ${Math.round(plan.hiveBufferM)} м: облако туда не ложится`,
       ...plan.route.map((i, n) => {
         const pt = plan.points[i];
         return `${n + 1}. клетка ${pt.col}:${pt.row}, ${ru(pt.liters, 2)} л`;
@@ -269,7 +269,7 @@ export function PlanCard({ plan, scene, mode, onMode, stage, riskB, riskS, onExp
     >
       <table className="w-full text-[13px]">
         <thead>
-          <tr className="text-left text-[11px] text-ink-3">
+          <tr className="text-left text-[13px] text-ink-3">
             <th className="pb-1.5 font-normal" />
             <th className="pb-1.5 text-right font-normal">Сплошное</th>
             <th className="pb-1.5 text-right font-normal">{isPlan ? 'DriftWise' : ''}</th>
@@ -280,12 +280,23 @@ export function PlanCard({ plan, scene, mode, onMode, stage, riskB, riskS, onExp
           <Row k="Площадь" a={`${ru(b.areaHa, 2)} га`} c={isPlan ? `${ru(s.areaHa, 2)} га` : ''} />
           <Row k="На очагах" a={`${ru(b.onTarget * 100, 0)}%`} c={isPlan ? `${ru(s.onTarget * 100, 0)}%` : ''} good={isPlan} />
           <Row k="Покрытие очагов" a={`${ru(b.coverage * 100, 0)}%`} c={isPlan ? `${ru(s.coverage * 100, 0)}%` : ''} />
-          <Row k="Зоны пчёл" a="100" c={isPlan ? ru(beeLeft, 1) : ''} good={isPlan} />
+          <Row k="Риск для пчёл" a={String(riskB)} c={isPlan ? String(riskS) : ''} good={isPlan} />
           <Row k="За поле" a={`${ru(b.offField * 100, 1)}%`} c={isPlan ? `${ru(s.offField * 100, 1)}%` : ''} />
         </tbody>
       </table>
+      {isPlan && plan.naive && (
+        <p className="mt-3 text-[13.5px] leading-snug text-ink-2">
+          Без учёта ветра: очаги закрыты на {ru(plan.naive.coverage * 100, 0)}% вместо {ru(plan.smart.coverage * 100, 0)}%. Ветер уносит облако на {ru(plan.shift.meters, 0)} м, DriftWise выпускает на столько же против ветра.
+        </p>
+      )}
+      {isPlan && plan.bloom && plan.bloom.level !== 'ok' && (
+        <p className="mt-3 flex gap-2 rounded-xl border border-plume/40 px-3 py-2 text-[13.5px] leading-snug text-ink">
+          <TriangleAlert size={15} className="mt-0.5 shrink-0 text-plume" />
+          {plan.bloom.text}
+        </p>
+      )}
       {isPlan && plan.untreated.length > 0 && (
-        <div className="mt-3 flex items-center gap-2 rounded-xl bg-pollen-soft px-3 py-2 text-[12.5px] text-pollen-ink">
+        <div className="mt-3 flex items-center gap-2 rounded-xl bg-surface-2 px-3 py-2 text-[13px] text-ink-2">
           <TriangleAlert size={15} className="shrink-0" />
           <span className="flex-1">{plan.untreated.length} у ульев не трогаем</span>
           <Hint>Эти клетки очагов слишком близко к ульям или цветению: облако задело бы их. На карте отмечены крестиком, обработать вручную или биопрепаратом.</Hint>
@@ -298,7 +309,7 @@ export function PlanCard({ plan, scene, mode, onMode, stage, riskB, riskS, onExp
             {copied ? 'Скопировано' : 'Журнал пасечнику'}
           </button>
           {(['kml', 'geojson', 'csv'] as const).map((k) => (
-            <button key={k} type="button" onClick={() => onExport(k)} className="press focus-ring flex items-center justify-center gap-1.5 rounded-[12px] bg-forest px-2.5 py-2.5 font-mono text-[12px] font-medium uppercase text-forest-btn hover:brightness-110" aria-label={`Скачать предписание ${k}`}>
+            <button key={k} type="button" onClick={() => onExport(k)} className="press focus-ring flex items-center justify-center gap-1.5 rounded-[12px] bg-btn px-2.5 py-2.5 font-mono text-[13px] font-medium uppercase text-btn-ink hover:brightness-110" aria-label={`Скачать предписание ${k}`}>
               <Download size={13} /> {k === 'geojson' ? 'json' : k}
             </button>
           ))}
@@ -312,8 +323,8 @@ function Row({ k, a, c, good }: { k: string; a: string; c: string; good?: boolea
   return (
     <tr className="border-t border-line">
       <td className="py-1.5 text-ink-2">{k}</td>
-      <td className="py-1.5 text-right font-mono text-[12.5px] text-plume">{a}</td>
-      <td className={`py-1.5 text-right font-mono text-[12.5px] ${good ? 'font-medium text-leaf' : 'text-ink'}`}>{c}</td>
+      <td className="py-1.5 text-right font-mono text-[13px] text-plume">{a}</td>
+      <td className={`py-1.5 text-right font-mono text-[13px] ${good ? 'font-medium text-leaf' : 'text-ink'}`}>{c}</td>
     </tr>
   );
 }

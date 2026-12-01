@@ -39,7 +39,7 @@ export function Ring({ value, size = 64, stroke = 6, color = 'var(--color-leaf)'
         />
       </svg>
       <span className="absolute inset-0 flex flex-col items-center justify-center">
-        <span className={`font-mono font-medium leading-none text-ink num ${numClass ?? (big ? 'text-[17px]' : 'text-[10.5px]')}`}>{empty ? '-' : <NumberFlow value={Math.round(v * 100)} />}</span>
+        <span className={`font-display font-semibold leading-none text-ink num ${numClass ?? (big ? 'text-[17px]' : 'text-[13px]')}`}>{empty ? '-' : <NumberFlow value={Math.round(v * 100)} />}</span>
         {children}
       </span>
     </div>

@@ -1,43 +1,55 @@
 @import "tailwindcss";
 
-/* DriftWise: стиль Siriva и Ayan (design/style-from-siriva-ayan.md). Нейтрально-чёрная шкала без зелёного оттенка,
-   один мятный акцент; цвет только по смыслу: облако терракот, риск красный (линия и значок), пчёлы мёд, ветер и вода синие.
-   Все цвета интерфейса, карты и канваса берутся отсюда: смена палитры = правка этого блока. */
+/* DriftWise: палитра «Две краски» (hackathon/jury/B-design.md, решение пользователя 01.12).
+   Графит почти монохром, белая главная кнопка. Цвета только два и они и есть сюжет:
+   зелёный логотипа #2FCB7E = «в цель» (маршрут, точки выпуска, препарат на очаге, число DriftWise, безопасное окно),
+   оранжевый #FF6A2B = «мимо» (облако сноса, сплошная обработка, риск). Очаги, ульи, ветер, вода - нейтральные контуры.
+   Все цвета интерфейса, карты, канваса и 3D берутся отсюда: смена палитры = правка этого блока. */
 @theme {
-  --color-bg: #000000;
-  --color-surface: #111111;
-  --color-surface-2: #191919;
-  --color-line: rgba(255,255,255,0.106);
-  --color-line-2: rgba(255,255,255,0.173);
-  --color-ink: #EEEEEE;
-  --color-ink-2: #B4B4B4;
-  --color-ink-3: #8F8F8F;
-  --color-night: #000000;
-  --color-night-2: #0A0A0A;
-  --color-leaf: #5EC8B4;
-  --color-leaf-hover: #7DD6C5;
-  --color-leaf-soft: rgba(94,200,180,0.14);
-  --color-pollen: #F4B740;
-  --color-pollen-ink: #FFE38A;
-  --color-pollen-glow: #FFE38A;
-  --color-pollen-soft: rgba(244,183,64,0.14);
-  --color-rust: #E5534B;
-  --color-rust-soft: rgba(229,83,75,0.14);
-  --color-plume: #E0906F;
-  --color-plume-soft: rgba(224,144,111,0.14);
-  --color-necrosis: #B8443D;
-  --color-mildew: #DADADA;
-  --color-weed: #A592E8;
-  --color-tip: #191919;
-  --color-safe: #7BD88F;
-  --color-ok: #7BD88F;
-  --color-wind: #6AA9D6;
-  --color-mist: #5EC8B4;
-  --color-mist-soft: rgba(94,200,180,0.14);
-  --color-water: #6AA9D6;
-  --color-forest: #5EC8B4;
-  --color-forest-ink: #000000;
-  --color-forest-btn: #000000;
+  --color-bg: #0A0C0B;
+  --color-surface: #111413;
+  --color-surface-2: #181C1A;
+  --color-line: rgba(226,240,232,0.09);
+  --color-line-2: rgba(226,240,232,0.17);
+  --color-ink: #F2F4F3;
+  --color-ink-2: #C4CAC7;
+  --color-ink-3: #9EA5A1;
+  --color-ink-4: #68706C;
+  --color-night: #070908;
+  --color-night-2: #0D100E;
+  /* в цель */
+  --color-leaf: #2FCB7E;
+  --color-leaf-hover: #4FD893;
+  --color-leaf-soft: rgba(47,203,126,0.13);
+  --color-safe: #2FCB7E;
+  --color-ok: #2FCB7E;
+  /* мимо */
+  --color-plume: #FF6A2B;
+  --color-plume-soft: rgba(255,106,43,0.14);
+  --color-rust: #FF6A2B;
+  --color-rust-soft: rgba(255,106,43,0.14);
+  /* нейтральные смысловые: очаги белым контуром, ульи и ветер светло-серые */
+  --color-focus: #F2F4F3;
+  --color-necrosis: #F2F4F3;
+  --color-mildew: #C4CAC7;
+  --color-weed: #8A928E;
+  --color-pollen: #D5DBD8;
+  --color-pollen-ink: #F2F4F3;
+  --color-pollen-glow: #F2F4F3;
+  --color-pollen-soft: rgba(213,219,216,0.12);
+  --color-wind: #C9D0CD;
+  --color-water: #7D8985;
+  --color-mist: #9EA5A1;
+  --color-mist-soft: rgba(158,165,161,0.14);
+  --color-forest: #2FCB7E;
+  --color-tip: #181C1A;
+  /* главная кнопка: белая */
+  --color-btn: #F2F4F3;
+  --color-btn-hover: #FFFFFF;
+  --color-btn-ink: #0A0C0B;
+  --color-forest-ink: #0A0C0B;
+  --color-forest-btn: #0A0C0B;
+  --color-error: #F26B5B;
 
   --font-sans: "Onest", ui-sans-serif, system-ui, sans-serif;
   --font-display: "Onest", ui-sans-serif, system-ui, sans-serif;
@@ -66,7 +78,7 @@ body {
 .num { font-variant-numeric: tabular-nums; }
 .card { background: var(--color-surface); border: 1px solid var(--color-line); border-radius: 20px; box-shadow: var(--shadow-card); }
 .hairline { border-color: var(--color-line); }
-.focus-ring:focus-visible { outline: 3px solid var(--color-wind); outline-offset: 3px; }
+.focus-ring:focus-visible { outline: 2px solid var(--color-focus); outline-offset: 3px; }
 button { cursor: pointer; }
 button:disabled { cursor: default; }
 
@@ -87,10 +99,10 @@ button:disabled { cursor: default; }
 
 /* ползунок: дорожка закрашивается инлайн-градиентом */
 .sb-range { -webkit-appearance: none; appearance: none; height: 4px; border-radius: 99px; outline: none; }
-.sb-range::-webkit-slider-thumb { -webkit-appearance: none; width: 18px; height: 18px; border-radius: 50%; background: var(--color-ink); border: 3px solid var(--color-leaf); box-shadow: 0 2px 8px rgba(0,0,0,.5); transition: transform 120ms var(--ease-out); }
+.sb-range::-webkit-slider-thumb { -webkit-appearance: none; width: 18px; height: 18px; border-radius: 50%; background: var(--color-ink); border: 3px solid var(--color-ink-4); box-shadow: 0 2px 8px rgba(0,0,0,.5); transition: transform 120ms var(--ease-out); }
 .sb-range:active::-webkit-slider-thumb { transform: scale(1.12); }
-.sb-range::-moz-range-thumb { width: 16px; height: 16px; border-radius: 50%; background: var(--color-ink); border: 3px solid var(--color-leaf); }
-.sb-range:focus-visible::-webkit-slider-thumb { outline: 3px solid var(--color-wind); outline-offset: 3px; }
+.sb-range::-moz-range-thumb { width: 16px; height: 16px; border-radius: 50%; background: var(--color-ink); border: 3px solid var(--color-ink-4); }
+.sb-range:focus-visible::-webkit-slider-thumb { outline: 2px solid var(--color-focus); outline-offset: 3px; }
 /* телефон: высокая зона касания при тонкой дорожке, крупный бегунок */
 @media (max-width: 1023px) {
   .sb-range { box-sizing: border-box; height: 34px; padding: 14px 0; background-clip: content-box !important; }
@@ -99,7 +111,7 @@ button:disabled { cursor: default; }
 }
 
 /* подсказка: детали прячутся сюда вместо серых абзацев */
-.hint-pop { position: absolute; z-index: 40; width: max-content; max-width: min(260px, 72vw); padding: 8px 10px; border-radius: 10px; background: var(--color-tip); color: var(--color-ink-2); font-size: 12px; line-height: 1.4; box-shadow: 0 12px 30px -10px rgba(0,0,0,.7); border: 1px solid var(--color-line-2); opacity: 0; transform: translateY(4px); pointer-events: none; transition: opacity 150ms var(--ease-out), transform 150ms var(--ease-out); }
+.hint-pop { position: absolute; z-index: 40; width: max-content; max-width: min(260px, 72vw); padding: 8px 10px; border-radius: 10px; background: var(--color-tip); color: var(--color-ink-2); font-size: 13px; line-height: 1.45; box-shadow: 0 12px 30px -10px rgba(0,0,0,.7); border: 1px solid var(--color-line-2); opacity: 0; transform: translateY(4px); pointer-events: none; transition: opacity 150ms var(--ease-out), transform 150ms var(--ease-out); }
 .hint:hover .hint-pop, .hint:focus-within .hint-pop { opacity: 1; transform: none; }
 /* на телефоне подсказка во всю ширину экрана, по вертикали остаётся у своей кнопки */
 @media (max-width: 1023px) { .hint-pop { position: fixed; left: 16px !important; right: 16px !important; width: auto; max-width: none; } }
