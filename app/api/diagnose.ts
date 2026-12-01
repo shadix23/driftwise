@@ -15,6 +15,8 @@ export default async function handler(req: Req, res: Res) {
   } catch (e) {
     const err = e as Error & { status?: number; code?: string };
     // наружу только нейтральные ошибки с кодом; всё неожиданное (в т.ч. ошибки разбора) без деталей
+    // сервис ИИ недоступен (нет ключа, квота, сбой провайдера): 200 с признаком, чтобы клиент тихо перешёл на кэш или офлайн-оценку без красной ошибки в консоли
+    if (err.code === 'vlm_unavailable') return res.status(200).json({ unavailable: true, code: err.code, error: err.message });
     if (err.code) return res.status(err.status ?? 500).json({ error: err.message, code: err.code });
     console.error('[api/diagnose]', err.message);
     res.status(400).json({ error: 'Некорректный запрос', code: 'bad_request' });

@@ -29,14 +29,16 @@ export function heuristic(v: VisionResult, crop: string): Diagnosis {
   if (has('weed')) items.push({ name: 'Очаг сорняков', confidence: 0.45, evidence: 'плотное пятно более тёмной и насыщенной зелени, чем культура' });
   return {
     source: 'heuristic',
-    summary: items.length ? `Диагноз из офлайн-оценки (ИИ-сервис сейчас недоступен). По цвету и индексам на снимке (${crop}) видны очаги стресса. Без VLM это предварительная оценка, нужен осмотр агронома.` : 'Диагноз из офлайн-оценки (ИИ-сервис сейчас недоступен): явных очагов не видно.',
+    summary: items.length ? `Офлайн-оценка по цвету и индексам (ИИ-сервис сейчас недоступен, это не ответ нейросети). По цвету и индексам на снимке (${crop}) видны очаги стресса. Без VLM это предварительная оценка, нужен осмотр агронома.` : 'Офлайн-оценка (ИИ-сервис сейчас недоступен, это не ответ нейросети): явных очагов не видно.',
     items,
     treatment: has('weed') && !has('rust') ? 'Гербицид точечно по очагу сорняков.' : 'Фунгицид точечно по очагам после подтверждения диагноза на месте.',
     beeNote: 'Обрабатывать вечером или ночью, не задевать цветущие растения, предупредить пасечников заранее.',
   };
 }
 
+// Демо-сцены берут сохранённый настоящий ответ ИИ без сетевого запроса; живой VLM только для своего фото.
 export async function getDiagnosis(sceneId: string, img: HTMLImageElement, v: VisionResult, crop: string, kind: string): Promise<Diagnosis> {
+  if (CACHE[sceneId]) return { ...CACHE[sceneId], source: 'cache' };
   try {
     const ctrl = new AbortController();
     const t = setTimeout(() => ctrl.abort(), 22000);
@@ -47,12 +49,11 @@ export async function getDiagnosis(sceneId: string, img: HTMLImageElement, v: Vi
       body: JSON.stringify({ image: snapshot(img), crop, kind, findings: findingsText(v) }),
     });
     clearTimeout(t);
-    if (!r.ok) throw new Error(String(r.status));
-    const d = (await r.json()) as Diagnosis;
-    if (!d.summary) throw new Error('empty');
+    if (!r.ok) return heuristic(v, crop); // 429/503: тихий фолбэк, без console.error
+    const d = (await r.json()) as Diagnosis & { unavailable?: boolean };
+    if (d.unavailable || !d.summary) return heuristic(v, crop);
     return d;
   } catch {
-    if (CACHE[sceneId]) return { ...CACHE[sceneId], source: 'cache' };
     return heuristic(v, crop);
   }
 }

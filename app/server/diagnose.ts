@@ -94,6 +94,8 @@ async function callVlm(input: DiagnoseInput, env: Env) {
     });
     let r = await send();
     // лимит токенов в минуту: один повтор после паузы (по Retry-After, не дольше 8 с)
+    // суточный лимит (TPD) повтором не лечится: сразу отказ, без 8 с ожидания
+    if (r.status === 429 && /per day|TPD/.test(await r.clone().text())) throw new Error('VLM 429 daily quota');
     if (r.status === 429) {
       const wait = Math.min(8, Math.max(2, Number(r.headers.get('retry-after')) || 4));
       await new Promise((ok) => setTimeout(ok, wait * 1000));
