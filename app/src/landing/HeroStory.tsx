@@ -170,7 +170,7 @@ export default function HeroStory() {
                         </a>
                       </motion.div>
                       <motion.p {...step(4)} className="mt-5 text-[15px] text-ink-2">
-                        <span className="tnum font-medium text-hit">{ru(NUM.smart)} л</span> вместо <span className="tnum font-medium text-miss">{ru(NUM.blanket, 0)} л</span>
+                        <span className="font-medium text-hit">{ru(NUM.smart)} л</span> вместо <span className="font-medium text-miss">{ru(NUM.blanket, 0)} л</span>
                       </motion.p>
                     </>
                   ) : (
@@ -184,7 +184,7 @@ export default function HeroStory() {
               <div className="min-h-[1px] md:col-span-4 md:col-start-9 md:text-right" aria-live="polite">
                 {B.value !== undefined && (
                   <div className={TONE[B.tone ?? 'hit']}>
-                    <div className="text-[clamp(52px,7vw,104px)] font-medium leading-none tracking-[-0.035em] tnum">
+                    <div className="text-[clamp(52px,7vw,104px)] font-medium leading-none tracking-[-0.035em]">
                       <NumberFlow value={B.value} locales="ru-RU" format={{ maximumFractionDigits: B.decimals, minimumFractionDigits: B.decimals }} />
                       {B.unit && <span className="ml-2 text-[0.36em] tracking-[-0.01em]">{B.unit}</span>}
                     </div>
@@ -274,7 +274,7 @@ function WindCard({ live, warp, className = '' }: { live: LiveWind; warp: boolea
         <span className="md:hidden">Демо-поле, {d.hour}, </span>
         {dirName(d.dir)}, {d.dir}°. Окно <span className="whitespace-nowrap text-hit">{d.window}</span>
       </p>
-      <p className="m-0 mt-2 border-t border-white/10 pt-2 text-[13px] text-ink-3 tnum" role="status" aria-live="polite">
+      <p className="m-0 mt-2 border-t border-white/10 pt-2 text-[13px] text-ink-2 tnum" role="status" aria-live="polite">
         {live.state === 'loading' && 'Сейчас над полем: загружаем'}
         {live.state === 'error' && 'Живой прогноз сейчас недоступен'}
         {live.state === 'ok' && (

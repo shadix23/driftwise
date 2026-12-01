@@ -202,13 +202,13 @@ export function WindLab() {
             <dl className="grid grid-cols-2 gap-6 md:col-span-4 md:col-start-9 md:text-right">
               <div>
                 <dt className="text-[15px] font-medium text-ink-2">Высота выпуска</dt>
-                <dd className="m-0 mt-2 text-[32px] font-medium tracking-[-0.03em] tnum">
+                <dd className="m-0 mt-2 text-[32px] font-medium tracking-[-0.03em]">
                   <NumberFlow value={releaseHeight(wind)} locales="ru-RU" format={{ minimumFractionDigits: 1, maximumFractionDigits: 1 }} /> м
                 </dd>
               </div>
               <div>
                 <dt className="text-[15px] font-medium text-ink-2">Сдвиг против ветра</dt>
-                <dd className="m-0 mt-2 text-[32px] font-medium tracking-[-0.03em] tnum">
+                <dd className="m-0 mt-2 text-[32px] font-medium tracking-[-0.03em]">
                   <NumberFlow value={Math.round(offsetMeters(wind))} locales="ru-RU" /> м
                 </dd>
               </div>
@@ -252,15 +252,15 @@ export function HowItWorks() {
     <section id="how" className="sec bg-bg-1">
       <div className="wrap">
         <h2 className="h2">От снимка до вылета: четыре шага.</h2>
-        <div className="mt-14 grid gap-10 md:grid-cols-12 md:gap-x-6">
+        <div className="mt-14 flex flex-col gap-6 md:grid md:grid-cols-12 md:gap-x-6 md:gap-y-10">
           <div className="relative order-2 md:order-1 md:col-span-5">
             {STEPS.map((s, i) => (
               <div
                 key={s.n}
                 ref={(r) => void (refs.current[i] = r)}
                 data-i={i}
-                className="relative flex min-h-[30svh] flex-col justify-center border-t border-line py-8 transition-opacity duration-300 md:min-h-[42svh]"
-                style={{ opacity: step === i ? 1 : 0.35 }}
+                className="relative flex min-h-[30svh] flex-col justify-center border-t border-line py-8 transition-opacity duration-300 md:min-h-[34svh]"
+                style={{ opacity: step === i ? 1 : 0.5 }}
               >
                 {/* линия шага прорисовывается, когда до него доходит скролл */}
                 <span
@@ -273,7 +273,7 @@ export function HowItWorks() {
               </div>
             ))}
           </div>
-          <div className="order-1 md:order-2 md:col-span-7">
+          <div className="sticky top-16 z-10 order-1 -mx-5 bg-bg-1 px-5 pb-2 pt-3 md:static md:order-2 md:col-span-7 md:mx-0 md:bg-transparent md:p-0">
             <figure className="sticky top-[max(80px,12svh)] m-0">
               <div className="frame relative aspect-[3/2]">
                 <img src="/landing/field-bud.jpg" srcSet="/landing/field-bud-sm.jpg 720w, /landing/field-bud.jpg 1280w" sizes="(max-width: 820px) 100vw, 60vw" alt="Снимок поля подсолнечника в бутонах с дрона: пасека слева, три очага болезни" className="absolute inset-0 h-full w-full object-cover" loading="lazy" />
@@ -341,14 +341,14 @@ export function Numbers() {
         {/* сданный момент: одна пара чисел, зелёное против кораллового */}
         <div ref={ref} className="mt-12 grid items-end gap-x-6 gap-y-8 md:grid-cols-12">
           <div className="md:col-span-7">
-            <p className="m-0 text-[clamp(84px,12vw,176px)] font-medium leading-[0.88] tracking-[-0.05em] text-hit tnum">
+            <p className="m-0 text-[clamp(84px,12vw,176px)] font-medium leading-[0.88] tracking-[-0.05em] text-hit">
               <NumberFlow value={on ? NUM.smart : 0} locales="ru-RU" format={fmt} animated={!reduced} />
               <span className="ml-3 text-[0.34em] tracking-[-0.01em]">л</span>
             </p>
             <p className="m-0 mt-4 text-[17px] text-ink-2">DriftWise, точечно</p>
           </div>
           <div className="md:col-span-5">
-            <p className="m-0 inline-block border-b-2 border-dashed border-miss/70 pb-1 text-[clamp(52px,6.4vw,92px)] font-medium leading-[0.9] tracking-[-0.04em] text-miss tnum">
+            <p className="m-0 inline-block border-b-2 border-dashed border-miss/70 pb-1 text-[clamp(52px,6.4vw,92px)] font-medium leading-[0.9] tracking-[-0.04em] text-miss">
               <NumberFlow value={on ? NUM.blanket : 0} locales="ru-RU" format={fmt} animated={!reduced} />
               <span className="ml-2 text-[0.4em] tracking-[-0.01em]">л</span>
             </p>
