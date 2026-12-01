@@ -8,7 +8,6 @@ import NumberFlow from '@number-flow/react';
 import { ArrowUpRight } from 'lucide-react';
 import Aurora from './Aurora';
 import { DEMO_WX, useLiveWind, type LiveWind } from './liveWind';
-import { dirName } from '../engine/weather';
 import { defaultFieldState, smooth, type FieldState } from '../three/field';
 import { hasWebGL, useMedia, useQuality, useReducedMotion } from './env';
 import { FIELD_POSTER, NUM, STORY_VIDEO, ru, type StoryVideo } from './story';
@@ -163,7 +162,7 @@ export default function HeroStory() {
                         <span className="ln"><motion.span {...line(0)}>Препарат на очаг.</motion.span></span>
                         <span className="ln"><motion.span {...line(1)}>Облако мимо ульев.</motion.span></span>
                       </h1>
-                      <motion.p {...step(2)} className="mt-5 max-w-[40ch] md:max-w-none text-[15px] leading-[1.5] text-ink-2 md:text-[16px]">
+                      <motion.p {...step(2)} className="mt-5 max-w-[40ch] md:max-w-[42ch] text-[15px] leading-[1.5] text-ink-2 md:text-[16px]">
                         Выбираем, откуда брызгать, чтобы ветер донёс препарат на очаг, а не на пасеку.
                       </motion.p>
                       <motion.div {...step(3)} className="mt-8 flex flex-wrap items-center gap-3">
@@ -264,6 +263,9 @@ function LiquidGlassDefs() {
   );
 }
 
+const FROM = ['с севера', 'с северо-востока', 'с востока', 'с юго-востока', 'с юга', 'с юго-запада', 'с запада', 'с северо-запада'];
+const fromName = (deg: number) => FROM[Math.round((((deg % 360) + 360) % 360) / 45) % 8];
+
 /** Стеклянная карточка: условия демо-поля (числа сюжета) и мелкой строкой живой ветер над тем же полем. */
 function WindCard({ live, warp, className = '' }: { live: LiveWind; warp: boolean; className?: string }) {
   const d = DEMO_WX;
@@ -278,14 +280,14 @@ function WindCard({ live, warp, className = '' }: { live: LiveWind; warp: boolea
       </p>
       <p className="m-0 mt-1 text-[14px] text-ink-2">
         <span className="md:hidden">Демо-поле, {d.hour}, </span>
-        {dirName(d.dir)}, {d.dir}°. Окно <span className="whitespace-nowrap text-hit">{d.window}</span>
+        {fromName(d.dir)}, {d.dir}°. Окно <span className="whitespace-nowrap text-hit">{d.window}</span>
       </p>
       <p className="m-0 mt-2 border-t border-white/10 pt-2 text-[13px] text-ink-2 tnum" role="status" aria-live="polite">
         {live.state === 'loading' && 'Сейчас над полем: загружаем'}
         {live.state === 'error' && 'Живой прогноз сейчас недоступен'}
         {live.state === 'ok' && (
           <>
-            Сейчас над полем: {ru(live.wind)} м/с, {live.dirName}
+            Сейчас над полем: {ru(live.wind)} м/с, {fromName(live.dir)}
             <span className="block">
               прогноз{' '}
               <a href="https://open-meteo.com/" target="_blank" rel="noreferrer" className="text-ink-2 underline decoration-white/25 underline-offset-2 hover:text-ink">

@@ -51,10 +51,10 @@ export function WindOverKz() {
           </p>
           <p className="mt-6 text-[14px] text-ink-3">Open-Meteo, реанализ ERA5, 10 м, сетка 2,5°</p>
         </div>
-        <div ref={ref} className="relative aspect-square overflow-hidden rounded-[14px] border border-line bg-bg md:col-span-7 md:aspect-[5/4]">
+        <div ref={ref} className="relative aspect-square overflow-hidden md:col-span-7 md:aspect-[5/4]">
           {gl ? (
             <Suspense fallback={null}>
-              {inView ? <GlobeScene className="absolute inset-0" progressRef={progress} quality={quality} still={reduced} active={inView} /> : null}
+              {inView ? <GlobeScene className="absolute inset-0 [mask-image:radial-gradient(closest-side,#000_74%,transparent_100%)]" progressRef={progress} quality={quality} still={reduced} active={inView} /> : null}
             </Suspense>
           ) : null}
           <span className="pointer-events-none absolute bottom-4 left-4 flex items-center gap-2 text-[14px] text-ink-2">
