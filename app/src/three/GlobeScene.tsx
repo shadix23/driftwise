@@ -1,9 +1,10 @@
-// GlobeScene: своя Земля из точек суши с частицами ветра. По прогрессу 0..1 камера
-// идёт из космоса к Северному Казахстану, где стоит демо-поле. Поле ветра процедурное:
-// пассаты, западный перенос умеренных широт и вихри поверх них (не реальные данные).
+// GlobeScene: Земля из точек суши и реальный приземный ветер над Казахстаном и соседями.
+// Поле ветра: Open-Meteo, реанализ ERA5, 10 м, 18.07.2025 14:00 по Алматы (цветение подсолнечника),
+// сетка 2,5 градуса (public/landing/wind-kz.json). Частицы живут только внутри сетки и гаснут у её краёв.
+// По прогрессу 0..1 камера чуть приближается к Северному Казахстану, где стоит демо-поле.
 import { useEffect, useMemo, useRef, useState, type MutableRefObject } from 'react';
 import { Canvas, useFrame, useThree } from '@react-three/fiber';
-import { Bloom, EffectComposer, Vignette } from '@react-three/postprocessing';
+import { Vignette, EffectComposer } from '@react-three/postprocessing';
 import * as THREE from 'three';
 import { cssColor } from './field';
 
@@ -17,25 +18,41 @@ export function toVec(lat: number, lon: number, r = 1, out = new THREE.Vector3()
   return out.set(Math.cos(la) * Math.sin(lo) * r, Math.sin(la) * r, Math.cos(la) * Math.cos(lo) * r);
 }
 
-/** Процедурный ветер, м/с: u на восток, v на север. */
-function wind(lat: number, lon: number, t: number): [number, number] {
-  const p = lat * D2R;
-  const l = lon * D2R;
-  const u = -7 * Math.cos(3 * p) + 4 * Math.sin(2 * l + 3 * p + t * 0.04) + 2.5 * Math.cos(4 * l - 2 * p);
-  const v = 3 * Math.sin(3 * l - 2 * p + t * 0.03) + 2 * Math.cos(1.5 * l + 4 * p);
-  return [u, v * Math.cos(p) + 0.2];
+export type WindGrid = { src: string; time: string; lat0: number; lon0: number; step: number; nlat: number; nlon: number; u: number[]; v: number[] };
+
+/** Билинейная выборка ветра из сетки, м/с: u на восток, v на север. Вне сетки null. */
+function sample(w: WindGrid, lat: number, lon: number): [number, number] | null {
+  const fi = (lat - w.lat0) / w.step;
+  const fj = (lon - w.lon0) / w.step;
+  if (fi < 0 || fj < 0 || fi >= w.nlat - 1 || fj >= w.nlon - 1) return null;
+  const i = Math.floor(fi);
+  const j = Math.floor(fj);
+  const a = fi - i;
+  const b = fj - j;
+  const k = i * w.nlon + j;
+  const n = w.nlon;
+  const mix = (f: number[]) => (f[k] * (1 - b) + f[k + 1] * b) * (1 - a) + (f[k + n] * (1 - b) + f[k + n + 1] * b) * a;
+  return [mix(w.u), mix(w.v)];
+}
+
+/** Насколько точка внутри сетки: 0 у края, 1 в глубине (для мягкого края облака частиц). */
+function inner(w: WindGrid, lat: number, lon: number) {
+  const fi = (lat - w.lat0) / w.step;
+  const fj = (lon - w.lon0) / w.step;
+  const d = Math.min(fi, fj, w.nlat - 1 - fi, w.nlon - 1 - fj);
+  return Math.min(1, Math.max(0, d / 3));
 }
 
 type GlobeData = { land: number[]; kz: number[]; border: number[][] };
 
 const COL = {
   bg: cssColor('--color-bg', '#000000'),
-  ocean: '#0a0c0f',
-  land: new THREE.Color('#a3a3a3'),
-  kz: new THREE.Color(cssColor('--color-accent', '#5ec8b4')),
-  slow: new THREE.Color(cssColor('--color-wind', '#6aa9d6')),
-  fast: new THREE.Color('#e4eef5'),
-  plume: cssColor('--color-cloud', '#e0906f'),
+  ocean: '#0c0f0e',
+  land: new THREE.Color('#8a918d'),
+  kz: new THREE.Color('#f2f4f3'),
+  slow: new THREE.Color('#a3aaa6'),
+  fast: new THREE.Color('#f2f4f3'),
+  target: cssColor('--color-hit', '#2fcb7e'),
 };
 
 function Dots({ data }: { data: GlobeData }) {
@@ -71,13 +88,13 @@ function Dots({ data }: { data: GlobeData }) {
   return (
     <group>
       <points geometry={land}>
-        <pointsMaterial color={COL.land} map={dotTex()} alphaTest={0.3} size={2.6} sizeAttenuation={false} transparent opacity={0.85} depthWrite={false} />
+        <pointsMaterial color={COL.land} map={dotTex()} alphaTest={0.3} size={2.4} sizeAttenuation={false} transparent opacity={0.8} depthWrite={false} />
       </points>
       <points geometry={kz}>
-        <pointsMaterial color={COL.kz} map={dotTex()} alphaTest={0.3} size={3.2} sizeAttenuation={false} transparent opacity={1} depthWrite={false} toneMapped={false} />
+        <pointsMaterial color={COL.kz} map={dotTex()} alphaTest={0.3} size={2.6} sizeAttenuation={false} transparent opacity={0.6} depthWrite={false} toneMapped={false} />
       </points>
       <lineSegments geometry={border}>
-        <lineBasicMaterial color={COL.kz} transparent opacity={0.9} toneMapped={false} />
+        <lineBasicMaterial color={COL.kz} transparent opacity={0.55} toneMapped={false} />
       </lineSegments>
     </group>
   );
@@ -98,48 +115,53 @@ function dotTex() {
   return tex;
 }
 
-const TRAIL = 9;
+const TRAIL = 12;
 
-function WindTrails({ quality, still }: { quality: 'high' | 'low'; still: boolean }) {
-  const n = quality === 'high' ? 4200 : 1600;
+function WindTrails({ grid, quality, still }: { grid: WindGrid; quality: 'high' | 'low'; still: boolean }) {
+  const n = quality === 'high' ? 2600 : 1100;
+  const span = useMemo(
+    () => ({ la0: grid.lat0, la1: grid.lat0 + (grid.nlat - 1) * grid.step, lo0: grid.lon0, lo1: grid.lon0 + (grid.nlon - 1) * grid.step }),
+    [grid],
+  );
   const sim = useMemo(() => {
     const lat = new Float32Array(n);
     const lon = new Float32Array(n);
     const age = new Float32Array(n);
     const hist = new Float32Array(n * TRAIL * 3);
-    for (let i = 0; i < n; i++) {
-      lat[i] = Math.asin(Math.random() * 2 - 1) / D2R;
-      lon[i] = Math.random() * 360 - 180;
-      age[i] = Math.random() * 120;
-    }
     const segs = n * (TRAIL - 1);
     const pos = new Float32Array(segs * 2 * 3);
     const col = new Float32Array(segs * 2 * 3);
     const g = new THREE.BufferGeometry();
     g.setAttribute('position', new THREE.BufferAttribute(pos, 3).setUsage(THREE.DynamicDrawUsage));
     g.setAttribute('color', new THREE.BufferAttribute(col, 3).setUsage(THREE.DynamicDrawUsage));
-    return { lat, lon, age, hist, g, pos, col, filled: new Uint8Array(n), t: 0 };
+    return { lat, lon, age, hist, g, pos, col, filled: new Uint8Array(n) };
   }, [n]);
   const v = useMemo(() => new THREE.Vector3(), []);
   const c = useMemo(() => new THREE.Color(), []);
+  const seed = (i: number, life = true) => {
+    sim.lat[i] = span.la0 + Math.random() * (span.la1 - span.la0);
+    sim.lon[i] = span.lo0 + Math.random() * (span.lo1 - span.lo0);
+    sim.age[i] = life ? 40 + Math.random() * 80 : Math.random() * 120;
+    sim.filled[i] = 0;
+  };
+  useMemo(() => {
+    for (let i = 0; i < n; i++) seed(i, false);
+  }, [n, span]); // eslint-disable-line react-hooks/exhaustive-deps
   const step = (dt: number) => {
     const s = sim;
-    s.t += dt;
-    const k = dt * 1.3;
+    // градусов за секунду на 1 м/с: медленнее реального в тысячи раз, но порядок скоростей честный
+    const k = dt * 0.32;
     for (let i = 0; i < n; i++) {
       s.age[i] -= dt * 10;
-      if (s.age[i] < 0 || Math.abs(s.lat[i]) > 84) {
-        s.lat[i] = Math.asin(Math.random() * 2 - 1) / D2R;
-        s.lon[i] = Math.random() * 360 - 180;
-        s.age[i] = 60 + Math.random() * 90;
-        s.filled[i] = 0;
+      let w = sample(grid, s.lat[i], s.lon[i]);
+      if (s.age[i] < 0 || !w) {
+        seed(i);
+        w = sample(grid, s.lat[i], s.lon[i]) ?? [0, 0];
       }
-      const [u, w] = wind(s.lat[i], s.lon[i], s.t);
-      s.lat[i] += w * k;
+      const [u, vv] = w;
+      s.lat[i] += vv * k;
       s.lon[i] += (u * k) / Math.max(0.2, Math.cos(s.lat[i] * D2R));
-      if (s.lon[i] > 180) s.lon[i] -= 360;
-      if (s.lon[i] < -180) s.lon[i] += 360;
-      toVec(s.lat[i], s.lon[i], 1.012, v);
+      toVec(s.lat[i], s.lon[i], 1.006, v);
       const base = i * TRAIL * 3;
       if (!s.filled[i]) {
         for (let j = 0; j < TRAIL; j++) s.hist.set([v.x, v.y, v.z], base + j * 3);
@@ -148,8 +170,8 @@ function WindTrails({ quality, still }: { quality: 'high' | 'low'; still: boolea
         s.hist.copyWithin(base + 3, base, base + (TRAIL - 1) * 3);
         s.hist.set([v.x, v.y, v.z], base);
       }
-      const speed = Math.min(1, Math.hypot(u, w) / 11);
-      const life = Math.min(1, s.age[i] / 20);
+      const speed = Math.min(1, Math.hypot(u, vv) / 9);
+      const life = Math.min(1, s.age[i] / 20) * inner(grid, s.lat[i], s.lon[i]) * (0.55 + 0.45 * speed) * 1.6;
       for (let j = 0; j < TRAIL - 1; j++) {
         const o = (i * (TRAIL - 1) + j) * 6;
         s.pos.set(s.hist.subarray(base + j * 3, base + j * 3 + 3), o);
@@ -166,14 +188,14 @@ function WindTrails({ quality, still }: { quality: 'high' | 'low'; still: boolea
   const warmed = useRef(false);
   useFrame((_, dt) => {
     if (!warmed.current) {
-      for (let i = 0; i < TRAIL + 2; i++) step(0.05);
+      for (let i = 0; i < (still ? 60 : TRAIL + 2); i++) step(0.05);
       warmed.current = true;
     }
     if (!still) step(Math.min(dt, 0.05));
   });
   return (
     <lineSegments geometry={sim.g} frustumCulled={false}>
-      <lineBasicMaterial vertexColors transparent blending={THREE.AdditiveBlending} depthWrite={false} opacity={0.9} />
+      <lineBasicMaterial vertexColors transparent blending={THREE.AdditiveBlending} depthWrite={false} opacity={1} />
     </lineSegments>
   );
 }
@@ -194,23 +216,19 @@ function Marker() {
   const quat = useMemo(() => new THREE.Quaternion().setFromUnitVectors(new THREE.Vector3(0, 0, 1), pos.clone().normalize()), [pos]);
   useFrame(({ clock }) => {
     if (!ring.current) return;
-    const k = (clock.elapsedTime * 0.6) % 1;
-    ring.current.scale.setScalar(0.4 + k * 1.6);
-    (ring.current.material as THREE.MeshBasicMaterial).opacity = 1 - k;
+    const k = (clock.elapsedTime * 0.5) % 1;
+    ring.current.scale.setScalar(0.5 + k * 1.5);
+    (ring.current.material as THREE.MeshBasicMaterial).opacity = (1 - k) * 0.9;
   });
   return (
     <group position={pos} quaternion={quat}>
       <mesh>
-        <circleGeometry args={[0.006, 20]} />
-        <meshBasicMaterial color={[1.8, 0.9, 0.35]} toneMapped={false} />
+        <circleGeometry args={[0.008, 24]} />
+        <meshBasicMaterial color={COL.target} toneMapped={false} />
       </mesh>
       <mesh ref={ring}>
-        <ringGeometry args={[0.016, 0.019, 48]} />
-        <meshBasicMaterial color={COL.plume} transparent toneMapped={false} depthWrite={false} />
-      </mesh>
-      <mesh position={[0, 0, 0.04]} rotation={[Math.PI / 2, 0, 0]}>
-        <cylinderGeometry args={[0.0012, 0.0012, 0.08, 6]} />
-        <meshBasicMaterial color={[2.4, 1.2, 0.4]} toneMapped={false} />
+        <ringGeometry args={[0.018, 0.021, 48]} />
+        <meshBasicMaterial color={COL.target} transparent toneMapped={false} depthWrite={false} />
       </mesh>
     </group>
   );
@@ -219,99 +237,73 @@ function Marker() {
 const ease = (x: number) => (x < 0.5 ? 4 * x * x * x : 1 - Math.pow(-2 * x + 2, 3) / 2);
 
 function Rig({ progressRef, globe, still }: { progressRef: MutableRefObject<number>; globe: MutableRefObject<THREE.Group | null>; still: boolean }) {
-  const { camera, size, pointer } = useThree();
-  const spin = useRef(0);
+  const { camera, size } = useThree();
   const cur = useRef(-1);
   useFrame((_, dtRaw) => {
     const dt = Math.min(dtRaw, 0.05);
     const target = Math.min(1, Math.max(0, progressRef.current));
-    cur.current = cur.current < 0 || still ? target : THREE.MathUtils.damp(cur.current, target, 5, dt);
+    cur.current = cur.current < 0 || still ? target : THREE.MathUtils.damp(cur.current, target, 4, dt);
     const g = ease(cur.current);
-    if (!still) spin.current += dt * 0.05 * (1 - g);
     const portrait = size.width / size.height < 0.9;
-    // в портрете глобус целиком помещается по ширине и стоит над текстом, не уходя под шапку
-    const far = portrait ? 8.6 : 4.9;
-    const near = portrait ? 1.6 : 1.5;
+    // начало: Евразия с Казахстаном целиком, конец: Северный Казахстан крупнее, точка поля по центру
+    const far = portrait ? 4.6 : 3.8;
+    const near = portrait ? 3.4 : 2.7;
     const dist = far + (near - far) * g;
     const gr = globe.current;
-    if (gr) {
-      const lonOff = (1 - g) * (1.1 + spin.current);
-      gr.rotation.set(TARGET.lat * D2R * (0.35 + 0.65 * g) + (still ? 0 : pointer.y * 0.04 * (1 - g)), -TARGET.lon * D2R + lonOff + (still ? 0 : pointer.x * 0.06 * (1 - g)), 0, 'XYZ');
-    }
-    // в начале глобус справа сверху, текст слева снизу; к концу точка поля в центре
-    const ox = portrait ? 0 : -0.95 * (1 - g);
-    const oy = portrait ? -1.18 * (1 - g) : -0.3 * (1 - g);
-    camera.position.set(ox, oy - 0.02 * g, dist);
-    camera.lookAt(ox, oy, 0);
+    if (gr) gr.rotation.set((TARGET.lat - 6 * (1 - g)) * D2R, -(TARGET.lon - 4 * (1 - g)) * D2R, 0, 'XYZ');
+    camera.position.set(0, 0, dist);
+    camera.lookAt(0, 0, 0);
   });
   return null;
 }
 
 function GlobeContents({ progressRef, quality, still }: { progressRef: MutableRefObject<number>; quality: 'high' | 'low'; still: boolean }) {
   const [data, setData] = useState<GlobeData | null>(null);
+  const [grid, setGrid] = useState<WindGrid | null>(null);
   const globe = useRef<THREE.Group>(null);
   const invalidate = useThree((s) => s.invalidate);
   useEffect(() => {
     let off = false;
-    fetch('/landing/globe.json')
-      .then((r) => r.json())
-      .then((d: GlobeData) => {
-        if (!off) {
-          setData(d);
-          invalidate();
-        }
-      })
-      .catch(() => undefined);
+    const load = <T,>(url: string, set: (v: T) => void) =>
+      fetch(url)
+        .then((r) => r.json())
+        .then((d: T) => {
+          if (!off) {
+            set(d);
+            invalidate();
+          }
+        })
+        .catch(() => undefined);
+    load<GlobeData>('/landing/globe.json', setData);
+    load<WindGrid>('/landing/wind-kz.json', setGrid);
     return () => {
       off = true;
     };
   }, [invalidate]);
-  const atmoU = useMemo(() => ({ uCol: { value: new THREE.Color('#6f8a94') }, uPow: { value: 3.2 } }), []);
+  const atmoU = useMemo(() => ({ uCol: { value: new THREE.Color('#3a403d') }, uPow: { value: 3.4 } }), []);
   return (
     <>
       <color attach="background" args={[COL.bg]} />
-      <Stars quality={quality} />
       <group ref={globe}>
         <mesh>
           <sphereGeometry args={[1, 96, 64]} />
           <meshStandardMaterial color={COL.ocean} roughness={0.9} metalness={0} />
         </mesh>
         {data && <Dots data={data} />}
-        <WindTrails quality={quality} still={still} />
+        {grid && <WindTrails grid={grid} quality={quality} still={still} />}
         <Marker />
       </group>
-      <mesh scale={1.09}>
+      <mesh scale={1.06}>
         <sphereGeometry args={[1, 64, 48]} />
         <shaderMaterial vertexShader={ATMO_VERT} fragmentShader={ATMO_FRAG} uniforms={atmoU} transparent side={THREE.BackSide} depthWrite={false} blending={THREE.AdditiveBlending} />
       </mesh>
       <ambientLight intensity={0.9} />
-      <directionalLight position={[-3, 2, 4]} intensity={1.6} color="#f2ece4" />
+      <directionalLight position={[-3, 2, 4]} intensity={1.2} color="#f2f4f3" />
       <Rig progressRef={progressRef} globe={globe} still={still} />
       <EffectComposer multisampling={quality === 'high' ? 4 : 0} enableNormalPass={false}>
-        <Bloom mipmapBlur intensity={0.7} luminanceThreshold={0.55} luminanceSmoothing={0.3} />
-        <Vignette offset={0.3} darkness={0.75} />
+        <Vignette offset={0.35} darkness={0.6} />
       </EffectComposer>
     </>
-  );
-}
-
-function Stars({ quality }: { quality: 'high' | 'low' }) {
-  const geo = useMemo(() => {
-    const n = quality === 'high' ? 1800 : 700;
-    const p = new Float32Array(n * 3);
-    const v = new THREE.Vector3();
-    for (let i = 0; i < n; i++) {
-      v.randomDirection().multiplyScalar(30 + Math.random() * 20);
-      p.set([v.x, v.y, v.z], i * 3);
-    }
-    const g = new THREE.BufferGeometry();
-    g.setAttribute('position', new THREE.BufferAttribute(p, 3));
-    return g;
-  }, [quality]);
-  return (
-    <points geometry={geo}>
-      <pointsMaterial color="#d4d4d4" size={0.06} sizeAttenuation transparent opacity={0.55} depthWrite={false} />
-    </points>
   );
 }
 
@@ -337,10 +329,10 @@ export default function GlobeScene({
   className?: string;
 }) {
   return (
-    <div className={className} role="img" aria-label="Земля с потоками ветра, камера приближается к Северному Казахстану">
+    <div className={className} role="img" aria-label="Приземный ветер над Казахстаном 18 июля 2025 года по данным реанализа ERA5, точка демо-поля на севере">
       <Canvas
         dpr={quality === 'high' ? [1, 1.75] : [1, 1.25]}
-        camera={{ fov: 36, near: 0.01, far: 100, position: [0, 0, 3.1] }}
+        camera={{ fov: 34, near: 0.01, far: 100, position: [0, 0, 3.8] }}
         gl={{ antialias: false, alpha: false, powerPreference: 'high-performance', stencil: false }}
         frameloop={active ? (still ? 'demand' : 'always') : 'never'}
       >

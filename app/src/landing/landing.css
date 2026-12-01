@@ -1,26 +1,29 @@
 @import "tailwindcss";
 
-/* Лендинг DriftWise в стилистике Siriva и Ayan: нейтрально-чёрная шкала, один мятный акцент,
-   заголовки в два тона, бордеры вместо теней. Цвет только по смыслу:
-   облако = терракот, риск = красная линия и значок, пчёлы = мёд, ветер = синий, ок = зелёная галочка. */
+/* Лендинг DriftWise, палитра «Две краски»: графит с каплей зелёного, почти монохром, белая главная кнопка.
+   Цвета только два и они и есть сюжет: зелёный логотипа = препарат попал в цель, оранжевый = облако ушло мимо.
+   Очаги, ульи и ветер белым контуром. Старые имена токенов (accent, cloud, risk, bee, wind, ok) оставлены
+   как псевдонимы, их читают 3D-сцены через cssColor. */
 @theme {
-  --color-bg: #000000;
-  --color-bg-1: #0a0a0a;
-  --color-card: #111111;
-  --color-card-2: #191919;
-  --color-line: rgba(255, 255, 255, 0.106);
-  --color-line-2: rgba(255, 255, 255, 0.173);
-  --color-ink: #eeeeee;
-  --color-ink-2: #b4b4b4;
-  --color-ink-3: #8f8f8f;
-  --color-accent: #5ec8b4;
-  --color-accent-hover: #7dd6c5;
-  --color-cloud: #e0906f;
-  --color-risk: #e5534b;
-  --color-bee: #f4b740;
-  --color-bee-glow: #ffe38a;
-  --color-wind: #6aa9d6;
-  --color-ok: #7bd88f;
+  --color-bg: #0a0c0b;
+  --color-bg-1: #0d100e;
+  --color-card: #111413;
+  --color-card-2: #181c1a;
+  --color-line: rgba(226, 240, 232, 0.09);
+  --color-line-2: rgba(226, 240, 232, 0.17);
+  --color-ink: #f2f4f3;
+  --color-ink-2: #a3aaa6;
+  --color-ink-3: #7a817d;
+  --color-hit: #2fcb7e;
+  --color-miss: #ff6a2b;
+  --color-accent: #2fcb7e;
+  --color-accent-hover: #4fd893;
+  --color-cloud: #ff6a2b;
+  --color-risk: #ff6a2b;
+  --color-bee: #c9cfcb;
+  --color-bee-glow: #f2f4f3;
+  --color-wind: #c9cfcb;
+  --color-ok: #2fcb7e;
   --font-sans: "Onest", ui-sans-serif, system-ui, sans-serif;
   --font-mono: "JetBrains Mono", ui-monospace, monospace;
   --ease-out: cubic-bezier(0.16, 1, 0.3, 1);
@@ -54,16 +57,9 @@ html.lenis, html.lenis body { height: auto; }
   color: var(--color-ink-3); text-wrap: balance; max-width: 28ch;
 }
 .h2 b, .display b { font-weight: inherit; color: var(--color-ink); }
-.eyebrow { font-size: 15px; font-weight: 600; color: var(--color-accent); }
 .mono { font-family: var(--font-mono); font-size: 13px; letter-spacing: 0.02em; }
 .lead { font-size: 18px; line-height: 1.55; color: var(--color-ink-2); }
 .tnum { font-variant-numeric: tabular-nums; }
-
-/* единственный градиентный текст на странице: итоговое число */
-.grad-num {
-  background: linear-gradient(180deg, #eeeeee 0%, #eeeeee 45%, #8f8f8f 100%);
-  -webkit-background-clip: text; background-clip: text; color: transparent;
-}
 
 /* кнопки Siriva: пилюля 48/56, нажатие scale .97, стрелка на 3px */
 .btn {
@@ -75,8 +71,8 @@ html.lenis, html.lenis body { height: auto; }
 .btn-lg { height: 56px; padding: 0 30px; }
 .btn-sm { height: 40px; padding: 0 18px; font-size: 15px; }
 .btn:active { transform: scale(0.97); }
-.btn-primary { background: var(--color-accent); color: #000; }
-.btn-primary:hover { background: var(--color-accent-hover); }
+.btn-primary { background: var(--color-ink); color: var(--color-bg); }
+.btn-primary:hover { background: #ffffff; }
 .btn-ghost { color: var(--color-ink); border: 1px solid var(--color-line-2); }
 .btn-ghost:hover { border-color: rgba(255, 255, 255, 0.4); background: rgba(255, 255, 255, 0.04); }
 .btn .arr { transition: transform 240ms var(--ease-out); }
@@ -85,7 +81,7 @@ html.lenis, html.lenis body { height: auto; }
 .link { background: linear-gradient(currentColor, currentColor) 0 100% / 0 1px no-repeat; transition: background-size 260ms var(--ease-out), color 240ms var(--ease-ui); text-decoration: none; }
 .link:hover { background-size: 100% 1px; }
 
-:focus-visible { outline: 3px solid var(--color-wind); outline-offset: 3px; border-radius: 8px; }
+:focus-visible { outline: 2px solid var(--color-ink); outline-offset: 3px; border-radius: 8px; }
 .btn:focus-visible { border-radius: 999px; }
 
 .skip { position: fixed; left: 16px; top: -60px; z-index: 100; background: var(--color-ink); color: #000; padding: 10px 16px; border-radius: 999px; font-weight: 600; }
@@ -94,7 +90,7 @@ html.lenis, html.lenis body { height: auto; }
 /* шапка: стекло только здесь */
 .hdr { transition: background-color 300ms var(--ease-ui), border-color 300ms var(--ease-ui); border-bottom: 1px solid transparent; }
 .hdr .hdr-row { height: 64px; transition: height 300ms var(--ease-out); }
-.hdr.is-scrolled { background: rgba(0, 0, 0, 0.6); -webkit-backdrop-filter: blur(24px) saturate(1.4); backdrop-filter: blur(24px) saturate(1.4); border-color: var(--color-line); }
+.hdr.is-scrolled { background: rgba(10, 12, 11, 0.72); -webkit-backdrop-filter: blur(24px) saturate(1.4); backdrop-filter: blur(24px) saturate(1.4); border-color: var(--color-line); }
 .hdr.is-scrolled .hdr-row { height: 52px; }
 
 /* поверхности: бордер 1px + inset-подсветка вместо тени */
@@ -105,27 +101,11 @@ html.lenis, html.lenis body { height: auto; }
 .frame { background: var(--color-card); border: 1px solid var(--color-line); border-radius: 24px; padding: 8px; }
 .frame-in { background: var(--color-card-2); border-radius: 16px; overflow: hidden; }
 
-/* bento: hover -3px, бордер ярче, свет за курсором */
-.tile {
-  position: relative; overflow: hidden; border-radius: 20px; background: var(--color-card);
-  border: 1px solid rgba(255, 255, 255, 0.1);
-  box-shadow: inset 0 -20px 80px -20px rgba(255, 255, 255, 0.08);
-  transition: transform 240ms var(--ease-out), border-color 240ms var(--ease-ui);
-}
-.tile::after {
-  content: ""; position: absolute; inset: 0; pointer-events: none; opacity: 0; transition: opacity 240ms var(--ease-ui);
-  background: radial-gradient(240px circle at var(--mx, 50%) var(--my, 50%), rgba(255, 255, 255, 0.08), transparent);
-}
-@media (hover: hover) {
-  .tile:hover { transform: translateY(-3px); border-color: var(--color-line-2); }
-  .tile:hover::after { opacity: 1; }
-}
-
 /* потоки на схемах */
 @keyframes dw-dash { to { stroke-dashoffset: -40; } }
 .dash-flow { stroke-dasharray: 5 5; animation: dw-dash 1.6s linear infinite; }
 
-/* ползунок ветра: нейтральная дорожка, синяя заливка до бегунка */
+/* ползунок ветра: нейтральная дорожка, белая заливка до бегунка */
 .wind-range { -webkit-appearance: none; appearance: none; width: 100%; height: 44px; background: transparent; cursor: pointer; --fill: 38%; }
 .wind-range::-webkit-slider-runnable-track { height: 4px; border-radius: 99px; background: linear-gradient(90deg, var(--color-wind) var(--fill), rgba(255, 255, 255, 0.16) var(--fill)); }
 .wind-range::-moz-range-track { height: 4px; border-radius: 99px; background: rgba(255, 255, 255, 0.16); }
@@ -134,11 +114,8 @@ html.lenis, html.lenis body { height: auto; }
 .wind-range::-moz-range-thumb { width: 26px; height: 26px; border: 0; border-radius: 50%; background: var(--color-ink); }
 .wind-range:active::-webkit-slider-thumb { transform: scale(1.12); }
 .wind-range:focus-visible { outline: none; }
-.wind-range:focus-visible::-webkit-slider-thumb { box-shadow: 0 0 0 3px #000, 0 0 0 6px var(--color-wind); }
-.wind-range:focus-visible::-moz-range-thumb { box-shadow: 0 0 0 3px #000, 0 0 0 6px var(--color-wind); }
-
-/* маркер пчёл: ореол мёда (Ayan) */
-.bee-dot { background: radial-gradient(circle, var(--color-bee-glow) 0%, var(--color-bee) 70%); box-shadow: 0 0 0 4px rgba(244, 183, 64, 0.22); }
+.wind-range:focus-visible::-webkit-slider-thumb { box-shadow: 0 0 0 3px var(--color-bg), 0 0 0 5px var(--color-ink); }
+.wind-range:focus-visible::-moz-range-thumb { box-shadow: 0 0 0 3px var(--color-bg), 0 0 0 5px var(--color-ink); }
 
 /* FAQ на details: плюс поворачивается на 45 градусов */
 .faq summary { list-style: none; cursor: pointer; }
@@ -152,9 +129,6 @@ html.lenis, html.lenis body { height: auto; }
   .faq details[open]::details-content { block-size: auto; }
 }
 
-@keyframes dw-float { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-8px); } }
-.logo-float { animation: dw-float 5s ease-in-out infinite; }
-
 /* reveal главных блоков секции по скроллу (CSS scroll-driven, без поддержки - сразу видно) */
 @keyframes dw-reveal { from { opacity: 0; transform: translateY(40px); } to { opacity: 1; transform: none; } }
 @supports (animation-timeline: view()) {
@@ -164,7 +138,7 @@ html.lenis, html.lenis body { height: auto; }
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .logo-float, .dash-flow { animation: none; }
-  .btn, .btn .arr, .link, .tile, .tile::after, .hdr, .hdr .hdr-row, .faq .plus { transition: none; }
+  .dash-flow { animation: none; }
+  .btn, .btn .arr, .link, .hdr, .hdr .hdr-row, .faq .plus { transition: none; }
   .faq details::details-content { transition: none; }
 }

@@ -57,7 +57,9 @@ const C = {
   red: new THREE.Color(cssColor('--color-risk', '#e5534b')),
   pollen: new THREE.Color(cssColor('--color-bee', '#f4b740')),
   safe: new THREE.Color(cssColor('--color-accent', '#5ec8b4')),
-  /** спокойный буфер пасеки: мёд, при риске краснеет */
+  /** очаг до обработки: белый контур (палитра «Две краски») */
+  spot: new THREE.Color('#f2f4f3'),
+  /** спокойный буфер пасеки: белый, под облаком становится оранжевым */
   hive: new THREE.Color(cssColor('--color-bee', '#f4b740')),
   wind: new THREE.Color(cssColor('--color-wind', '#6aa9d6')),
 };
@@ -77,8 +79,8 @@ function sunflowerGeometry() {
   const stem = paint(new THREE.CylinderGeometry(0.018, 0.026, 0.56, 5, 1, true).translate(0, 0.28, 0), '#3d6b2a');
   const leaf = paint(new THREE.ConeGeometry(0.13, 0.03, 4).rotateZ(Math.PI / 2).translate(0.09, 0.32, 0), '#3f8f3a');
   const leaf2 = paint(new THREE.ConeGeometry(0.12, 0.03, 4).rotateZ(-Math.PI / 2).translate(-0.08, 0.44, 0), '#46a042');
-  const head = paint(new THREE.CylinderGeometry(0.12, 0.1, 0.03, 9), '#f5b51f');
-  const disc = paint(new THREE.CylinderGeometry(0.06, 0.06, 0.035, 9).translate(0, 0.004, 0), '#3a2412');
+  const head = paint(new THREE.CylinderGeometry(0.1, 0.09, 0.05, 9), '#7f9b3c'); // бутон: корзинка ещё зелёная, до цветения
+  const disc = paint(new THREE.CylinderGeometry(0.05, 0.05, 0.055, 9).translate(0, 0.004, 0), '#4f6a26');
   const face = mergeGeometries([head, disc])!;
   face.rotateZ(-0.9).translate(0.04, 0.6, 0);
   return mergeGeometries([stem, leaf, leaf2, face])!;
@@ -257,7 +259,7 @@ function Hives({ hives, stateRef }: { hives: Spot[]; stateRef: MutableRefObject<
           <group key={i} position={[h.x, y, h.z]}>
             <mesh position={[0, 0.2, 0]} castShadow>
               <boxGeometry args={[0.36, 0.3, 0.3]} />
-              <meshStandardMaterial color={i % 2 ? '#d9dee4' : '#4a7fb5'} roughness={0.7} />
+              <meshStandardMaterial color={i % 2 ? '#d9dee4' : '#9aa19d'} roughness={0.7} />
             </mesh>
             <mesh position={[0, 0.39, 0]}>
               <boxGeometry args={[0.42, 0.06, 0.36]} />
@@ -326,7 +328,7 @@ function Hotspots({ hotspots, stateRef }: { hotspots: Spot[]; stateRef: MutableR
   const col = useMemo(() => new THREE.Color(), []);
   useFrame(({ clock }) => {
     const s = stateRef.current;
-    col.copy(C.red).lerp(C.safe, s.covered);
+    col.copy(C.spot).lerp(C.safe, s.covered);
     const blink = 0.75 + 0.25 * Math.sin(clock.elapsedTime * 3);
     mats.current.forEach((m) => m && (m.color.copy(col), (m.opacity = 0.95 * blink)));
     fills.current.forEach((m) => m && (m.color.copy(col), (m.opacity = 0.1 + 0.12 * s.covered)));
@@ -381,7 +383,7 @@ function ReleaseMarks({ releases, stateRef }: { releases: Release[]; stateRef: M
               start={[r.x, top, r.z]}
               end={[r.target.x, ty, r.target.z]}
               mid={mid}
-              color="#a6e6d9"
+              color={C.mint}
               lineWidth={2}
               dashed
               dashSize={0.22}
@@ -783,8 +785,9 @@ export default function FieldScene({
   className,
   label = 'Трёхмерная модель поля: агродрон, облако препарата, ветер и пасека',
   frameKey,
+  onReady,
   ...rest
-}: FieldSceneProps) {
+}: FieldSceneProps & { onReady?: () => void }) {
   const ownRef = useRef<FieldState>(defaultFieldState(rest));
   const stateRef = extRef ?? ownRef;
   if (!extRef) Object.assign(ownRef.current, rest);
@@ -798,6 +801,7 @@ export default function FieldScene({
         camera={{ fov: 38, near: 0.1, far: 120, position: [13, 10.5, 15] }}
         gl={{ antialias: false, powerPreference: 'high-performance', alpha: false, stencil: false }}
         frameloop={active ? (still ? 'demand' : 'always') : 'never'}
+        onCreated={() => onReady && requestAnimationFrame(() => requestAnimationFrame(onReady))}
       >
         <SceneContents
           quality={quality}
