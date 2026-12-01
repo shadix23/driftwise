@@ -338,14 +338,54 @@ export function analyze(
 }
 
 /** уменьшает картинку до рабочего размера и отдаёт пиксели */
+/**
+ * Уменьшение снимка до рабочей ширины усреднением блоков (area). Одинаково в браузере и в node (scripts/numbers.ts),
+ * поэтому числа в приложении и в документах совпадают. Простое drawImage с уменьшением в 4 раза даёт алиасинг и ложные мелкие очаги.
+ */
+export function downsample(src: Uint8ClampedArray, sw: number, sh: number, width = WORK_W) {
+  const w = Math.min(width, sw);
+  const h = Math.round((sh / sw) * w);
+  const out = new Uint8ClampedArray(w * h * 4);
+  const fx = sw / w;
+  const fy = sh / h;
+  for (let y = 0; y < h; y++) {
+    const y0 = Math.floor(y * fy);
+    const y1 = Math.max(y0 + 1, Math.floor((y + 1) * fy));
+    for (let x = 0; x < w; x++) {
+      const x0 = Math.floor(x * fx);
+      const x1 = Math.max(x0 + 1, Math.floor((x + 1) * fx));
+      let r = 0, g = 0, b = 0, a = 0;
+      for (let yy = y0; yy < y1; yy++)
+        for (let xx = x0; xx < x1; xx++) {
+          const i = (yy * sw + xx) * 4;
+          r += src[i];
+          g += src[i + 1];
+          b += src[i + 2];
+          a += src[i + 3];
+        }
+      const n = (y1 - y0) * (x1 - x0);
+      const o = (y * w + x) * 4;
+      out[o] = r / n;
+      out[o + 1] = g / n;
+      out[o + 2] = b / n;
+      out[o + 3] = a / n;
+    }
+  }
+  return { width: w, height: h, data: out };
+}
+
 export function toImageData(img: HTMLImageElement, width = WORK_W): ImageData {
-  const h = Math.round((img.naturalHeight / img.naturalWidth) * width);
+  // большие фото с телефона сначала ужимаем браузером до 4 рабочих ширин (демо-снимки 1536 px идут без этого шага)
+  const k = Math.min(1, (width * 4) / img.naturalWidth);
+  const sw = Math.round(img.naturalWidth * k);
+  const sh = Math.round(img.naturalHeight * k);
   const c = document.createElement('canvas');
-  c.width = width;
-  c.height = h;
+  c.width = sw;
+  c.height = sh;
   const ctx = c.getContext('2d', { willReadFrequently: true })!;
-  ctx.drawImage(img, 0, 0, width, h);
-  return ctx.getImageData(0, 0, width, h);
+  ctx.drawImage(img, 0, 0, sw, sh);
+  const d = downsample(ctx.getImageData(0, 0, sw, sh).data, sw, sh, width);
+  return new ImageData(d.data, d.width, d.height);
 }
 
 export const CLASS_INFO: Record<DetClass, { label: string; color: string }> = {
