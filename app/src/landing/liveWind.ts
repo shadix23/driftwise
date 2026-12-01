@@ -1,18 +1,22 @@
-// Живой ветер и ближайшее пчелобезопасное окно над демо-полем для карточки hero.
-// Только чтение движка погоды (src/engine/weather.ts), прогноз Open-Meteo из браузера.
+// Живой ветер над демо-полем для мелкой строки в карточке hero.
+// Главные числа карточки - условия демо-поля (DEMO_WX), чтобы не спорить с сюжетом.
+// Живое окно не показываем: в межсезонье пчёлы не летают, и правило даёт окно почти на сутки, это читается как ошибка.
 import { useEffect, useState } from 'react';
-import { dirName, fetchLive, windows } from '../engine/weather';
-import type { Scene } from '../engine/types';
+import { dirName, fetchLive } from '../engine/weather';
 
 export const FIELD_LAT = 54.78;
 export const FIELD_LON = 69.05;
 
+/**
+ * Условия демо-сцены «Подсолнечник» в 21:00 (seedForecast в engine/weather.ts, тот же расчёт, что в приложении):
+ * ветер 2,6 м/с с востока, окно по правилам 21:00-24:00. Совпадает с hackathon/03-pitch-brief.md.
+ */
+export const DEMO_WX = { hour: '21:00', wind: 2.6, dir: 88, window: '21:00-24:00' };
+
 export type LiveWind =
   | { state: 'loading' }
   | { state: 'error' }
-  | { state: 'ok'; wind: number; dir: number; dirName: string; window: string | null };
-
-const pad = (n: number) => String(n % 24).padStart(2, '0');
+  | { state: 'ok'; wind: number; dir: number; dirName: string };
 
 export function useLiveWind(): LiveWind {
   const [v, setV] = useState<LiveWind>({ state: 'loading' });
@@ -24,16 +28,7 @@ export function useLiveWind(): LiveWind {
       .then((hours) => {
         if (!hours.length) throw new Error('empty');
         const now = hours[0];
-        const scene = { kind: 'field', windSource: 'forecast' } as unknown as Scene;
-        const w = windows(hours, scene)[0];
-        let label: string | null = null;
-        if (w) {
-          const a = hours[w.start];
-          const b = hours[w.end];
-          const day = a.t.slice(0, 10) === now.t.slice(0, 10) ? 'сегодня' : 'завтра';
-          label = w.start === 0 ? `открыто до ${pad(b.hour + 1)}:00` : `${day} ${pad(a.hour)}:00-${pad(b.hour + 1)}:00`;
-        }
-        if (alive) setV({ state: 'ok', wind: now.wind, dir: now.windDir, dirName: dirName(now.windDir), window: label });
+        if (alive) setV({ state: 'ok', wind: now.wind, dir: now.windDir, dirName: dirName(now.windDir) });
       })
       .catch(() => alive && setV({ state: 'error' }))
       .finally(() => clearTimeout(timer));

@@ -760,6 +760,9 @@ function Invalidate({ frameKey }: { frameKey?: number | string }) {
 
 /* ---------- сцена целиком ---------- */
 
+/** нижний цвет полусферы: чуть светлее токена ground-light, чтобы тени поля не проваливались в чёрное */
+const MOON_GROUND = new THREE.Color(P.groundLight).lerp(new THREE.Color(P.sky), 0.28);
+
 function SceneContents(props: Required<Pick<FieldSceneProps, 'quality' | 'camera' | 'still'>> & {
   stateRef: MutableRefObject<FieldState>;
   hotspots: Spot[];
@@ -772,9 +775,10 @@ function SceneContents(props: Required<Pick<FieldSceneProps, 'quality' | 'camera
     <>
       <color attach="background" args={[C.bg]} />
       <fog attach="fog" args={[C.bg, 20, 46]} />
-      <hemisphereLight args={[P.sky, P.groundLight, 0.75]} />
-      <directionalLight position={[-14, 9, -9]} intensity={1.15} color={P.key} />
-      <directionalLight position={[10, 12, 8]} intensity={0.45} color={P.fill} />
+      {/* лунный свет: сцена остаётся ночной, но бутоны, очаги и ульи читаются */}
+      <hemisphereLight args={[P.sky, MOON_GROUND, 1.45]} />
+      <directionalLight position={[-14, 9, -9]} intensity={2.1} color={P.key} />
+      <directionalLight position={[10, 12, 8]} intensity={0.85} color={P.fill} />
       <Ground />
       <Treeline quality={quality} />
       <House />
@@ -791,12 +795,12 @@ function SceneContents(props: Required<Pick<FieldSceneProps, 'quality' | 'camera
         <EffectComposer multisampling={4} enableNormalPass={false}>
           <DepthOfField focusDistance={0.02} focalLength={0.06} bokehScale={1.6} />
           <Bloom mipmapBlur intensity={0.85} luminanceThreshold={0.72} luminanceSmoothing={0.25} />
-          <Vignette offset={0.28} darkness={0.72} />
+          <Vignette offset={0.3} darkness={0.55} />
         </EffectComposer>
       ) : (
         <EffectComposer multisampling={0} enableNormalPass={false}>
           <Bloom mipmapBlur intensity={0.8} luminanceThreshold={0.72} luminanceSmoothing={0.25} />
-          <Vignette offset={0.28} darkness={0.72} />
+          <Vignette offset={0.3} darkness={0.55} />
         </EffectComposer>
       )}
       <Invalidate frameKey={frameKey} />
@@ -833,7 +837,10 @@ export default function FieldScene({
         camera={{ fov: 38, near: 0.1, far: 120, position: [13, 10.5, 15] }}
         gl={{ antialias: false, powerPreference: 'high-performance', alpha: false, stencil: false }}
         frameloop={active ? (still ? 'demand' : 'always') : 'never'}
-        onCreated={() => onReady && requestAnimationFrame(() => requestAnimationFrame(onReady))}
+        onCreated={({ gl }) => {
+          gl.toneMappingExposure = 1.2;
+          if (onReady) requestAnimationFrame(() => requestAnimationFrame(onReady));
+        }}
       >
         <SceneContents
           quality={quality}

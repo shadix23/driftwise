@@ -9,7 +9,6 @@ import { NUM, ru } from './story';
 const FieldScene = lazy(() => import('../three/FieldScene'));
 const GlobeScene = lazy(() => import('../three/GlobeScene'));
 
-const FAO = 'https://www.fao.org/newsroom/detail/Pollinators-vital-to-our-food-supply-under-threat/en';
 const GH = 'https://github.com/shadix23/driftwise';
 
 /* общие значки статуса: цвет никогда не один */
@@ -48,7 +47,7 @@ export function WindOverKz() {
         <div className="md:col-span-5">
           <h2 className="h2">Над Казахстаном ветер меняется каждый час.</h2>
           <p className="lead mt-6 max-w-[40ch]">
-            Так дул приземный ветер 18 июля 2025 года в 14:00 по Алматы, в сезон обработок подсолнечника. У демо-поля на севере он шёл с юго-запада, около 3&nbsp;м/с, и именно его DriftWise берёт в расчёт сноса.
+            18 июля 2025, 14:00. У демо-поля ветер с юго-запада, около 3&nbsp;м/с.
           </p>
           <p className="mt-6 text-[14px] text-ink-3">Open-Meteo, реанализ ERA5, 10 м, сетка 2,5°</p>
         </div>
@@ -224,10 +223,10 @@ export function WindLab() {
 /* ---------- 3. Как это работает: 4 шага, линия прорисовывается по скроллу ---------- */
 
 const STEPS = [
-  { n: '01', t: 'Снимок', d: 'Фото поля с дрона. Зрение работает прямо в браузере, без сети.' },
-  { n: '02', t: 'Очаги', d: 'Индекс ExG и порог Оцу находят больные участки, VLM уточняет диагноз по фото.' },
-  { n: '03', t: 'Снос и план', d: 'Модель частиц ведёт каждую каплю по ветру, оптимизатор ставит точки выпуска.' },
-  { n: '04', t: 'Задание', d: 'Пчелобезопасное окно и файл для дрона: точки, курс и литры.' },
+  { n: '01', t: 'Снимок', d: 'Фото поля с дрона, разбор прямо в браузере.' },
+  { n: '02', t: 'Очаги', d: 'Подсвечиваем подозрительные участки, агроном подтверждает очаги.' },
+  { n: '03', t: 'Снос и план', d: 'Модель ведёт капли по ветру и ставит точки выпуска.' },
+  { n: '04', t: 'Задание', d: 'Вечернее окно без пчёл и файл для дрона.' },
 ];
 
 const HOT = [
@@ -313,7 +312,7 @@ export function HowItWorks() {
                 </svg>
               </div>
               <figcaption className="mt-4 text-[15px] text-ink-2" style={on(3)}>
-                <span className="text-hit">Окно: вечер, 2,7 м/с.</span> Задание для дрона в KML, GeoJSON или CSV.
+                <span className="text-hit">Окно: вечер, 2,6 м/с.</span> Файл KML, GeoJSON или CSV.
               </figcaption>
             </figure>
           </div>
@@ -338,7 +337,7 @@ export function Numbers() {
   return (
     <section id="numbers" className="sec relative bg-bg">
       <div className="wrap relative">
-        <h2 className="h2">Столько раствора уходит на демо-поле 420 на 280 м.</h2>
+        <h2 className="h2">Столько раствора уходит на одно поле.</h2>
         {/* сданный момент: одна пара чисел, зелёное против кораллового */}
         <div ref={ref} className="mt-12 grid items-end gap-x-6 gap-y-8 md:grid-cols-12">
           <div className="md:col-span-7">
@@ -346,7 +345,7 @@ export function Numbers() {
               <NumberFlow value={on ? NUM.smart : 0} locales="ru-RU" format={fmt} animated={!reduced} />
               <span className="ml-3 text-[0.34em] tracking-[-0.01em]">л</span>
             </p>
-            <p className="m-0 mt-4 text-[17px] text-ink-2">DriftWise, три очага закрыты на {NUM.covSmart}%</p>
+            <p className="m-0 mt-4 text-[17px] text-ink-2">DriftWise, точечно</p>
           </div>
           <div className="md:col-span-5">
             <p className="m-0 inline-block border-b-2 border-dashed border-miss/70 pb-1 text-[clamp(52px,6.4vw,92px)] font-medium leading-[0.9] tracking-[-0.04em] text-miss tnum">
@@ -406,17 +405,7 @@ export function Numbers() {
             />
           </div>
         </div>
-        <p className="mt-8 max-w-[62ch] text-[17px] leading-[1.5] text-ink-2">
-          Если лечить точечно, но без учёта ветра, очаги закрыты на {NUM.covNaive}% вместо {NUM.covSmart}%: ветер уносит облако на {NUM.shiftM}&nbsp;м. DriftWise выпускает на столько же против ветра.
-        </p>
-        <p className="mt-4 text-[15px] text-ink-2">
-          Цифры посчитаны моделью на демо-снимке.{' '}
-          <span className="text-ink-2">Треть мирового урожая зависит от опылителей,</span>{' '}
-          <a href={FAO} target="_blank" rel="noreferrer" className="underline decoration-line-2 underline-offset-4 hover:text-ink">
-            FAO, IPBES 2016
-          </a>
-          .
-        </p>
+        <p className="mt-8 text-[15px] text-ink-3">Расчёт модели на демо-поле 420 × 280 м, не полевой замер.</p>
       </div>
     </section>
   );
@@ -450,9 +439,10 @@ export function People() {
 /* ---------- 7. Вопросы и честные пределы ---------- */
 
 const FAQ = [
-  { q: 'Экономия измерена в поле?', a: `Нет. ${ru(NUM.smart)} л против ${ru(NUM.blanket)} л посчитаны моделью на демо-снимке. Полевые замеры впереди.` },
-  { q: 'Насколько точна модель сноса?', a: 'Она упрощённая: спектр капель, оседание, порывы. Сверка по ISO 22866 впереди.' },
-  { q: 'Как находятся очаги?', a: 'Индекс ExG, порог Оцу и правила по цвету. На демо-снимке находятся три очага. YOLO-seg ещё не дообучен.' },
+  { q: 'Экономия измерена в поле?', a: 'Нет, это расчёт модели на демо-поле. Полевые замеры впереди.' },
+  { q: 'Насколько точна модель сноса?', a: 'Модель упрощённая. Сверка по ISO 22866 впереди.' },
+  { q: 'Очаги находит программа?', a: 'Нет, только подсвечивает подозрительные участки. Очаги подтверждает агроном.' },
+  { q: 'Есть своя нейросеть?', a: 'Для сорняков: IoU 0,28 на отложенных снимках одного поля. Без агронома ей не доверяем.' },
   { q: 'Можно лететь только по подсказке?', a: 'Нет. Этикетка препарата и закон важнее подсказки.' },
 ];
 
@@ -490,7 +480,7 @@ export function Close() {
         {/* стекло 2 из 2: рифлёная плита со светом синего, коралла и зелёного */}
         <div className="ribbed px-6 py-14 md:px-16 md:py-24">
           <h2 className="h1-display m-0 max-w-[20ch]">Подвиньте ветер и посмотрите план.</h2>
-          <p className="lead mt-6 max-w-[40ch]">Демо открывается в браузере, без установки. Поле, ветер и пасека уже на месте.</p>
+          <p className="lead mt-6 max-w-[40ch]">Открывается в браузере, без установки.</p>
           <div className="mt-10 flex flex-wrap items-center gap-x-6 gap-y-3">
             <a href="/app" className="btn btn-primary">
               Открыть демо-поле <ArrowUpRight className="arr" aria-hidden />

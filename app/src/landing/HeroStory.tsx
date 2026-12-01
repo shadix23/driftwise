@@ -7,7 +7,8 @@ import { AnimatePresence, motion, useMotionValueEvent, useScroll } from 'motion/
 import NumberFlow from '@number-flow/react';
 import { ArrowUpRight } from 'lucide-react';
 import Aurora from './Aurora';
-import { useLiveWind, type LiveWind } from './liveWind';
+import { DEMO_WX, useLiveWind, type LiveWind } from './liveWind';
+import { dirName } from '../engine/weather';
 import { defaultFieldState, smooth, type FieldState } from '../three/field';
 import { hasWebGL, useMedia, useQuality, useReducedMotion } from './env';
 import { FIELD_POSTER, NUM, STORY_VIDEO, ru, type StoryVideo } from './story';
@@ -141,12 +142,7 @@ export default function HeroStory() {
         <LiquidGlassDefs />
 
         <div hidden={POSTER_MODE} className="wrap relative flex h-full flex-col pt-16">
-          {/* верхняя рейка */}
-          <div className="flex items-center justify-between gap-4 py-4">
-            <p className="cap m-0">Ночная обработка подсолнечника</p>
-          </div>
-
-          <WindCard live={live} warp={chromium} className="mt-1 md:absolute md:right-0 md:top-[92px] md:mt-0 md:w-[280px]" />
+          <WindCard live={live} warp={chromium} className="mt-4 md:absolute md:right-0 md:top-[96px] md:mt-0 md:w-[280px]" />
 
           <div className="flex flex-1 flex-col justify-end pb-6 md:justify-center md:pb-0">
             <div className="grid items-end gap-6 md:grid-cols-12 md:gap-x-6">
@@ -162,8 +158,8 @@ export default function HeroStory() {
                         <span className="ln"><motion.span {...line(0)}>Препарат на очаг.</motion.span></span>
                         <span className="ln"><motion.span {...line(1)}>Облако мимо ульев.</motion.span></span>
                       </h1>
-                      <motion.p {...step(2)} className="mt-6 hidden max-w-[44ch] text-[clamp(16px,1.2vw,18px)] md:block leading-[1.55] text-ink-2">
-                        Подсолнечник лечат в бутонах, пока пчёлы не вышли на цветок. DriftWise находит очаги на снимке с дрона и выбирает, откуда брызгать, чтобы ветер донёс препарат на очаг, а не на пасеку.
+                      <motion.p {...step(2)} className="mt-5 max-w-[40ch] md:max-w-none text-[15px] leading-[1.5] text-ink-2 md:text-[16px]">
+                        Выбираем, откуда брызгать, чтобы ветер донёс препарат на очаг, а не на пасеку.
                       </motion.p>
                       <motion.div {...step(3)} className="mt-8 flex flex-wrap items-center gap-3">
                         <a href="/app" className="btn btn-primary">
@@ -174,7 +170,7 @@ export default function HeroStory() {
                         </a>
                       </motion.div>
                       <motion.p {...step(4)} className="mt-5 text-[15px] text-ink-2">
-                        <span className="tnum font-medium text-hit">{ru(NUM.smart)} л</span> вместо <span className="tnum font-medium text-miss">{ru(NUM.blanket)} л</span> на демо-поле, расчёт модели
+                        <span className="tnum font-medium text-hit">{ru(NUM.smart)} л</span> вместо <span className="tnum font-medium text-miss">{ru(NUM.blanket, 0)} л</span>
                       </motion.p>
                     </>
                   ) : (
@@ -199,17 +195,12 @@ export default function HeroStory() {
             </div>
           </div>
 
-          {/* нижняя рейка: факт о поле и шаги сюжета */}
-          <div className="flex items-center justify-between gap-6 border-t border-line py-4 pb-[max(16px,env(safe-area-inset-bottom))]">
-            <p className="cap m-0 hidden md:block">Демо-поле 420 × 280 м, 3 очага, пасека</p>
-            <ol className="m-0 flex list-none gap-5 p-0 text-[12px] font-medium uppercase tracking-[0.2em]" aria-hidden>
-              {STEPS.map((t, i) => (
-                <li key={t} className="transition-colors duration-300" style={{ color: i === beat ? 'var(--color-ink)' : 'var(--color-ink-3)' }}>
-                  {t}
-                </li>
-              ))}
-            </ol>
-          </div>
+          {/* тонкий индикатор сюжета без подписей */}
+          <ol className="m-0 flex list-none gap-1.5 p-0 py-5 pb-[max(20px,env(safe-area-inset-bottom))]" aria-hidden>
+            {STEPS.map((t, i) => (
+              <li key={t} className="h-[2px] w-6 rounded-full transition-colors duration-300" style={{ background: i === beat ? 'var(--color-ink)' : 'var(--color-ink-3)', opacity: i === beat ? 1 : 0.45 }} />
+            ))}
+          </ol>
         </div>
       </div>
     </section>
@@ -267,44 +258,37 @@ function LiquidGlassDefs() {
   );
 }
 
-/** Стеклянная карточка с живым ветром над демо-полем и ближайшим окном обработки. */
+/** Стеклянная карточка: условия демо-поля (числа сюжета) и мелкой строкой живой ветер над тем же полем. */
 function WindCard({ live, warp, className = '' }: { live: LiveWind; warp: boolean; className?: string }) {
+  const d = DEMO_WX;
   return (
-    <div className={`glass ${warp ? 'lg-warp' : ''} px-4 py-3 md:px-5 md:py-4 ${className}`} role="status" aria-live="polite">
-      <p className="m-0 hidden text-[14px] text-ink-2 md:block">Ветер над демо-полем</p>
-      {live.state === 'loading' && (
-        <>
-          <p className="m-0 mt-1 text-[28px] font-medium leading-tight tracking-[-0.02em] text-ink-3 tnum">-,- м/с</p>
-          <p className="m-0 mt-1 text-[14px] text-ink-2">Загружаем прогноз</p>
-        </>
-      )}
-      {live.state === 'error' && (
-        <>
-          <p className="m-0 mt-1 text-[20px] font-medium leading-tight text-ink">Прогноз недоступен</p>
-          <p className="m-0 mt-1 text-[14px] text-ink-2">В демо ветер 3,0 м/с, окно вечером</p>
-        </>
-      )}
-      {live.state === 'ok' && (
-        <>
-          <p className="m-0 flex items-baseline gap-3 text-[22px] font-medium md:mt-1 md:text-[28px] leading-tight tracking-[-0.02em] text-ink tnum">
-            {ru(live.wind)} м/с
-            <svg viewBox="0 0 16 16" className="h-4 w-4 self-center text-ink-2" style={{ transform: `rotate(${live.dir + 180}deg)` }} aria-hidden>
-              <path d="M8 2v12M8 2l-4 4M8 2l4 4" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" />
-            </svg>
-          </p>
-          <p className="m-0 mt-1 text-[14px] text-ink-2">
-            <span className="md:hidden">Ветер над полем, </span>
-            {live.dirName}, {Math.round(live.dir)}°.{' '}
-            {live.window ? (
-              <>
-                Окно <span className="whitespace-nowrap text-hit">{live.window}</span>
-              </>
-            ) : (
-              'Окна в ближайшие двое суток нет'
-            )}
-          </p>
-        </>
-      )}
+    <div className={`glass ${warp ? 'lg-warp' : ''} px-4 py-3 md:px-5 md:py-4 ${className}`}>
+      <p className="m-0 hidden text-[14px] text-ink-2 md:block">Демо-поле, вечер {d.hour}</p>
+      <p className="m-0 flex items-baseline gap-3 text-[22px] font-medium md:mt-1 md:text-[28px] leading-tight tracking-[-0.02em] text-ink tnum">
+        {ru(d.wind)} м/с
+        <svg viewBox="0 0 16 16" className="h-4 w-4 self-center text-ink-2" style={{ transform: `rotate(${d.dir + 180}deg)` }} aria-hidden>
+          <path d="M8 2v12M8 2l-4 4M8 2l4 4" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" />
+        </svg>
+      </p>
+      <p className="m-0 mt-1 text-[14px] text-ink-2">
+        <span className="md:hidden">Демо-поле, {d.hour}, </span>
+        {dirName(d.dir)}, {d.dir}°. Окно <span className="whitespace-nowrap text-hit">{d.window}</span>
+      </p>
+      <p className="m-0 mt-2 border-t border-white/10 pt-2 text-[13px] text-ink-3 tnum" role="status" aria-live="polite">
+        {live.state === 'loading' && 'Сейчас над полем: загружаем'}
+        {live.state === 'error' && 'Живой прогноз сейчас недоступен'}
+        {live.state === 'ok' && (
+          <>
+            Сейчас над полем: {ru(live.wind)} м/с, {live.dirName}
+            <span className="block">
+              прогноз{' '}
+              <a href="https://open-meteo.com/" target="_blank" rel="noreferrer" className="text-ink-2 underline decoration-white/25 underline-offset-2 hover:text-ink">
+                Open-Meteo
+              </a>
+            </span>
+          </>
+        )}
+      </p>
     </div>
   );
 }
