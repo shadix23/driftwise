@@ -1,47 +1,56 @@
 @import "tailwindcss";
 
-/* DriftWise: тёмная графит-зелёная основа, зелёный главный, цвет только по смыслу:
-   облако оранжевое, очаг и риск красный, ульи жёлтые, ветер и вода синие. */
+/* DriftWise: стиль Siriva и Ayan (design/style-from-siriva-ayan.md). Нейтрально-чёрная шкала без зелёного оттенка,
+   один мятный акцент; цвет только по смыслу: облако терракот, риск красный (линия и значок), пчёлы мёд, ветер и вода синие.
+   Все цвета интерфейса, карты и канваса берутся отсюда: смена палитры = правка этого блока. */
 @theme {
-  --color-bg: #0C1310;
-  --color-surface: #131D18;
-  --color-surface-2: #1A2620;
-  --color-line: rgba(255,255,255,0.08);
-  --color-line-2: rgba(255,255,255,0.16);
-  --color-ink: #EAF2EC;
-  --color-ink-2: #C2D0C7;
-  --color-ink-3: #8FA398;
-  --color-night: #070C09;
-  --color-night-2: #0F1813;
-  --color-leaf: #34C77B;
-  --color-leaf-soft: rgba(52,199,123,0.14);
-  --color-pollen: #FFC83D;
-  --color-pollen-ink: #FFD772;
-  --color-pollen-soft: rgba(255,200,61,0.12);
-  --color-rust: #FF5A4E;
-  --color-rust-soft: rgba(255,90,78,0.14);
-  --color-plume: #FF8A3D;
-  --color-plume-soft: rgba(255,138,61,0.14);
-  --color-safe: #34C77B;
-  --color-wind: #5AA9FF;
-  --color-mist: #34C77B;
-  --color-mist-soft: rgba(52,199,123,0.14);
-  --color-water: #5AA9FF;
-  --color-forest: #34C77B;
-  --color-forest-ink: #04140B;
-  --color-forest-btn: #04140B;
+  --color-bg: #000000;
+  --color-surface: #111111;
+  --color-surface-2: #191919;
+  --color-line: rgba(255,255,255,0.106);
+  --color-line-2: rgba(255,255,255,0.173);
+  --color-ink: #EEEEEE;
+  --color-ink-2: #B4B4B4;
+  --color-ink-3: #8F8F8F;
+  --color-night: #000000;
+  --color-night-2: #0A0A0A;
+  --color-leaf: #5EC8B4;
+  --color-leaf-hover: #7DD6C5;
+  --color-leaf-soft: rgba(94,200,180,0.14);
+  --color-pollen: #F4B740;
+  --color-pollen-ink: #FFE38A;
+  --color-pollen-glow: #FFE38A;
+  --color-pollen-soft: rgba(244,183,64,0.14);
+  --color-rust: #E5534B;
+  --color-rust-soft: rgba(229,83,75,0.14);
+  --color-plume: #E0906F;
+  --color-plume-soft: rgba(224,144,111,0.14);
+  --color-necrosis: #B8443D;
+  --color-mildew: #DADADA;
+  --color-weed: #A592E8;
+  --color-tip: #191919;
+  --color-safe: #7BD88F;
+  --color-ok: #7BD88F;
+  --color-wind: #6AA9D6;
+  --color-mist: #5EC8B4;
+  --color-mist-soft: rgba(94,200,180,0.14);
+  --color-water: #6AA9D6;
+  --color-forest: #5EC8B4;
+  --color-forest-ink: #000000;
+  --color-forest-btn: #000000;
 
   --font-sans: "Onest", ui-sans-serif, system-ui, sans-serif;
   --font-display: "Onest", ui-sans-serif, system-ui, sans-serif;
   --font-mono: "JetBrains Mono", ui-monospace, monospace;
 
-  --shadow-card: 0 1px 0 rgba(255,255,255,0.03) inset, 0 12px 32px -16px rgba(0,0,0,0.6);
-  --shadow-float: 0 1px 2px rgba(0,0,0,.25), 0 14px 34px -12px rgba(0,0,0,.5);
-  --ease-out: cubic-bezier(0.2, 0, 0, 1);
+  --shadow-card: inset 0 1px 0 rgba(255,255,255,0.06);
+  --shadow-float: inset 0 1px 0 rgba(255,255,255,0.06);
+  --ease-out: cubic-bezier(0.16, 1, 0.3, 1);
   --ease-soft: cubic-bezier(0.16, 1, 0.3, 1);
 }
 
 html, body, #root { min-height: 100%; }
+html, body { overflow-x: clip; }
 body {
   margin: 0;
   background: var(--color-bg);
@@ -55,9 +64,9 @@ body {
 #root { position: relative; z-index: 1; }
 
 .num { font-variant-numeric: tabular-nums; }
-.card { background: var(--color-surface); border: 1px solid color-mix(in oklab, var(--color-line) 70%, transparent); border-radius: 20px; box-shadow: var(--shadow-card); }
+.card { background: var(--color-surface); border: 1px solid var(--color-line); border-radius: 20px; box-shadow: var(--shadow-card); }
 .hairline { border-color: var(--color-line); }
-.focus-ring:focus-visible { outline: 2px solid var(--color-leaf); outline-offset: 2px; }
+.focus-ring:focus-visible { outline: 3px solid var(--color-wind); outline-offset: 3px; }
 button { cursor: pointer; }
 button:disabled { cursor: default; }
 
@@ -81,7 +90,7 @@ button:disabled { cursor: default; }
 .sb-range::-webkit-slider-thumb { -webkit-appearance: none; width: 18px; height: 18px; border-radius: 50%; background: var(--color-ink); border: 3px solid var(--color-leaf); box-shadow: 0 2px 8px rgba(0,0,0,.5); transition: transform 120ms var(--ease-out); }
 .sb-range:active::-webkit-slider-thumb { transform: scale(1.12); }
 .sb-range::-moz-range-thumb { width: 16px; height: 16px; border-radius: 50%; background: var(--color-ink); border: 3px solid var(--color-leaf); }
-.sb-range:focus-visible::-webkit-slider-thumb { outline: 2px solid var(--color-pollen); outline-offset: 2px; }
+.sb-range:focus-visible::-webkit-slider-thumb { outline: 3px solid var(--color-wind); outline-offset: 3px; }
 /* телефон: высокая зона касания при тонкой дорожке, крупный бегунок */
 @media (max-width: 1023px) {
   .sb-range { box-sizing: border-box; height: 34px; padding: 14px 0; background-clip: content-box !important; }
@@ -90,5 +99,7 @@ button:disabled { cursor: default; }
 }
 
 /* подсказка: детали прячутся сюда вместо серых абзацев */
-.hint-pop { position: absolute; z-index: 40; width: max-content; max-width: 260px; padding: 8px 10px; border-radius: 10px; background: #22302A; color: var(--color-ink-2); font-size: 12px; line-height: 1.4; box-shadow: 0 12px 30px -10px rgba(0,0,0,.7); border: 1px solid var(--color-line-2); opacity: 0; transform: translateY(4px); pointer-events: none; transition: opacity 150ms var(--ease-out), transform 150ms var(--ease-out); }
+.hint-pop { position: absolute; z-index: 40; width: max-content; max-width: min(260px, 72vw); padding: 8px 10px; border-radius: 10px; background: var(--color-tip); color: var(--color-ink-2); font-size: 12px; line-height: 1.4; box-shadow: 0 12px 30px -10px rgba(0,0,0,.7); border: 1px solid var(--color-line-2); opacity: 0; transform: translateY(4px); pointer-events: none; transition: opacity 150ms var(--ease-out), transform 150ms var(--ease-out); }
 .hint:hover .hint-pop, .hint:focus-within .hint-pop { opacity: 1; transform: none; }
+/* на телефоне подсказка во всю ширину экрана, по вертикали остаётся у своей кнопки */
+@media (max-width: 1023px) { .hint-pop { position: fixed; left: 16px !important; right: 16px !important; width: auto; max-width: none; } }

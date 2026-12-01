@@ -5,7 +5,7 @@ import { useId, type ReactNode } from 'react';
 
 // Кольцевой индикатор: своя SVG-реализация по мотивам ProgressCircle из Tremor (Apache-2.0),
 // число в центре анимирует NumberFlow (MIT). Без новых зависимостей.
-export function Ring({ value, size = 64, stroke = 6, color = 'var(--color-leaf)', label, big = true }: { value: number; size?: number; stroke?: number; color?: string; label?: string; big?: boolean }) {
+export function Ring({ value, size = 64, stroke = 6, color = 'var(--color-leaf)', label, big = true, numClass, empty, children }: { value: number; size?: number; stroke?: number; color?: string; label?: string; big?: boolean; numClass?: string; empty?: boolean; children?: ReactNode }) {
   const id = useId();
   const reduce = useReducedMotion();
   const r = (size - stroke) / 2;
@@ -20,9 +20,9 @@ export function Ring({ value, size = 64, stroke = 6, color = 'var(--color-leaf)'
             <stop offset="100%" stopColor={color} />
           </linearGradient>
         </defs>
-        <circle cx={size / 2} cy={size / 2} r={r} fill="none" stroke="rgba(255,255,255,0.07)" strokeWidth={stroke} />
+        <circle cx={size / 2} cy={size / 2} r={r} fill="none" stroke="var(--color-line)" strokeWidth={stroke} />
         {/* риски по 10%: шкала читается без подписи */}
-        <circle cx={size / 2} cy={size / 2} r={r} fill="none" stroke="rgba(255,255,255,0.10)" strokeWidth={stroke} strokeDasharray={`1 ${c / 10 - 1}`} />
+        <circle cx={size / 2} cy={size / 2} r={r} fill="none" stroke="var(--color-line-2)" strokeWidth={stroke} strokeDasharray={`1 ${c / 10 - 1}`} />
         <motion.circle
           cx={size / 2}
           cy={size / 2}
@@ -35,24 +35,25 @@ export function Ring({ value, size = 64, stroke = 6, color = 'var(--color-leaf)'
           initial={{ strokeDashoffset: c }}
           animate={{ strokeDashoffset: c * (1 - v) }}
           transition={{ duration: reduce ? 0 : 0.9, ease: [0.16, 1, 0.3, 1] }}
-          style={{ filter: `drop-shadow(0 0 6px ${color})` }}
+          style={{ filter: `drop-shadow(0 0 5px color-mix(in oklab, ${color} 60%, transparent))` }}
         />
       </svg>
-      <span className={`absolute inset-0 grid place-items-center font-mono font-medium text-ink num ${big ? 'text-[17px]' : 'text-[10.5px]'}`}>
-        <NumberFlow value={Math.round(v * 100)} />
+      <span className="absolute inset-0 flex flex-col items-center justify-center">
+        <span className={`font-mono font-medium leading-none text-ink num ${numClass ?? (big ? 'text-[17px]' : 'text-[10.5px]')}`}>{empty ? '-' : <NumberFlow value={Math.round(v * 100)} />}</span>
+        {children}
       </span>
     </div>
   );
 }
 
 // Подсказка по наведению и фокусу (на телефоне по касанию): сюда уходят пояснения вместо серых абзацев.
-export function Hint({ children, side = 'left', label = 'Подробнее' }: { children: ReactNode; side?: 'left' | 'right'; label?: string }) {
+export function Hint({ children, side = 'left', label = 'Подробнее', up }: { children: ReactNode; side?: 'left' | 'right'; label?: string; up?: boolean }) {
   return (
     <span className="hint relative inline-flex">
       <button type="button" className="focus-ring grid size-6 place-items-center rounded-full text-ink-3 hover:text-ink max-lg:size-8" aria-label={label}>
         <Info size={14} />
       </button>
-      <span role="tooltip" className={`hint-pop top-full mt-1.5 ${side === 'left' ? 'right-0' : 'left-0'}`}>
+      <span role="tooltip" className={`hint-pop ${up ? 'bottom-full mb-1.5' : 'top-full mt-1.5'} ${side === 'left' ? 'right-0' : 'left-0'}`}>
         {children}
       </span>
     </span>

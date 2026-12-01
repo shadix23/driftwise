@@ -1,11 +1,11 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { AnimatePresence, motion, useReducedMotion } from 'motion/react';
 import type { DriftParams, Plan, Pt, Scene, VisionResult, Zone } from '../engine/types';
-import { L, CLASS_INFO } from '../engine/vision';
+import { L } from '../engine/vision';
 import { spawn, step, turbulence, windTo, mulberry32, type Particle, type Turb } from '../engine/drift';
 import { hiveBufferM, PROT } from '../engine/optimize';
-import { dirName } from '../engine/weather';
-import NumberFlow from '@number-flow/react';
+import { rgba, themeRgb } from '../lib/theme';
+import { Hint } from './ui';
 
 export type Mode = 'blanket' | 'smart';
 export type Stage = 'pick' | 'scan' | 'vision' | 'drift' | 'plan';
@@ -25,16 +25,22 @@ type Props = {
   showMask: boolean;
 };
 
-const MASK_RGBA: Record<number, [number, number, number, number]> = {
-  [L.soil]: [0, 0, 0, 0],
-  [L.veg]: [52, 199, 123, 30],
-  [L.rust]: [255, 90, 78, 190],
-  [L.necrosis]: [217, 56, 44, 205],
-  [L.mildew]: [240, 236, 220, 170],
-  [L.weed]: [155, 123, 255, 180],
-  [L.flower]: [255, 200, 61, 130],
-  [L.water]: [90, 169, 255, 140],
-};
+type RGBA = [number, number, number, number];
+// цвета маски и рамок берутся из CSS-переменных (index.css)
+function maskColors(): Record<number, RGBA> {
+  const t = (n: string, a: number) => [...themeRgb(n), a] as RGBA;
+  return {
+    [L.soil]: [0, 0, 0, 0],
+    [L.veg]: t('--color-leaf', 30),
+    [L.rust]: t('--color-rust', 190),
+    [L.necrosis]: t('--color-necrosis', 205),
+    [L.mildew]: t('--color-mildew', 170),
+    [L.weed]: t('--color-weed', 180),
+    [L.flower]: t('--color-pollen', 130),
+    [L.water]: t('--color-water', 140),
+  };
+}
+const CLS_COLOR: Record<string, string> = { rust: 'var(--color-rust)', necrosis: 'var(--color-necrosis)', mildew: 'var(--color-mildew)', weed: 'var(--color-weed)' };
 
 const VW = 1000;
 
@@ -65,8 +71,9 @@ export default function MapStage(p: Props) {
     c.height = vision.h;
     const ctx = c.getContext('2d')!;
     const im = ctx.createImageData(vision.w, vision.h);
+    const MASK = maskColors();
     for (let i = 0; i < vision.labels.length; i++) {
-      const col = MASK_RGBA[vision.labels[i]];
+      const col = MASK[vision.labels[i]];
       im.data[i * 4] = col[0];
       im.data[i * 4 + 1] = col[1];
       im.data[i * 4 + 2] = col[2];
@@ -93,7 +100,7 @@ export default function MapStage(p: Props) {
     const ref = Math.max(mx, 0.6);
     const cap = mode === 'smart' ? 175 : 120;
     const im = ctx.createImageData(cols, rows);
-    const rgb = mode === 'smart' ? [19, 170, 150] : [232, 131, 58];
+    const rgb = themeRgb('--color-plume');
     for (let k = 0; k < dep.length; k++) {
       const a = Math.sqrt(Math.min(1, dep[k] / ref));
       im.data[k * 4] = rgb[0];
@@ -122,7 +129,20 @@ export default function MapStage(p: Props) {
     const { cols, rows, cellM } = vision.grid;
     type P = Particle & { ox: number; oy: number };
     const parts: P[] = [];
-    const color = mode === 'smart' ? '52, 199, 123' : '255, 138, 61';
+    // шлейф сноса: мягкие оранжевые пятна, из которых складывается облако
+    const pc = themeRgb('--color-plume');
+    const ink = themeRgb('--color-ink');
+    const night = themeRgb('--color-night');
+    const sr = Math.round(14 * dpr);
+    const sprite = document.createElement('canvas');
+    sprite.width = sprite.height = sr * 2;
+    const sg = sprite.getContext('2d')!;
+    const grad = sg.createRadialGradient(sr, sr, 0, sr, sr, sr);
+    grad.addColorStop(0, rgba(pc, 0.42));
+    grad.addColorStop(0.4, rgba(pc, 0.18));
+    grad.addColorStop(1, rgba(pc, 0));
+    sg.fillStyle = grad;
+    sg.fillRect(0, 0, sr * 2, sr * 2);
     const speed = 2.2;
 
     // источники выпуска
@@ -203,14 +223,14 @@ export default function MapStage(p: Props) {
         const sx = wx * pxPerM;
         const sy = wy * pxPerM;
         const zr = Math.min(1, pt.z / Math.max(0.5, T.H));
-        ctx.fillStyle = `rgba(${color}, ${0.4 + 0.5 * zr})`;
-        ctx.beginPath();
-        ctx.arc(sx, sy, (1.6 + 2.2 * zr) * dpr, 0, Math.PI * 2);
-        ctx.fill();
+        const rr = (4 + 7 * (1 - zr)) * dpr;
+        ctx.globalAlpha = 0.55 + 0.45 * zr;
+        ctx.drawImage(sprite, sx - rr, sy - rr, rr * 2, rr * 2);
       }
+      ctx.globalAlpha = 1;
       // аппарат
-      ctx.fillStyle = 'rgba(255,255,255,0.95)';
-      ctx.strokeStyle = 'rgba(7,12,9,0.9)';
+      ctx.fillStyle = rgba(ink, 0.95);
+      ctx.strokeStyle = rgba(night, 0.9);
       ctx.lineWidth = 2 * dpr;
       ctx.beginPath();
       ctx.arc(drone.x * pxPerM, drone.y * pxPerM, 5 * dpr, 0, Math.PI * 2);
@@ -222,10 +242,11 @@ export default function MapStage(p: Props) {
     return () => cancelAnimationFrame(raf);
   }, [vision, showDrift, size, mode, plan, p.drift, p.blanketMask, scene, p.spotR, reduce]);
 
-  // частицы ветра: тонкие штрихи с длинным следом, цвет по скорости (синий -> лесной)
+  // линии тока ветра: плавные кривые поля поперёк снимка, по ним бегут светлые «кометы»
+  const scanningWind = stage === 'scan';
   useEffect(() => {
     const c = windRef.current;
-    if (!c || !vision || !size.w || reduce || stage === 'pick' || stage === 'scan') {
+    if (!c || !size.w || scanningWind) {
       if (c) c.getContext('2d')?.clearRect(0, 0, c.width, c.height);
       return;
     }
@@ -236,45 +257,78 @@ export default function MapStage(p: Props) {
     const W = c.width;
     const H = c.height;
     const { tx, ty } = windTo(p.drift.windDir);
+    const base = Math.atan2(ty, tx);
+    const ang = (x: number, y: number) => base + 0.26 * Math.sin(x / (W * 0.21) + y / (H * 0.9) + 0.7) + 0.12 * Math.sin(y / (H * 0.17) - x / (W * 0.45));
+    const D = Math.hypot(W, H);
+    const nx = -ty;
+    const ny = tx;
+    const gap = Math.max(30 * dpr, D / 18);
+    const stepL = 5 * dpr;
+    const m = 30 * dpr;
+    const rnd = mulberry32(7);
+    const lines: { path: Path2D; len: number; phase: number }[] = [];
+    for (let v = -D / 2 - gap; v <= D / 2 + gap; v += gap) {
+      const vv = v + (rnd() - 0.5) * gap * 0.45;
+      let x = W / 2 - tx * D * 0.7 + nx * vv;
+      let y = H / 2 - ty * D * 0.7 + ny * vv;
+      const path = new Path2D();
+      let n = 0;
+      for (let i = 0; i < (D * 1.5) / stepL; i++) {
+        const a = ang(x, y);
+        x += Math.cos(a) * stepL;
+        y += Math.sin(a) * stepL;
+        const inside = x > -m && y > -m && x < W + m && y < H + m;
+        if (inside) {
+          if (n === 0) path.moveTo(x, y);
+          else path.lineTo(x, y);
+          n++;
+        } else if (n) break;
+      }
+      if (n > 10) lines.push({ path, len: n * stepL, phase: rnd() * 400 * dpr });
+    }
+    const wc = themeRgb('--color-wind');
+    ctx.lineCap = 'round';
+    ctx.lineJoin = 'round';
+    const drawBase = (a: number) => {
+      ctx.setLineDash([]);
+      ctx.strokeStyle = rgba(wc, a);
+      ctx.lineWidth = 1 * dpr;
+      for (const l of lines) ctx.stroke(l.path);
+    };
+    if (reduce) {
+      ctx.clearRect(0, 0, W, H);
+      drawBase(0.42);
+      return;
+    }
     const sp = Math.max(0.3, p.drift.wind);
-    const vis = (W / scene.widthM) * sp * 9; // px/с на экране
-    const k = Math.min(1, sp / 8);
-    const col = `rgba(90, 169, 255, ${0.55 + 0.35 * k})`;
-    const rnd = mulberry32(5);
-    const tr = Array.from({ length: 420 }, () => ({ x: rnd() * W, y: rnd() * H, life: rnd() * 2.5 }));
+    const vis = Math.min(240 * dpr, Math.max(24 * dpr, (W / scene.widthM) * sp * 7));
+    const period = 300 * dpr;
+    const passes = [
+      { L: 140 * dpr, a: 0.22, w: 1.4 },
+      { L: 70 * dpr, a: 0.42, w: 1.8 },
+      { L: 24 * dpr, a: 0.95, w: 2.2 },
+    ];
     let raf = 0;
-    let last = performance.now();
+    const t0 = performance.now();
     const frame = (now: number) => {
-      const dt = Math.min(0.05, (now - last) / 1000);
-      last = now;
-      ctx.globalCompositeOperation = 'destination-out';
-      ctx.fillStyle = 'rgba(0,0,0,0.07)';
-      ctx.fillRect(0, 0, W, H);
-      ctx.globalCompositeOperation = 'source-over';
-      ctx.strokeStyle = col;
-      ctx.lineWidth = 1.1 * dpr;
-      ctx.beginPath();
-      for (const t of tr) {
-        const j = 1 + (rnd() - 0.5) * 0.16;
-        const nx = t.x + tx * vis * dt * j;
-        const ny = t.y + ty * vis * dt * j;
-        ctx.moveTo(t.x, t.y);
-        ctx.lineTo(nx, ny);
-        t.x = nx;
-        t.y = ny;
-        t.life -= dt;
-        if (t.life <= 0 || nx < 0 || ny < 0 || nx > W || ny > H) {
-          t.x = rnd() * W;
-          t.y = rnd() * H;
-          t.life = 2 + rnd();
+      const s0 = ((now - t0) / 1000) * vis;
+      ctx.clearRect(0, 0, W, H);
+      drawBase(0.26);
+      for (const ps of passes) {
+        ctx.setLineDash([ps.L, period - ps.L]);
+        ctx.strokeStyle = rgba(wc, ps.a);
+        ctx.lineWidth = ps.w * dpr;
+        for (const l of lines) {
+          // головы всех проходов совпадают: хвост тусклее и длиннее
+          ctx.lineDashOffset = -(s0 + l.phase) + ps.L;
+          ctx.stroke(l.path);
         }
       }
-      ctx.stroke();
       raf = requestAnimationFrame(frame);
     };
     raf = requestAnimationFrame(frame);
     return () => cancelAnimationFrame(raf);
-  }, [vision, size, reduce, stage, p.drift.windDir, p.drift.wind, scene.widthM]);
+  }, [size, reduce, scanningWind, p.drift.windDir, p.drift.wind, scene.widthM, scene.id]);
 
   const buf = hiveBufferM(scene);
   const hiveRisk = useMemo(() => {
@@ -310,15 +364,14 @@ export default function MapStage(p: Props) {
     prot.forEach((v, k) => v === PROT.flower && out.push(k));
     return out;
   }, [plan, vision]);
-  const to = windTo(p.drift.windDir);
   const scanning = stage === 'scan';
 
   return (
     <div
       ref={wrapRef}
       onClick={onClick}
-      className={`relative w-full overflow-hidden rounded-[14px] bg-night select-none ${p.addingHive ? 'cursor-crosshair' : ''}`}
-      style={{ aspectRatio: `${scene.widthM} / ${scene.heightM}` }}
+      className={`relative mx-auto w-full overflow-hidden rounded-[14px] bg-night select-none lg:w-[min(100%,max(520px,calc((100svh-300px)*var(--ar))))] ${p.addingHive ? 'cursor-crosshair' : ''}`}
+      style={{ aspectRatio: `${scene.widthM} / ${scene.heightM}`, ['--ar' as string]: scene.widthM / scene.heightM }}
     >
       {scene.image && (
         <img
@@ -354,7 +407,7 @@ export default function MapStage(p: Props) {
         {scanning && (
           <motion.div
             key="scan"
-            className="absolute inset-y-0 w-[3px] bg-leaf shadow-[0_0_24px_6px_rgba(52,199,123,.55)]"
+            className="absolute inset-y-0 w-[3px] bg-leaf shadow-[0_0_24px_6px_color-mix(in_oklab,var(--color-leaf)_55%,transparent)]"
             initial={{ left: '0%', opacity: 1 }}
             animate={{ left: '100%' }}
             exit={{ opacity: 0 }}
@@ -366,16 +419,16 @@ export default function MapStage(p: Props) {
       <svg viewBox={`0 0 ${VW} ${VH}`} className="absolute inset-0 h-full w-full" preserveAspectRatio="none">
         <defs>
           <pattern id="hatch-w" width="8" height="8" patternUnits="userSpaceOnUse" patternTransform="rotate(45)">
-            <line x1="0" y1="0" x2="0" y2="8" stroke="#5AA9FF" strokeWidth="2" opacity=".55" />
+            <line x1="0" y1="0" x2="0" y2="8" stroke="var(--color-water)" strokeWidth="2" opacity=".55" />
           </pattern>
           <pattern id="hatch-f" width="9" height="9" patternUnits="userSpaceOnUse" patternTransform="rotate(-45)">
-            <line x1="0" y1="0" x2="0" y2="9" stroke="#FFC83D" strokeWidth="2" opacity=".6" />
+            <line x1="0" y1="0" x2="0" y2="9" stroke="var(--color-pollen)" strokeWidth="2" opacity=".6" />
           </pattern>
           <pattern id="hatch-h" width="8" height="8" patternUnits="userSpaceOnUse" patternTransform="rotate(45)">
-            <line x1="0" y1="0" x2="0" y2="8" stroke="#E7E2D6" strokeWidth="2" opacity=".55" />
+            <line x1="0" y1="0" x2="0" y2="8" stroke="var(--color-ink-2)" strokeWidth="2" opacity=".55" />
           </pattern>
           <marker id="arrow" viewBox="0 0 10 10" refX="7" refY="5" markerWidth="5" markerHeight="5" orient="auto-start-reverse">
-            <path d="M0 0 L10 5 L0 10 z" fill="#E9FFF9" />
+            <path d="M0 0 L10 5 L0 10 z" fill="var(--color-ink)" />
           </marker>
         </defs>
 
@@ -395,26 +448,29 @@ export default function MapStage(p: Props) {
             if (z.poly) {
               const d = z.poly.map((q, i) => `${i ? 'L' : 'M'}${q.x * VW} ${q.y * VH}`).join(' ') + 'Z';
               const fill = z.kind === 'water' ? 'url(#hatch-w)' : z.kind === 'flower' ? 'url(#hatch-f)' : 'url(#hatch-h)';
-              const stroke = z.kind === 'water' ? '#5AA9FF' : z.kind === 'flower' ? '#FFC83D' : '#E7E2D6';
+              const stroke = z.kind === 'water' ? 'var(--color-water)' : z.kind === 'flower' ? 'var(--color-pollen)' : 'var(--color-ink-2)';
               return (
                 <motion.path key={z.id} d={d} fill={fill} stroke={stroke} strokeWidth={2} strokeDasharray="6 5" initial={{ opacity: 0 }} animate={{ opacity: 1 }} transition={{ delay: 0.9 }} vectorEffect="non-scaling-stroke" />
               );
             }
             return null;
           })}
-        {stage !== 'pick' &&
-          zones.map((z, i) => {
+        {/* ульи: мёд, пунктирный буфер; если облако дотягивается, контур становится красным */}
+        {zones.map((z, i) => {
             if (z.kind !== 'hive' || !z.center) return null;
             const cx = z.center.x * VW;
             const cy = z.center.y * VH;
             const rr = (buf / scene.widthM) * VW;
             const risk = hiveRisk[z.id] ?? 0;
             const hot = showDrift && risk > 0.05;
+            const unit = size.w ? VW / size.w : 1;
             return (
-              <motion.g key={z.id} initial={{ opacity: 0, scale: 0.6 }} animate={{ opacity: 1, scale: 1 }} transition={{ delay: 0.95 + i * 0.05, type: 'spring', stiffness: 260, damping: 22 }} style={{ transformOrigin: `${cx}px ${cy}px` }}>
-                <circle cx={cx} cy={cy} r={rr} fill={hot ? 'rgba(255,90,78,.2)' : 'rgba(255,200,61,.1)'} stroke={hot ? '#FF5A4E' : '#FFC83D'} strokeWidth={1.5} strokeDasharray="4 4" vectorEffect="non-scaling-stroke" />
-                {hot && <circle cx={cx} cy={cy} r={14} fill="none" stroke="#FF5A4E" strokeWidth={2} className="pulse-ring" vectorEffect="non-scaling-stroke" />}
-                <path d={hex(cx, cy, 8.5)} fill={hot ? '#FF5A4E' : '#FFC83D'} stroke="#070C09" strokeWidth={1.5} vectorEffect="non-scaling-stroke" />
+              <motion.g key={z.id} initial={{ opacity: 0, scale: 0.6 }} animate={{ opacity: 1, scale: 1 }} transition={{ delay: 0.3 + i * 0.05, type: 'spring', stiffness: 260, damping: 22 }} style={{ transformOrigin: `${cx}px ${cy}px` }}>
+                <circle cx={cx} cy={cy} r={rr} fill="var(--color-pollen)" fillOpacity={0.1} stroke={hot ? 'var(--color-rust)' : 'var(--color-pollen)'} strokeWidth={2} strokeDasharray="7 6" vectorEffect="non-scaling-stroke" />
+                {hot && <circle cx={cx} cy={cy} r={16 * unit} fill="none" stroke="var(--color-rust)" strokeWidth={2} className="pulse-ring" vectorEffect="non-scaling-stroke" />}
+                <circle cx={cx} cy={cy} r={13 * unit} fill="var(--color-pollen)" fillOpacity={0.22} />
+                <path d={hex(cx, cy, 9 * unit)} fill="var(--color-pollen)" stroke="var(--color-night)" strokeWidth={1.5} vectorEffect="non-scaling-stroke" />
+                <path d={hex(cx, cy, 3.6 * unit)} fill="var(--color-pollen-glow)" />
               </motion.g>
             );
           })}
@@ -427,7 +483,7 @@ export default function MapStage(p: Props) {
             const y = d.box.y * VH;
             const w = d.box.w * VW;
             const h = d.box.h * VH;
-            const col = CLASS_INFO[d.cls].color;
+            const col = CLS_COLOR[d.cls] ?? 'var(--color-rust)';
             const k = Math.min(14, w / 3, h / 3);
             return (
               <motion.g key={d.id} initial={{ opacity: 0, scale: 1.15 }} animate={{ opacity: showDrift ? 0.55 : 1, scale: 1 }} transition={{ delay: 0.15 + i * 0.06, duration: 0.35, ease: [0.16, 1, 0.3, 1] }} style={{ transformOrigin: `${x + w / 2}px ${y + h / 2}px` }}>
@@ -435,7 +491,7 @@ export default function MapStage(p: Props) {
                 <path d={`M${x} ${y + k}V${y}H${x + k} M${x + w - k} ${y}H${x + w}V${y + k} M${x + w} ${y + h - k}V${y + h}H${x + w - k} M${x + k} ${y + h}H${x}V${y + h - k}`} fill="none" stroke={col} strokeWidth={2.5} vectorEffect="non-scaling-stroke" />
                 {!showDrift && (
                   <g transform={`translate(${x} ${Math.max(0, y - 22)})`}>
-                    <rect width={d.id.length * 9 + 10} height={18} rx={4} fill="#070C09" opacity={0.86} />
+                    <rect width={d.id.length * 9 + 10} height={18} rx={4} fill="var(--color-night)" opacity={0.86} />
                     <text x={6} y={13} fontSize={11.5} fontFamily="JetBrains Mono" fill={col}>{d.id}</text>
                   </g>
                 )}
@@ -461,7 +517,7 @@ export default function MapStage(p: Props) {
                 key={`route-${plan.route.join('-')}`}
                 d={d}
                 fill="none"
-                stroke="#E9FFF9"
+                stroke="var(--color-ink)"
                 strokeWidth={2 * unit}
                 strokeLinecap="round"
                 strokeLinejoin="round"
@@ -473,9 +529,9 @@ export default function MapStage(p: Props) {
             <motion.polyline
               points={pts.map(([x, y]) => `${x},${y}`).join(' ')}
               fill="none"
-              stroke="#F3EFE4"
-              strokeOpacity={0.75}
-              strokeWidth={1.5}
+              stroke="var(--color-leaf)"
+              strokeOpacity={0.9}
+              strokeWidth={2}
               strokeDasharray="5 7"
               className="march"
               vectorEffect="non-scaling-stroke"
@@ -493,9 +549,9 @@ export default function MapStage(p: Props) {
               const far = Math.hypot(hx - sx, hy - sy) > 10;
               return (
                 <motion.g key={pt.id} initial={{ opacity: 0, scale: 0.4 }} animate={{ opacity: 1, scale: 1 }} transition={{ delay: at(order), type: 'spring', stiffness: 380, damping: 24 }} style={{ transformOrigin: `${sx}px ${sy}px` }}>
-                  {far && <line x1={sx} y1={sy} x2={hx} y2={hy} stroke="#E9FFF9" strokeWidth={1.6} markerEnd="url(#arrow)" vectorEffect="non-scaling-stroke" />}
-                  <circle cx={sx} cy={sy} r={9} fill="#34C77B" stroke="#04140B" strokeWidth={1.5} vectorEffect="non-scaling-stroke" />
-                  <text x={sx} y={sy + 3.6} fontSize={9.5} textAnchor="middle" fontFamily="JetBrains Mono" fontWeight={500} fill="#fff">{order + 1}</text>
+                  {far && <line x1={sx} y1={sy} x2={hx} y2={hy} stroke="var(--color-ink)" strokeWidth={1.6} markerEnd="url(#arrow)" vectorEffect="non-scaling-stroke" />}
+                  <circle cx={sx} cy={sy} r={9} fill="var(--color-leaf)" stroke="var(--color-night)" strokeWidth={1.5} vectorEffect="non-scaling-stroke" />
+                  <text x={sx} y={sy + 3.6} fontSize={9.5} textAnchor="middle" fontFamily="JetBrains Mono" fontWeight={600} fill="var(--color-forest-ink)">{order + 1}</text>
                 </motion.g>
               );
             })}
@@ -503,48 +559,46 @@ export default function MapStage(p: Props) {
               const { cols, rows } = vision.grid;
               const x = ((u.col + 0.5) / cols) * VW;
               const y = ((u.row + 0.5) / rows) * VH;
-              return <path key={i} d={`M${x - 5} ${y - 5}L${x + 5} ${y + 5}M${x + 5} ${y - 5}L${x - 5} ${y + 5}`} stroke="#FFC83D" strokeWidth={2} vectorEffect="non-scaling-stroke" />;
+              return <path key={i} d={`M${x - 5} ${y - 5}L${x + 5} ${y + 5}M${x + 5} ${y - 5}L${x - 5} ${y + 5}`} stroke="var(--color-pollen)" strokeWidth={2} vectorEffect="non-scaling-stroke" />;
             })}
           </g>
         );
         })()}
       </svg>
 
-      {/* HUD: компас-циферблат ветра */}
-      {stage !== 'pick' && (
-        <div className="pointer-events-none absolute right-3 top-3 flex items-center gap-2 rounded-[12px] bg-surface/90 p-1.5 pr-3 shadow-[0_8px_24px_rgba(0,0,0,0.5)] backdrop-blur">
-          <svg width="52" height="52" viewBox="-26 -26 52 52" aria-hidden>
-            <circle r="24" fill="#0C1310" stroke="rgba(255,255,255,0.16)" />
-            {Array.from({ length: 24 }, (_, i) => (
-              <line key={i} x1="0" y1={-24} x2="0" y2={i % 6 ? -21.5 : -19} stroke="#8FA398" strokeWidth={i % 6 ? 0.6 : 1.2} transform={`rotate(${i * 15})`} />
-            ))}
-            {['С', 'В', 'Ю', 'З'].map((l, i) => (
-              <text key={l} x={[0, 13.5, 0, -13.5][i]} y={[-11, 3.5, 17, 3.5][i]} fontSize="7.5" textAnchor="middle" fill="#EAF2EC" fontFamily="Onest" fontWeight={600}>{l}</text>
-            ))}
-            <motion.g animate={{ rotate: p.drift.windDir + 180 }} transition={{ type: 'spring', stiffness: 300, damping: 24 }}>
-              <path d="M0 -17 L4 -6 L1.2 -7 L1.2 13 L-1.2 13 L-1.2 -7 L-4 -6 Z" fill="#5AA9FF" />
-            </motion.g>
-            <circle r="2.2" fill="#EAF2EC" />
-          </svg>
-          <div className="leading-tight">
-            <div className="font-sans text-[18px] font-semibold text-ink num">
-              <NumberFlow value={Math.round(p.drift.wind * 10) / 10} format={{ minimumFractionDigits: 1, maximumFractionDigits: 1 }} locales="ru-RU" />
-              <span className="ml-1 text-[11px] font-normal text-ink-3">м/с</span>
-            </div>
-            <div className="text-[11px] text-ink-3">{scene.windSource === 'ventilation' ? 'вентиляция' : `с ${dirName(p.drift.windDir)}, ${Math.round(p.drift.windDir)}°`}</div>
-          </div>
-        </div>
-      )}
-      <div className="pointer-events-none absolute bottom-3 left-3 flex flex-col gap-1 text-[11px] text-surface">
-        <div className="h-[5px] border-x-2 border-b-2 border-surface/90" style={{ width: `${(scaleM / scene.widthM) * 100}%`, minWidth: 28 }} />
+      {/* легенда по наведению: на карте только сама картинка */}
+      <div className="absolute bottom-2 right-2 rounded-full bg-night/70" onClick={(e) => e.stopPropagation()}>
+        <Hint label="Легенда карты" up>
+          <span className="grid gap-1.5 py-0.5">
+            <Key c="var(--color-leaf)" t="точки выпуска и маршрут" />
+            <Key c="var(--color-plume)" t="облако сноса" soft />
+            <Key c="var(--color-wind)" t="ветер" line />
+            <Key c="var(--color-pollen)" t="улей и буфер" />
+            <Key c="var(--color-rust)" t="очаг болезни" />
+            <Key c="var(--color-weed)" t="сорняки" />
+            <Key c="var(--color-water)" t="вода" />
+          </span>
+        </Hint>
+      </div>
+      <div className="pointer-events-none absolute bottom-3 left-3 flex flex-col gap-1 text-[11px] text-ink">
+        <div className="h-[5px] border-x-2 border-b-2 border-ink/90" style={{ width: `${(scaleM / scene.widthM) * 100}%`, minWidth: 28 }} />
         <span className="font-mono drop-shadow">{scaleM} м</span>
       </div>
       {p.addingHive && (
-        <div className="pointer-events-none absolute inset-x-0 top-3 mx-auto w-fit rounded-full bg-pollen px-3 py-1.5 text-[12.5px] font-medium text-night shadow-lg">
+        <div className="pointer-events-none absolute inset-x-0 top-3 mx-auto w-fit rounded-full bg-pollen px-3 py-1.5 text-[12.5px] font-medium text-night">
           Нажмите на снимок, где стоит улей
         </div>
       )}
     </div>
+  );
+}
+
+function Key({ c, t, soft, line }: { c: string; t: string; soft?: boolean; line?: boolean }) {
+  return (
+    <span className="flex items-center gap-2 whitespace-nowrap">
+      <i className={line ? 'h-[2px] w-3 rounded' : 'size-2.5 rounded-full'} style={{ background: soft ? `radial-gradient(circle, ${c}, transparent 75%)` : c }} />
+      {t}
+    </span>
   );
 }
 

@@ -1,4 +1,6 @@
-import { motion } from 'motion/react';
+// Безопасное окно на 48 часов: столбик = час, высота = ветер, подсвеченный блок = окно без пчёл.
+import { motion, useReducedMotion } from 'motion/react';
+import { Check } from 'lucide-react';
 import { Hint } from './ui';
 import type { HourWx, Scene } from '../engine/types';
 import { verdict, windows, WIND_MAX } from '../engine/weather';
@@ -13,95 +15,100 @@ type Props = {
   onLive: (v: boolean) => void;
 };
 
-const fmt = (h: number) => `${String(h).padStart(2, '0')}:00`;
+const hh = (h: number) => String(h).padStart(2, '0');
 
 export default function WeatherStrip({ hours, scene, selected, onSelect, live, liveState, onLive }: Props) {
+  const reduce = useReducedMotion();
   const wins = windows(hours, scene);
   const first = wins[0];
+  const n = hours.length || 1;
   const maxWind = Math.max(WIND_MAX + 1.5, ...hours.map((h) => h.wind));
-  const sel = hours[selected];
-  const v = sel ? verdict(sel, scene) : null;
-  const dayLabel = (i: number) => (hours[i]?.t ?? '').slice(5, 10).split('-').reverse().join('.');
+  const midnight = hours.findIndex((h, i) => i > 0 && h.hour === 0);
+  const winL = first ? (first.start / n) * 100 : 0;
+  const winW = first ? ((first.end - first.start + 1) / n) * 100 : 0;
+  const pillX = Math.min(82, Math.max(18, winL + winW / 2));
+
+  const onKey = (e: React.KeyboardEvent) => {
+    const d = e.key === 'ArrowRight' ? 1 : e.key === 'ArrowLeft' ? -1 : 0;
+    if (!d) return;
+    e.preventDefault();
+    onSelect(Math.max(0, Math.min(hours.length - 1, selected + d)));
+  };
 
   return (
-    <div className="card p-4 sm:p-5">
-      <div className="flex flex-wrap items-start justify-between gap-3">
-        <div>
-          <div className="text-[12px] text-ink-3">Окно без пчёл</div>
-          <div className="mt-1 font-display text-[19px] font-semibold leading-tight text-ink sm:text-[22px]">
-            {first ? (
-              <>
-                {first.start >= 24 ? 'Завтра' : 'Сегодня'} {fmt(hours[first.start].hour)} - {fmt((hours[first.end].hour + 1) % 24)}
-              </>
-            ) : (
-              'Окна нет в ближайшие 48 часов'
-            )}
-          </div>
-        </div>
-        <div className="flex items-center gap-2">
-          {scene.windSource === 'forecast' ? (
-            <button
-              type="button"
-              onClick={() => onLive(!live)}
-              className="press focus-ring flex items-center gap-2 rounded-full border border-line bg-surface-2 px-3 py-1.5 text-[12.5px] text-ink-2 hover:bg-surface"
-              aria-pressed={live}
-            >
-              <span className={`size-2 rounded-full ${liveState === 'on' ? 'bg-mist' : liveState === 'loading' ? 'animate-pulse bg-pollen' : liveState === 'error' ? 'bg-rust' : 'bg-line-2'}`} />
-              {live ? (liveState === 'error' ? 'Нет сети' : 'Open-Meteo') : `Прогноз ${dayLabel(0)}`}
-            </button>
-          ) : (
-            <span className="rounded-full border border-line bg-surface-2 px-3 py-1.5 text-[12.5px] text-ink-2">Вентиляция</span>
-          )}
-        </div>
+    <section aria-label="Безопасное окно">
+      <div className="flex items-center gap-2">
+        <h2 className="font-display text-[17px] font-semibold tracking-[-0.015em] text-ink">Безопасное окно</h2>
+        <Hint side="right">Столбик - час, высота - ветер. Можно: вечер и ночь, ветер 1,3-4,5 м/с, без дождя (рекомендации extension-служб США). Медовым - пчёлы летают. Нажмите на час, чтобы подставить его погоду.</Hint>
+        {scene.windSource === 'forecast' ? (
+          <button
+            type="button"
+            onClick={() => onLive(!live)}
+            aria-pressed={live}
+            className="press focus-ring ml-auto flex items-center gap-1.5 rounded-full border border-line-2 px-2.5 py-1 text-[12px] text-ink-2 hover:border-ink-3 max-lg:min-h-9"
+          >
+            <span className={`size-1.5 rounded-full ${liveState === 'on' ? 'bg-leaf' : liveState === 'loading' ? 'animate-pulse bg-pollen' : liveState === 'error' ? 'bg-rust' : 'bg-ink-3'}`} />
+            {live ? (liveState === 'error' ? 'нет сети' : 'Open-Meteo') : '48 ч'}
+          </button>
+        ) : (
+          <span className="ml-auto text-[12px] text-ink-3">вентиляция</span>
+        )}
       </div>
 
-      <div className="mt-4 overflow-x-auto scrollbar-none">
-        <div className="flex min-w-[640px] items-end gap-[3px]" role="listbox" aria-label="Часы прогноза">
+      <div className="relative mt-9">
+        {first ? (
+          <>
+            <div className="pointer-events-none absolute -inset-y-1.5 rounded-[10px] border border-leaf/60 bg-leaf-soft" style={{ left: `calc(${winL}% - 3px)`, width: `calc(${winW}% + 4px)` }} />
+            <div className="pointer-events-none absolute -top-8 flex -translate-x-1/2 items-center gap-1 whitespace-nowrap rounded-full border border-leaf/60 bg-surface px-2.5 py-0.5 font-mono text-[12px] text-leaf num" style={{ left: `${pillX}%` }}>
+              <Check size={12} strokeWidth={2.5} />
+              {hh(hours[first.start].hour)}:00 - {hh((hours[first.end].hour + 1) % 24)}:00
+            </div>
+          </>
+        ) : (
+          <div className="absolute -top-8 left-0 text-[12.5px] text-rust">окна нет</div>
+        )}
+        <div className="relative flex h-[52px] items-end gap-[2px] focus-ring rounded" role="slider" tabIndex={0} aria-label="Час прогноза" aria-valuemin={0} aria-valuemax={hours.length - 1} aria-valuenow={selected} aria-valuetext={hours[selected] ? `${hh(hours[selected].hour)}:00, ветер ${hours[selected].wind} м/с` : ''} onKeyDown={onKey}>
           {hours.map((h, i) => {
             const vv = verdict(h, scene);
             const inWin = wins.some((w) => i >= w.start && i <= w.end);
-            const hgt = 14 + (h.wind / maxWind) * 44;
-            const col = inWin ? 'bg-mist' : vv.bee >= 0.1 ? 'bg-pollen' : 'bg-line-2';
+            const hgt = 12 + (h.wind / maxWind) * 40;
+            const col = inWin ? 'bg-leaf' : vv.bee >= 0.1 ? 'bg-pollen/70' : 'bg-ink-3/35';
             return (
               <button
                 key={h.t}
                 type="button"
-                role="option"
-                aria-selected={i === selected}
-                title={`${fmt(h.hour)}: ветер ${h.wind} м/с, ${Math.round(h.temp)}°, ${vv.ok ? 'можно' : vv.reasons.join(', ')}`}
+                tabIndex={-1}
+                title={`${hh(h.hour)}:00, ветер ${h.wind.toFixed(1).replace('.', ',')} м/с, ${Math.round(h.temp)}°${vv.ok ? '' : `, ${vv.reasons[0]}`}`}
                 onClick={() => onSelect(i)}
-                className="group relative flex flex-1 flex-col items-center gap-1 focus-ring rounded"
+                className="group relative flex h-full flex-1 items-end"
               >
                 <motion.span
-                  className={`w-full rounded-[3px] ${col} ${i === selected ? 'ring-2 ring-ink ring-offset-2 ring-offset-surface' : 'opacity-80 group-hover:opacity-100'}`}
-                  initial={{ height: 6 }}
+                  className={`w-full rounded-full ${col} ${i === selected ? 'outline-2 outline-offset-2 outline-ink' : 'group-hover:brightness-125'}`}
+                  initial={{ height: reduce ? hgt : 4 }}
                   animate={{ height: hgt }}
-                  transition={{ delay: i * 0.008, type: 'spring', stiffness: 300, damping: 30 }}
+                  transition={{ delay: reduce ? 0 : i * 0.006, type: 'spring', stiffness: 300, damping: 30 }}
                 />
-                <span className={`font-mono text-[9.5px] num ${h.hour % 3 === 0 ? 'text-ink-3' : 'text-transparent'}`}>{String(h.hour).padStart(2, '0')}</span>
-                {h.hour === 0 && i > 0 && <span className="absolute -top-1 left-0 h-[72px] w-px -translate-x-[2px] bg-line-2" />}
               </button>
             );
           })}
         </div>
       </div>
 
-      <div className="mt-3 flex flex-wrap items-center gap-x-4 gap-y-2 text-[12px] text-ink-3">
-        <span className="flex items-center gap-1.5"><i className="size-2.5 rounded-[2px] bg-mist" />можно</span>
-        <span className="flex items-center gap-1.5"><i className="size-2.5 rounded-[2px] bg-pollen" />пчёлы летают</span>
-        <span className="flex items-center gap-1.5"><i className="size-2.5 rounded-[2px] bg-line-2" />нельзя</span>
-        <span className="ml-auto"><Hint>Высота столбика - ветер. Правила: вечер и ночь, ветер 1,3-4,5 м/с, без дождя (рекомендации extension-служб США). Активность пчёл по температуре и солнцу - оценка прототипа.</Hint></span>
-      </div>
-
-      {sel && v && (
-        <div className="mt-3 flex flex-wrap items-center gap-2 rounded-xl bg-surface-2 px-3 py-2.5 text-[13px]">
-          <span className="font-mono num text-ink">{dayLabel(selected)} {fmt(sel.hour)}</span>
-          <span className="text-ink-3">ветер {sel.wind.toFixed(1).replace('.', ',')} м/с, {Math.round(sel.temp)}°, дождь {sel.rainProb}%</span>
-          <span className={`ml-auto rounded-full px-2 py-0.5 text-[12px] font-medium ${v.ok ? 'bg-mist-soft text-mist' : 'bg-rust-soft text-rust'}`}>
-            {v.ok ? 'подходит' : v.reasons[0]}
+      <div className="relative mt-3 h-8 font-mono text-[11px] text-ink-3 num" aria-hidden>
+        {hours.map((h, i) =>
+          h.hour % 6 === 0 ? (
+            <span key={h.t} className="absolute top-0 -translate-x-1/2" style={{ left: `${((i + 0.5) / n) * 100}%` }}>
+              {hh(h.hour)}
+            </span>
+          ) : null,
+        )}
+        <span className="absolute bottom-0 left-0 font-sans text-[12px]">сегодня</span>
+        {midnight > 0 && (
+          <span className="absolute bottom-0 border-l border-line-2 pl-1.5 font-sans text-[12px]" style={{ left: `${(midnight / n) * 100}%` }}>
+            завтра
           </span>
-        </div>
-      )}
-    </div>
+        )}
+      </div>
+    </section>
   );
 }

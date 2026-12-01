@@ -2,11 +2,12 @@ import NumberFlow from '@number-flow/react';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { AnimatePresence, motion } from 'motion/react';
 import { ArrowRight, Eye, Hexagon, Layers, Plane, RotateCcw, Upload, Wind } from 'lucide-react';
+import { Hint, Ring } from './components/ui';
 import MapStage, { type Mode, type Stage } from './components/MapStage';
 import WeatherStrip from './components/WeatherStrip';
 import WindBar, { type Anemo } from './components/WindBar';
 import { exportPlan } from './lib/export';
-import { DiagnosisCard, DriftCard, PlanCard, VisionCard } from './components/Panel';
+import { DiagnosisCard, DriftCard, FlatCard, PlanCard, VisionCard } from './components/Panel';
 import { SCENES, UPLOAD_SCENE, sceneById } from './engine/scenes';
 import { analyze, toImageData } from './engine/vision';
 import { simulateKernel } from './engine/drift';
@@ -14,6 +15,8 @@ import { beeRisk, optimize, PROT, riskLabel } from './engine/optimize';
 import { beeActivity, fetchLive, seedForecast, stabilityAt, windows } from './engine/weather';
 import { getDiagnosis } from './lib/vlm';
 import type { Diagnosis, Droplet, HourWx, Plan, Pt, Scene, VisionResult, Zone } from './engine/types';
+
+type Tab = 'vision' | 'diag' | 'drift' | 'plan';
 
 const ORDER = ['sunflower', 'orchard', 'wheat'];
 
@@ -38,6 +41,7 @@ export default function App() {
   const [droplet, setDroplet] = useState<Droplet>('fine');
   const [addingHive, setAddingHive] = useState(false);
   const [showMask, setShowMask] = useState(true);
+  const [tab, setTab] = useState<Tab | null>(null);
   const reqId = useRef(0);
   const fileRef = useRef<HTMLInputElement>(null);
 
@@ -185,19 +189,24 @@ export default function App() {
   };
 
   const hiveCount = zones.filter((z) => z.kind === 'hive').length;
-  const stageIdx = { pick: 0, scan: 0, vision: 1, drift: 2, plan: 3 }[stage];
+  const seen = vision !== null && stage !== 'scan';
+  const sprayed = stage === 'drift' || stage === 'plan';
+  const tabs: { id: Tab; label: string; ok: boolean }[] = [
+    { id: 'vision', label: 'Очаги', ok: seen },
+    { id: 'diag', label: 'Диагноз', ok: seen },
+    { id: 'drift', label: 'Снос', ok: sprayed },
+    { id: 'plan', label: 'Расчёт', ok: !!plan && sprayed },
+  ];
+  const activeTab = tabs.find((t) => t.id === tab && t.ok)?.id ?? null;
 
   return (
-    <div className="mx-auto max-w-[1480px] px-3 pb-28 pt-3 sm:px-5 lg:pb-10">
-      {/* шапка */}
+    <div className="mx-auto max-w-[1480px] px-3 pb-28 pt-3 sm:px-5 lg:pb-8">
+      {/* шапка: только знак и снимки */}
       <header className="flex flex-wrap items-center gap-3 pb-3 sm:gap-5">
         <a href="#" className="flex items-center gap-2.5" aria-label="DriftWise">
-          <Logo />
-          <div className="leading-none">
-            <div className="font-display text-[20px] font-semibold tracking-[-0.01em] text-ink">DriftWise</div>
-          </div>
+          <img src="/brand/logo-3d-96.png" alt="" width={34} height={34} className="size-[34px] rounded-[10px]" aria-hidden />
+          <span className="font-display text-[20px] font-semibold tracking-[-0.03em] text-ink">DriftWise</span>
         </a>
-        <HeroFacts plan={stage === 'plan' ? plan : null} />
         <nav className="order-3 -mx-3 flex w-[calc(100%+1.5rem)] gap-2 overflow-x-auto px-3 scrollbar-none sm:order-none sm:mx-0 sm:ml-auto sm:w-auto sm:px-0" aria-label="Снимки">
           {[...SCENES].sort((a, b) => ORDER.indexOf(a.id) - ORDER.indexOf(b.id)).map((s) => {
             const on = !upload && s.id === sceneId;
@@ -224,200 +233,240 @@ export default function App() {
         </nav>
       </header>
 
-      <main className="grid gap-4 lg:grid-cols-[minmax(0,1fr)_410px] lg:gap-5">
-        <div className="min-w-0 space-y-4">
-          {/* карта */}
-          <div className="card rounded-[22px] p-2 sm:p-2.5">
-            <div className="flex flex-wrap items-center gap-x-3 gap-y-1 px-2 pb-2 pt-1 text-ink sm:px-2.5">
-              <h1 className="font-display text-[17px] font-semibold sm:text-[19px]">{scene.title}</h1>
-              <span className="text-[12.5px] text-ink-3">{scene.place}</span>
-              <div className="ml-auto flex items-center gap-1.5">
-                {vision && (
-                  <button type="button" onClick={() => setShowMask((v) => !v)} aria-pressed={showMask} className={`press focus-ring flex items-center gap-1.5 rounded-full px-2.5 py-1 text-[12px] max-lg:min-h-9 ${showMask ? 'bg-leaf-soft text-leaf' : 'text-ink-3 hover:text-ink'}`}>
-                    <Layers size={13} /> Маска
-                  </button>
-                )}
-                {stage !== 'scan' && (
-                  <button type="button" onClick={() => setAddingHive((v) => !v)} aria-pressed={addingHive} className={`press focus-ring flex items-center gap-1.5 rounded-full px-2.5 py-1 text-[12px] max-lg:min-h-9 ${addingHive ? 'bg-pollen text-bg' : 'text-ink-3 hover:text-ink'}`}>
-                    <Hexagon size={13} /> Улей +
-                  </button>
-                )}
-                <div className="ml-1.5 hidden lg:block">
-                  <CtaButton {...cta} compact={false} />
-                </div>
+      <main className="grid gap-4 lg:grid-cols-[minmax(0,1fr)_400px] lg:gap-5">
+        {/* карта */}
+        <div className="card min-w-0 p-2 sm:p-2.5">
+          <div className="flex flex-wrap items-center gap-x-3 gap-y-1 px-2 pb-2 pt-1 text-ink sm:px-2.5">
+            <h1 className="font-display text-[17px] font-semibold tracking-[-0.015em] sm:text-[19px]">{scene.title}</h1>
+            <span className="text-[13px] text-ink-3">{scene.place}</span>
+            <div className="ml-auto flex items-center gap-1.5">
+              {vision && (
+                <button type="button" onClick={() => setShowMask((v) => !v)} aria-pressed={showMask} className={`press focus-ring flex items-center gap-1.5 rounded-full border px-3 py-1 text-[12.5px] max-lg:min-h-9 ${showMask ? 'border-leaf/50 bg-leaf-soft text-leaf' : 'border-line-2 text-ink-3 hover:text-ink'}`}>
+                  <Layers size={13} /> Маска
+                </button>
+              )}
+              {stage !== 'scan' && (
+                <button type="button" onClick={() => setAddingHive((v) => !v)} aria-pressed={addingHive} className={`press focus-ring flex items-center gap-1.5 rounded-full border px-3 py-1 text-[12.5px] max-lg:min-h-9 ${addingHive ? 'border-pollen bg-pollen text-bg' : 'border-line-2 text-ink-3 hover:text-ink'}`}>
+                  <Hexagon size={13} /> Улей +
+                </button>
+              )}
+              {stage === 'plan' && (
+                <button type="button" onClick={() => setStage('pick')} aria-label="Начать заново" title="Начать заново" className="press focus-ring grid size-8 place-items-center rounded-full border border-line-2 text-ink-3 hover:text-ink max-lg:size-9">
+                  <RotateCcw size={14} />
+                </button>
+              )}
+              <div className="ml-1.5 hidden lg:block">
+                <CtaButton {...cta} compact={false} />
               </div>
-            </div>
-            <MapStage
-              scene={scene}
-              vision={vision}
-              stage={stage}
-              zones={zones}
-              plan={plan}
-              blanketMask={blanketMask}
-              mode={mode}
-              drift={drift}
-              spotR={spotR}
-              addingHive={addingHive}
-              onAddHive={addHive}
-              showMask={showMask}
-            />
-            {(stage === 'drift' || stage === 'plan') && (
-              <div className="mt-2">
-                <WindBar
-                  value={anemo}
-                  fromForecast={Object.keys(manual).length === 0}
-                  vent={scene.windSource === 'ventilation'}
-                  risk={riskNow}
-                  riskText={riskLabel(riskNow)}
-                  onChange={(v) => setManual((m) => ({ ...m, ...v }))}
-                  onReset={() => setManual({})}
-                  showMeasure={showMeasure}
-                  onMeasure={setShowMeasure}
-                />
-              </div>
-            )}
-            <div className="flex flex-wrap items-center gap-x-4 gap-y-2 px-2 pb-1 pt-2.5 text-[11.5px] text-ink-3 sm:px-2.5">
-              <Legend c="#FF5A4E" t="очаг" />
-              <Legend c="#9B7BFF" t="сорняки" />
-              <Legend c="#FFC83D" t={`ульи ${hiveCount}`} hex />
-              <Legend c="#5AA9FF" t="вода" />
-              <Legend c="#FF8A3D" t="облако" />
-              <Legend c="#34C77B" t="выпуск" />
             </div>
           </div>
-
-          <WeatherStrip
-            hours={hours}
+          <MapStage
             scene={scene}
-            selected={hourIdx}
-            onSelect={(i) => {
-              setHourIdx(i);
-              setManual({});
-            }}
-            live={live}
-            liveState={liveState}
-            onLive={onLive}
+            vision={vision}
+            stage={stage}
+            zones={zones}
+            plan={plan}
+            blanketMask={blanketMask}
+            mode={mode}
+            drift={drift}
+            spotR={spotR}
+            addingHive={addingHive}
+            onAddHive={addHive}
+            showMask={showMask}
           />
         </div>
 
-        {/* панель шагов */}
-        <aside className="min-w-0 space-y-4" aria-label="Шаги анализа">
-          <Steps idx={stageIdx} scanning={stage === 'scan'} />
-          {vision && stage !== 'scan' && <VisionCard vision={vision} scene={scene} />}
-          {vision && stage !== 'scan' && <DiagnosisCard diag={diag} loading={diagLoading} />}
-          {(stage === 'drift' || stage === 'plan') && (
-            <DriftCard
-              scene={scene}
-              wind={drift.wind}
-              windDir={drift.windDir}
-              releaseH={releaseH}
-              droplet={droplet}
-              kernel={kernel}
-              manual={Object.keys(manual).length > 0}
-              onH={setReleaseH}
-              onDroplet={setDroplet}
-              onAuto={() => setManual({})}
-            />
-          )}
-          {plan && (stage === 'drift' || stage === 'plan') && <PlanCard plan={plan} scene={scene} mode={mode} onMode={setMode} stage={stage} riskB={riskB} riskS={riskS} onExport={(k) => exportPlan(k, plan, scene, vision!.grid.cols, drift)} />}
-          {stage === 'plan' && (
-            <button type="button" onClick={() => setStage('pick')} className="press focus-ring flex w-full items-center justify-center gap-2 rounded-xl py-2 text-[13px] text-ink-3 hover:text-ink">
-              <RotateCcw size={14} /> Начать заново
-            </button>
+        {/* полоса «Ветер» под картой */}
+        <div className="min-w-0 lg:col-start-1 lg:row-start-2">
+          <WindBar
+            value={anemo}
+            fromForecast={Object.keys(manual).length === 0}
+            vent={scene.windSource === 'ventilation'}
+            onChange={(v) => setManual((m) => ({ ...m, ...v }))}
+            onReset={() => setManual({})}
+            showMeasure={showMeasure}
+            onMeasure={setShowMeasure}
+          />
+        </div>
+
+        {/* правая колонка: три ответа и детали по вкладкам */}
+        <aside className="min-w-0 space-y-4 lg:col-start-2 lg:row-span-2 lg:row-start-1" aria-label="Итог">
+          <div className="card divide-y divide-line">
+            <div className="p-5">
+              <Compare plan={plan} stage={stage} mode={mode} onMode={setMode} />
+            </div>
+            <div className="p-5">
+              <BeeRisk risk={riskNow} ready={!!plan && seen} blanket={riskB} showBlanket={stage === 'plan' && mode === 'smart'} hives={hiveCount} />
+            </div>
+            <div className="p-5">
+              <WeatherStrip
+                hours={hours}
+                scene={scene}
+                selected={hourIdx}
+                onSelect={(i) => {
+                  setHourIdx(i);
+                  setManual({});
+                }}
+                live={live}
+                liveState={liveState}
+                onLive={onLive}
+              />
+            </div>
+          </div>
+
+          {tabs.some((t) => t.ok) && (
+            <div className="card p-2">
+              <div className="flex gap-1" role="tablist" aria-label="Детали">
+                {tabs
+                  .filter((t) => t.ok)
+                  .map((t) => (
+                    <button
+                      key={t.id}
+                      type="button"
+                      role="tab"
+                      aria-selected={activeTab === t.id}
+                      onClick={() => setTab(activeTab === t.id ? null : t.id)}
+                      className={`press focus-ring relative flex-1 rounded-full px-3 py-2 text-[13.5px] max-lg:min-h-10 ${activeTab === t.id ? 'text-ink' : 'text-ink-3 hover:text-ink'}`}
+                    >
+                      {activeTab === t.id && <motion.span layoutId="tab-pill" className="absolute inset-0 rounded-full border border-line-2 bg-surface-2" transition={{ type: 'spring', stiffness: 500, damping: 40 }} />}
+                      <span className="relative">{t.label}</span>
+                    </button>
+                  ))}
+              </div>
+              <AnimatePresence initial={false} mode="wait">
+                {activeTab && (
+                  <motion.div key={activeTab} role="tabpanel" initial={{ height: 0, opacity: 0 }} animate={{ height: 'auto', opacity: 1 }} exit={{ height: 0, opacity: 0 }} transition={{ duration: 0.24, ease: [0.16, 1, 0.3, 1] }} className="overflow-hidden">
+                    <div className="px-3 pb-3 pt-4">
+                      <FlatCard.Provider value={true}>
+                        {activeTab === 'vision' && vision && <VisionCard vision={vision} scene={scene} />}
+                        {activeTab === 'diag' && <DiagnosisCard diag={diag} loading={diagLoading} />}
+                        {activeTab === 'drift' && (
+                          <DriftCard
+                            scene={scene}
+                            wind={drift.wind}
+                            windDir={drift.windDir}
+                            releaseH={releaseH}
+                            droplet={droplet}
+                            kernel={kernel}
+                            manual={Object.keys(manual).length > 0}
+                            onH={setReleaseH}
+                            onDroplet={setDroplet}
+                            onAuto={() => setManual({})}
+                          />
+                        )}
+                        {activeTab === 'plan' && plan && (
+                          <PlanCard plan={plan} scene={scene} mode={mode} onMode={setMode} stage={stage} riskB={riskB} riskS={riskS} onExport={(k) => exportPlan(k, plan, scene, vision!.grid.cols, drift)} />
+                        )}
+                      </FlatCard.Provider>
+                    </div>
+                  </motion.div>
+                )}
+              </AnimatePresence>
+            </div>
           )}
         </aside>
+
       </main>
 
       {/* закреплённая кнопка на телефоне */}
-      <div className="fixed inset-x-0 bottom-0 z-20 border-t border-line bg-bg/92 px-3 pb-[calc(12px+env(safe-area-inset-bottom))] pt-3 backdrop-blur lg:hidden">
+      <div className="fixed inset-x-0 bottom-0 z-20 border-t border-line bg-bg/90 px-3 pb-[calc(12px+env(safe-area-inset-bottom))] pt-3 backdrop-blur lg:hidden">
         <CtaButton {...cta} compact />
       </div>
     </div>
   );
 }
 
-// короткий hero в строке шапки: карта остаётся на первом экране
-function HeroFacts({ plan }: { plan: Plan | null }) {
-  const times = plan && plan.smart.liters > 0 ? plan.blanket.liters / plan.smart.liters : 0;
+// одно сильное число экрана: раствор по предписанию против сплошной обработки; на шаге «предписание» это ещё и переключатель карты
+function Compare({ plan, stage, mode, onMode }: { plan: Plan | null; stage: Stage; mode: Mode; onMode: (m: Mode) => void }) {
+  const ready = !!plan && stage !== 'pick' && stage !== 'scan';
+  const isPlan = ready && stage === 'plan';
+  const side = (m: Mode) => {
+    const smart = m === 'smart';
+    const known = smart ? isPlan : ready;
+    const v = plan ? (smart ? plan.smart.liters : plan.blanket.liters) : 0;
+    const dim = isPlan && mode !== m;
+    const body = (
+      <>
+        <span className="block text-[13px] text-ink-3">{smart ? 'DriftWise' : 'Сплошная'}</span>
+        <span className={`mt-1 block font-display text-[44px] font-semibold leading-none tracking-[-0.035em] num transition-opacity duration-200 ${known ? (smart ? 'text-leaf' : 'text-rust') : 'text-ink-3/35'} ${dim ? 'opacity-40' : ''} ${stage === 'scan' ? 'animate-pulse' : ''}`}>
+          {known ? <NumberFlow value={v < 100 ? Math.round(v * 10) / 10 : Math.round(v)} locales="ru-RU" format={{ minimumFractionDigits: v < 100 ? 1 : 0, maximumFractionDigits: v < 100 ? 1 : 0 }} /> : '- -'}
+          <span className="ml-1.5 text-[24px] font-medium">л</span>
+        </span>
+      </>
+    );
+    return isPlan ? (
+      <button type="button" role="radio" aria-checked={mode === m} onClick={() => onMode(m)} className={`press focus-ring -m-1.5 rounded-[16px] p-1.5 text-left ${smart ? '' : 'justify-self-end text-right'}`}>
+        {body}
+      </button>
+    ) : (
+      <div className={smart ? '' : 'justify-self-end text-right'}>{body}</div>
+    );
+  };
   return (
-    <div className="hidden min-w-0 items-center lg:flex" aria-label="Ключевые цифры">
-      <AnimatePresence initial={false}>
-        {times > 1 && (
-          <motion.div key="live" initial={{ opacity: 0, x: -6 }} animate={{ opacity: 1, x: 0 }} exit={{ opacity: 0 }} className="flex items-center gap-2 rounded-full bg-forest py-1 pl-3 pr-3.5 text-forest-ink">
-            <span className="font-mono text-[16px] font-medium leading-none">
-              в <NumberFlow value={Math.round(times)} /> {raz(Math.round(times))}
-            </span>
-            <span className="text-[12px] opacity-75">меньше раствора</span>
-          </motion.div>
-        )}
-      </AnimatePresence>
+    <div className="grid grid-cols-[1fr_auto_1fr] items-end gap-3" role={isPlan ? 'radiogroup' : undefined} aria-label="Расход раствора">
+      {side('smart')}
+      <span className="pb-1.5 text-[15px] text-ink-3">vs</span>
+      {side('blanket')}
     </div>
   );
 }
 
-const raz = (n: number) => (n % 10 >= 2 && n % 10 <= 4 && (n % 100 < 12 || n % 100 > 14) ? 'раза' : 'раз');
-
+function BeeRisk({ risk, ready, blanket, showBlanket, hives }: { risk: number; ready: boolean; blanket: number; showBlanket: boolean; hives: number }) {
+  const lv = riskLabel(risk);
+  const color = lv.c === 'safe' ? 'var(--color-ok)' : lv.c === 'warn' ? 'var(--color-pollen)' : 'var(--color-rust)';
+  return (
+    <section aria-label="Риск для пчёл">
+      <div className="flex items-center gap-2">
+        <h2 className="font-display text-[17px] font-semibold tracking-[-0.015em] text-ink">Риск для пчёл</h2>
+        <Hint side="right">Балл 0-100: какая доля препарата долетает до ульев и цветения, с поправкой на то, летают ли пчёлы в выбранный час. До 20 низкий, до 50 средний. Оценка модели на этом снимке.</Hint>
+      </div>
+      <div className="mt-3 flex items-center gap-6">
+        <Ring value={ready ? risk / 100 : 0} size={124} stroke={9} color={color} label="Риск для пчёл" numClass="text-[34px]" empty={!ready}>
+          {ready && (
+            <span className="mt-1.5 text-[13px] font-medium" style={{ color }}>
+              {lv.t}
+            </span>
+          )}
+        </Ring>
+        <div className="grid gap-4">
+          <div>
+            <div className="flex items-center gap-2 font-mono text-[22px] font-medium text-ink num">
+              <svg width="14" height="14" viewBox="-6 -6 12 12" aria-hidden>
+                <path d="M5.2 -3V3L0 6L-5.2 3V-3L0 -6Z" fill="var(--color-pollen)" />
+              </svg>
+              {hives}
+            </div>
+            <div className="text-[13px] text-ink-3">{hives === 1 ? 'улей' : hives >= 2 && hives <= 4 ? 'улья' : 'ульев'}</div>
+          </div>
+          <AnimatePresence initial={false}>
+            {showBlanket && (
+              <motion.div initial={{ opacity: 0, x: -6 }} animate={{ opacity: 1, x: 0 }} exit={{ opacity: 0 }} transition={{ duration: 0.24 }}>
+                <div className="font-mono text-[22px] font-medium text-ink-3 line-through decoration-rust/80 decoration-2 num">{blanket}</div>
+                <div className="text-[13px] text-ink-3">при сплошной</div>
+              </motion.div>
+            )}
+          </AnimatePresence>
+        </div>
+      </div>
+    </section>
+  );
+}
 
 function CtaButton({ label, icon, on, disabled, compact }: { label: string; icon: React.ReactNode; on: () => void; disabled: boolean; compact: boolean }) {
   return (
-    <motion.button
+    <button
       type="button"
       onClick={on}
       disabled={disabled}
-      whileHover={disabled ? undefined : { y: -1 }}
-      className={`press focus-ring group flex items-center justify-center gap-2.5 rounded-full bg-forest font-medium text-forest-ink shadow-[0_8px_28px_-6px_rgba(52,199,123,0.45)] hover:brightness-110 disabled:opacity-60 ${compact ? 'h-[52px] w-full text-[15px]' : 'h-11 px-5 text-[14px]'}`}
+      className={`press focus-ring group flex items-center justify-center gap-2.5 rounded-full bg-forest font-semibold text-forest-ink transition-colors hover:bg-leaf-hover disabled:opacity-60 ${compact ? 'h-[52px] w-full text-[16px]' : 'h-11 px-5 text-[14.5px]'}`}
     >
       <AnimatePresence mode="popLayout" initial={false}>
-        <motion.span key={label} className="flex items-center gap-2.5" initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: -8 }} transition={{ duration: 0.22, ease: [0.2, 0, 0, 1] }}>
+        <motion.span key={label} className="flex items-center gap-2.5" initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: -8 }} transition={{ duration: 0.22, ease: [0.16, 1, 0.3, 1] }}>
           {icon}
           {label}
-          {!disabled && <ArrowRight size={16} className="transition-transform duration-200 group-hover:translate-x-0.5" />}
+          {!disabled && <ArrowRight size={16} className="transition-transform duration-200 group-hover:translate-x-[3px]" />}
         </motion.span>
       </AnimatePresence>
-    </motion.button>
+    </button>
   );
-}
-
-function Steps({ idx, scanning }: { idx: number; scanning: boolean }) {
-  const labels = ['Зрение', 'Диагноз', 'Снос', 'Предписание'];
-  return (
-    <div className="card flex items-start gap-0 px-2 py-2" aria-label="Прогресс">
-      {labels.map((l, i) => {
-        const done = i < idx || (i === idx && idx === 3);
-        const cur = i === idx && !done;
-        return (
-          <div key={l} className="relative flex flex-1 flex-col items-center gap-1.5 py-1.5 text-[12px]">
-            {i > 0 && <span className={`absolute right-1/2 top-[19px] h-[2px] w-full -translate-x-[13px] rounded ${i <= idx ? 'bg-leaf' : 'bg-line-2'}`} style={{ width: 'calc(100% - 26px)' }} />}
-            <motion.span
-              animate={{ scale: cur ? 1.15 : 1 }}
-              transition={{ type: 'spring', stiffness: 300, damping: 24 }}
-              className={`relative grid size-[22px] place-items-center rounded-full font-mono text-[10.5px] ${done ? 'bg-leaf text-bg' : cur ? 'bg-ink text-bg ring-4 ring-leaf/25' : 'border border-line-2 bg-surface text-ink-3'} ${cur && scanning ? 'animate-pulse' : ''}`}
-            >
-              {done ? '✓' : i + 1}
-            </motion.span>
-            <span className={`relative ${cur ? 'font-medium text-ink' : done ? 'text-ink-2' : 'text-ink-3'}`}>{l}</span>
-          </div>
-        );
-      })}
-    </div>
-  );
-}
-
-function Legend({ c, t, hex }: { c: string; t: string; hex?: boolean }) {
-  return (
-    <span className="flex items-center gap-1.5">
-      {hex ? (
-        <svg width="11" height="11" viewBox="-6 -6 12 12">
-          <path d="M5.2 -3V3L0 6L-5.2 3V-3L0 -6Z" fill={c} />
-        </svg>
-      ) : (
-        <i className="size-2.5 rounded-full" style={{ background: c }} />
-      )}
-      {t}
-    </span>
-  );
-}
-
-function Logo() {
-  return <img src="/brand/logo-180.png" alt="" width={34} height={34} className="size-[34px] rounded-[10px]" aria-hidden />;
 }
