@@ -389,16 +389,16 @@ export default function MapStage(p: Props) {
     const vis = Math.min(240 * dpr, Math.max(24 * dpr, (W / scene.widthM) * sp * 7));
     const period = 300 * dpr;
     const passes = [
-      { L: 140 * dpr, a: 0.22, w: 1.4 },
-      { L: 70 * dpr, a: 0.42, w: 1.8 },
-      { L: 24 * dpr, a: 0.95, w: 2.2 },
+      { L: 140 * dpr, a: 0.14, w: 1.2 },
+      { L: 70 * dpr, a: 0.28, w: 1.5 },
+      { L: 24 * dpr, a: 0.7, w: 1.8 },
     ];
     let raf = 0;
     const t0 = performance.now();
     const frame = (now: number) => {
       const s0 = ((now - t0) / 1000) * vis;
       ctx.clearRect(0, 0, W, H);
-      drawBase(0.26);
+      drawBase(0.14);
       for (const ps of passes) {
         ctx.setLineDash([ps.L, period - ps.L]);
         ctx.strokeStyle = rgba(wc, ps.a);
