@@ -18,22 +18,21 @@ type Props = {
 };
 
 export default function WindBar({ value, fromForecast, vent, risk, riskText, onChange, onReset, showMeasure, onMeasure }: Props) {
-  const tone = riskText.c === 'safe' ? 'bg-safe text-white' : riskText.c === 'warn' ? 'bg-pollen text-ink' : 'bg-rust text-white';
+  const tone = riskText.c === 'safe' ? 'bg-leaf-soft text-leaf' : riskText.c === 'warn' ? 'bg-pollen-soft text-pollen' : 'bg-rust-soft text-rust';
   return (
     <div className="rounded-2xl bg-surface-2 px-3 py-3 sm:px-4">
       <div className="mb-2 flex flex-wrap items-center gap-2">
         <span className="text-[12px] font-medium uppercase tracking-[0.08em] text-ink-3">А если ветер</span>
-        <span className="text-[12px] text-ink-3">{fromForecast ? 'из прогноза на выбранный час' : 'ручной сценарий'}</span>
         <div className="ml-auto flex items-center gap-1.5">
           <motion.span key={riskText.c} initial={{ scale: 0.9, opacity: 0 }} animate={{ scale: 1, opacity: 1 }} className={`rounded-full px-2.5 py-1 text-[12px] font-medium num ${tone}`} title="Пчелиный риск-балл предписания">
-            Риск для пасеки {risk}: {riskText.t}
+            пасека {risk}: {riskText.t}
           </motion.span>
           {!fromForecast && (
             <button type="button" onClick={onReset} className="press focus-ring grid size-7 place-items-center rounded-full text-ink-3 max-lg:size-9 hover:bg-surface hover:text-ink" aria-label="Вернуть прогноз">
               <RotateCcw size={14} />
             </button>
           )}
-          <button type="button" onClick={() => onMeasure(!showMeasure)} aria-pressed={showMeasure} className={`press focus-ring flex items-center gap-1.5 rounded-full px-2.5 py-1 text-[12px] max-lg:min-h-9 ${showMeasure ? 'bg-ink text-surface' : 'border border-line text-ink-2 hover:bg-surface'}`}>
+          <button type="button" onClick={() => onMeasure(!showMeasure)} aria-pressed={showMeasure} className={`press focus-ring flex items-center gap-1.5 rounded-full px-2.5 py-1 text-[12px] max-lg:min-h-9 ${showMeasure ? 'bg-ink text-bg' : 'border border-line-2 text-ink-2 hover:bg-surface'}`}>
             <Gauge size={13} /> Замер
           </button>
         </div>
@@ -53,7 +52,6 @@ export default function WindBar({ value, fromForecast, vent, risk, riskText, onC
               <Num label="Температура, °C" v={value.temp} step={0.5} on={(x) => onChange({ temp: x })} />
               <Num label="Влажность, %" v={value.rh} step={1} on={(x) => onChange({ rh: Math.max(5, Math.min(100, x)) })} />
             </div>
-            <p className="mt-2 text-[11.5px] text-ink-3">Данные ручного анемометра на краю поля. Жарко и сухо: капли испаряются, мелеют и улетают дальше, модель это учитывает.</p>
           </motion.div>
         )}
       </AnimatePresence>
@@ -69,7 +67,7 @@ function Range({ label, v, min, max, step, unit, on, fmt }: { label: string; v: 
         <span className="text-ink-3">{label}</span>
         <span className="font-mono text-ink num">{fmt ? fmt(v) : v.toFixed(1).replace('.', ',')} {unit}</span>
       </div>
-      <input type="range" min={min} max={max} step={step} value={v} onChange={(e) => on(Number(e.target.value))} className="sb-range w-full" style={{ background: `linear-gradient(90deg, var(--color-wind) ${pct}%, var(--color-line) ${pct}%)` }} />
+      <input type="range" min={min} max={max} step={step} value={v} onChange={(e) => on(Number(e.target.value))} className="sb-range w-full" style={{ background: `linear-gradient(90deg, var(--color-wind) ${pct}%, rgba(255,255,255,0.1) ${pct}%)` }} />
     </label>
   );
 }

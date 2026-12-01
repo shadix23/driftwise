@@ -1,41 +1,41 @@
 @import "tailwindcss";
 
-/* DriftWise: полевой атлас агронома. Тёплая бумага, тёмно-зелёные чернила, пыльца для пчёл,
-   маджента для химического облака, бирюза для точечного выпуска. Цвет только по смыслу. */
+/* DriftWise: тёмная графит-зелёная основа, зелёный главный, цвет только по смыслу:
+   облако оранжевое, очаг и риск красный, ульи жёлтые, ветер и вода синие. */
 @theme {
-  --color-bg: #F6F1E4;
-  --color-surface: #FFFDF7;
-  --color-surface-2: #F4EEDF;
-  --color-line: #E3DAC6;
-  --color-line-2: #CFC4AB;
-  --color-ink: #1E2A1F;
-  --color-ink-2: #3B4A3C;
-  --color-ink-3: #5E6B5C;
-  --color-night: #111A14;
-  --color-night-2: #1C2820;
-  --color-leaf: #2F6B3A;
-  --color-leaf-soft: #DCE8D3;
-  --color-pollen: #F2B632;
-  --color-pollen-ink: #7E5300;
-  --color-pollen-soft: #F6E7C4;
-  --color-rust: #B3261E;
-  --color-rust-soft: #F7DCD6;
-  --color-plume: #C9621C;
-  --color-plume-soft: #FBE3CF;
-  --color-safe: #3FA66B;
-  --color-wind: #3E7CB1;
-  --color-mist: #13968A;
-  --color-mist-soft: #D3EDE8;
-  --color-water: #3E7CB1;
-  --color-forest: #20382A;
-  --color-forest-ink: #F1EFD8;
-  --color-forest-btn: #E3EBC8;
+  --color-bg: #0C1310;
+  --color-surface: #131D18;
+  --color-surface-2: #1A2620;
+  --color-line: rgba(255,255,255,0.08);
+  --color-line-2: rgba(255,255,255,0.16);
+  --color-ink: #EAF2EC;
+  --color-ink-2: #C2D0C7;
+  --color-ink-3: #8FA398;
+  --color-night: #070C09;
+  --color-night-2: #0F1813;
+  --color-leaf: #34C77B;
+  --color-leaf-soft: rgba(52,199,123,0.14);
+  --color-pollen: #FFC83D;
+  --color-pollen-ink: #FFD772;
+  --color-pollen-soft: rgba(255,200,61,0.12);
+  --color-rust: #FF5A4E;
+  --color-rust-soft: rgba(255,90,78,0.14);
+  --color-plume: #FF8A3D;
+  --color-plume-soft: rgba(255,138,61,0.14);
+  --color-safe: #34C77B;
+  --color-wind: #5AA9FF;
+  --color-mist: #34C77B;
+  --color-mist-soft: rgba(52,199,123,0.14);
+  --color-water: #5AA9FF;
+  --color-forest: #34C77B;
+  --color-forest-ink: #04140B;
+  --color-forest-btn: #04140B;
 
   --font-sans: "Onest", ui-sans-serif, system-ui, sans-serif;
-  --font-display: "Literata", Georgia, serif;
+  --font-display: "Onest", ui-sans-serif, system-ui, sans-serif;
   --font-mono: "JetBrains Mono", ui-monospace, monospace;
 
-  --shadow-card: 0 8px 24px rgba(30,42,31,0.08);
+  --shadow-card: 0 1px 0 rgba(255,255,255,0.03) inset, 0 12px 32px -16px rgba(0,0,0,0.6);
   --shadow-float: 0 1px 2px rgba(0,0,0,.25), 0 14px 34px -12px rgba(0,0,0,.5);
   --ease-out: cubic-bezier(0.2, 0, 0, 1);
   --ease-soft: cubic-bezier(0.16, 1, 0.3, 1);
@@ -50,19 +50,14 @@ body {
   -webkit-font-smoothing: antialiased;
   text-rendering: optimizeLegibility;
   font-feature-settings: "tnum" 0;
-}
-/* бумажное зерно: SVG-шум, очень тихо */
-body::before {
-  content: "";
-  position: fixed; inset: 0; pointer-events: none; z-index: 0; opacity: .35;
-  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 .35 0 0 0 0 .3 0 0 0 0 .2 0 0 0 .08 0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+  color-scheme: dark;
 }
 #root { position: relative; z-index: 1; }
 
 .num { font-variant-numeric: tabular-nums; }
 .card { background: var(--color-surface); border: 1px solid color-mix(in oklab, var(--color-line) 70%, transparent); border-radius: 20px; box-shadow: var(--shadow-card); }
 .hairline { border-color: var(--color-line); }
-.focus-ring:focus-visible { outline: 2px solid var(--color-ink); outline-offset: 2px; }
+.focus-ring:focus-visible { outline: 2px solid var(--color-leaf); outline-offset: 2px; }
 button { cursor: pointer; }
 button:disabled { cursor: default; }
 
@@ -83,9 +78,9 @@ button:disabled { cursor: default; }
 
 /* ползунок: дорожка закрашивается инлайн-градиентом */
 .sb-range { -webkit-appearance: none; appearance: none; height: 4px; border-radius: 99px; outline: none; }
-.sb-range::-webkit-slider-thumb { -webkit-appearance: none; width: 18px; height: 18px; border-radius: 50%; background: var(--color-surface); border: 2px solid var(--color-ink); box-shadow: 0 2px 6px rgba(0,0,0,.18); transition: transform 120ms var(--ease-out); }
+.sb-range::-webkit-slider-thumb { -webkit-appearance: none; width: 18px; height: 18px; border-radius: 50%; background: var(--color-ink); border: 3px solid var(--color-leaf); box-shadow: 0 2px 8px rgba(0,0,0,.5); transition: transform 120ms var(--ease-out); }
 .sb-range:active::-webkit-slider-thumb { transform: scale(1.12); }
-.sb-range::-moz-range-thumb { width: 16px; height: 16px; border-radius: 50%; background: var(--color-surface); border: 2px solid var(--color-ink); }
+.sb-range::-moz-range-thumb { width: 16px; height: 16px; border-radius: 50%; background: var(--color-ink); border: 3px solid var(--color-leaf); }
 .sb-range:focus-visible::-webkit-slider-thumb { outline: 2px solid var(--color-pollen); outline-offset: 2px; }
 /* телефон: высокая зона касания при тонкой дорожке, крупный бегунок */
 @media (max-width: 1023px) {
@@ -93,3 +88,7 @@ button:disabled { cursor: default; }
   .sb-range::-webkit-slider-thumb { width: 26px; height: 26px; }
   .sb-range::-moz-range-thumb { width: 24px; height: 24px; }
 }
+
+/* подсказка: детали прячутся сюда вместо серых абзацев */
+.hint-pop { position: absolute; z-index: 40; width: max-content; max-width: 260px; padding: 8px 10px; border-radius: 10px; background: #22302A; color: var(--color-ink-2); font-size: 12px; line-height: 1.4; box-shadow: 0 12px 30px -10px rgba(0,0,0,.7); border: 1px solid var(--color-line-2); opacity: 0; transform: translateY(4px); pointer-events: none; transition: opacity 150ms var(--ease-out), transform 150ms var(--ease-out); }
+.hint:hover .hint-pop, .hint:focus-within .hint-pop { opacity: 1; transform: none; }

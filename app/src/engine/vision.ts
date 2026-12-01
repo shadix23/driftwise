@@ -349,8 +349,8 @@ export function toImageData(img: HTMLImageElement, width = WORK_W): ImageData {
 }
 
 export const CLASS_INFO: Record<DetClass, { label: string; color: string }> = {
-  rust: { label: 'Хлороз, ржавчина', color: '#E0533A' },
-  necrosis: { label: 'Некроз, усыхание', color: '#A8301F' },
-  mildew: { label: 'Мучнистая роса', color: '#E9E4D4' },
-  weed: { label: 'Сорняки', color: '#4C2FA8' },
+  rust: { label: 'Хлороз, ржавчина', color: '#FF5A4E' },
+  necrosis: { label: 'Некроз, усыхание', color: '#D9382C' },
+  mildew: { label: 'Мучнистая роса', color: '#DDE6E0' },
+  weed: { label: 'Сорняки', color: '#9B7BFF' },
 };

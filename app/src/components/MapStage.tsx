@@ -27,13 +27,13 @@ type Props = {
 
 const MASK_RGBA: Record<number, [number, number, number, number]> = {
   [L.soil]: [0, 0, 0, 0],
-  [L.veg]: [120, 200, 110, 34],
-  [L.rust]: [214, 70, 48, 190],
-  [L.necrosis]: [160, 44, 28, 205],
+  [L.veg]: [52, 199, 123, 30],
+  [L.rust]: [255, 90, 78, 190],
+  [L.necrosis]: [217, 56, 44, 205],
   [L.mildew]: [240, 236, 220, 170],
-  [L.weed]: [92, 54, 200, 180],
-  [L.flower]: [240, 190, 60, 130],
-  [L.water]: [50, 120, 190, 140],
+  [L.weed]: [155, 123, 255, 180],
+  [L.flower]: [255, 200, 61, 130],
+  [L.water]: [90, 169, 255, 140],
 };
 
 const VW = 1000;
@@ -122,7 +122,7 @@ export default function MapStage(p: Props) {
     const { cols, rows, cellM } = vision.grid;
     type P = Particle & { ox: number; oy: number };
     const parts: P[] = [];
-    const color = mode === 'smart' ? '25, 190, 168' : '232, 131, 58';
+    const color = mode === 'smart' ? '52, 199, 123' : '255, 138, 61';
     const speed = 2.2;
 
     // источники выпуска
@@ -210,7 +210,7 @@ export default function MapStage(p: Props) {
       }
       // аппарат
       ctx.fillStyle = 'rgba(255,255,255,0.95)';
-      ctx.strokeStyle = 'rgba(17,26,20,0.9)';
+      ctx.strokeStyle = 'rgba(7,12,9,0.9)';
       ctx.lineWidth = 2 * dpr;
       ctx.beginPath();
       ctx.arc(drone.x * pxPerM, drone.y * pxPerM, 5 * dpr, 0, Math.PI * 2);
@@ -239,7 +239,7 @@ export default function MapStage(p: Props) {
     const sp = Math.max(0.3, p.drift.wind);
     const vis = (W / scene.widthM) * sp * 9; // px/с на экране
     const k = Math.min(1, sp / 8);
-    const col = `rgba(${Math.round(62 + (47 - 62) * k)}, ${Math.round(124 + (107 - 124) * k)}, ${Math.round(177 + (58 - 177) * k)}, 0.85)`;
+    const col = `rgba(90, 169, 255, ${0.55 + 0.35 * k})`;
     const rnd = mulberry32(5);
     const tr = Array.from({ length: 420 }, () => ({ x: rnd() * W, y: rnd() * H, life: rnd() * 2.5 }));
     let raf = 0;
@@ -325,7 +325,7 @@ export default function MapStage(p: Props) {
           src={scene.image}
           alt={`Снимок: ${scene.title}`}
           className="absolute inset-0 h-full w-full object-cover transition-[filter] duration-700"
-          style={{ filter: stage === 'pick' ? 'none' : 'grayscale(0.85) contrast(1.05) brightness(1.04)' }}
+          style={{ filter: stage === 'pick' ? 'saturate(0.75) brightness(0.78)' : 'grayscale(0.9) brightness(0.55) contrast(1.1)' }}
           draggable={false}
         />
       )}
@@ -354,7 +354,7 @@ export default function MapStage(p: Props) {
         {scanning && (
           <motion.div
             key="scan"
-            className="absolute inset-y-0 w-[3px] bg-pollen shadow-[0_0_24px_6px_rgba(227,170,58,.55)]"
+            className="absolute inset-y-0 w-[3px] bg-leaf shadow-[0_0_24px_6px_rgba(52,199,123,.55)]"
             initial={{ left: '0%', opacity: 1 }}
             animate={{ left: '100%' }}
             exit={{ opacity: 0 }}
@@ -366,10 +366,10 @@ export default function MapStage(p: Props) {
       <svg viewBox={`0 0 ${VW} ${VH}`} className="absolute inset-0 h-full w-full" preserveAspectRatio="none">
         <defs>
           <pattern id="hatch-w" width="8" height="8" patternUnits="userSpaceOnUse" patternTransform="rotate(45)">
-            <line x1="0" y1="0" x2="0" y2="8" stroke="#5FA8E0" strokeWidth="2" opacity=".55" />
+            <line x1="0" y1="0" x2="0" y2="8" stroke="#5AA9FF" strokeWidth="2" opacity=".55" />
           </pattern>
           <pattern id="hatch-f" width="9" height="9" patternUnits="userSpaceOnUse" patternTransform="rotate(-45)">
-            <line x1="0" y1="0" x2="0" y2="9" stroke="#F2C35B" strokeWidth="2" opacity=".6" />
+            <line x1="0" y1="0" x2="0" y2="9" stroke="#FFC83D" strokeWidth="2" opacity=".6" />
           </pattern>
           <pattern id="hatch-h" width="8" height="8" patternUnits="userSpaceOnUse" patternTransform="rotate(45)">
             <line x1="0" y1="0" x2="0" y2="8" stroke="#E7E2D6" strokeWidth="2" opacity=".55" />
@@ -395,7 +395,7 @@ export default function MapStage(p: Props) {
             if (z.poly) {
               const d = z.poly.map((q, i) => `${i ? 'L' : 'M'}${q.x * VW} ${q.y * VH}`).join(' ') + 'Z';
               const fill = z.kind === 'water' ? 'url(#hatch-w)' : z.kind === 'flower' ? 'url(#hatch-f)' : 'url(#hatch-h)';
-              const stroke = z.kind === 'water' ? '#7DBCEB' : z.kind === 'flower' ? '#F2C35B' : '#E7E2D6';
+              const stroke = z.kind === 'water' ? '#5AA9FF' : z.kind === 'flower' ? '#FFC83D' : '#E7E2D6';
               return (
                 <motion.path key={z.id} d={d} fill={fill} stroke={stroke} strokeWidth={2} strokeDasharray="6 5" initial={{ opacity: 0 }} animate={{ opacity: 1 }} transition={{ delay: 0.9 }} vectorEffect="non-scaling-stroke" />
               );
@@ -412,9 +412,9 @@ export default function MapStage(p: Props) {
             const hot = showDrift && risk > 0.05;
             return (
               <motion.g key={z.id} initial={{ opacity: 0, scale: 0.6 }} animate={{ opacity: 1, scale: 1 }} transition={{ delay: 0.95 + i * 0.05, type: 'spring', stiffness: 260, damping: 22 }} style={{ transformOrigin: `${cx}px ${cy}px` }}>
-                <circle cx={cx} cy={cy} r={rr} fill={hot ? 'rgba(179,38,30,.22)' : 'rgba(242,182,50,.12)'} stroke={hot ? '#FF6B5E' : '#F2C35B'} strokeWidth={1.5} strokeDasharray="4 4" vectorEffect="non-scaling-stroke" />
-                {hot && <circle cx={cx} cy={cy} r={14} fill="none" stroke="#FF6B5E" strokeWidth={2} className="pulse-ring" vectorEffect="non-scaling-stroke" />}
-                <path d={hex(cx, cy, 8.5)} fill={hot ? '#B3261E' : '#F2B632'} stroke="#111A14" strokeWidth={1.5} vectorEffect="non-scaling-stroke" />
+                <circle cx={cx} cy={cy} r={rr} fill={hot ? 'rgba(255,90,78,.2)' : 'rgba(255,200,61,.1)'} stroke={hot ? '#FF5A4E' : '#FFC83D'} strokeWidth={1.5} strokeDasharray="4 4" vectorEffect="non-scaling-stroke" />
+                {hot && <circle cx={cx} cy={cy} r={14} fill="none" stroke="#FF5A4E" strokeWidth={2} className="pulse-ring" vectorEffect="non-scaling-stroke" />}
+                <path d={hex(cx, cy, 8.5)} fill={hot ? '#FF5A4E' : '#FFC83D'} stroke="#070C09" strokeWidth={1.5} vectorEffect="non-scaling-stroke" />
               </motion.g>
             );
           })}
@@ -435,9 +435,8 @@ export default function MapStage(p: Props) {
                 <path d={`M${x} ${y + k}V${y}H${x + k} M${x + w - k} ${y}H${x + w}V${y + k} M${x + w} ${y + h - k}V${y + h}H${x + w - k} M${x + k} ${y + h}H${x}V${y + h - k}`} fill="none" stroke={col} strokeWidth={2.5} vectorEffect="non-scaling-stroke" />
                 {!showDrift && (
                   <g transform={`translate(${x} ${Math.max(0, y - 22)})`}>
-                    <rect width={d.id.length * 9 + 46} height={18} rx={4} fill="#111A14" opacity={0.86} />
+                    <rect width={d.id.length * 9 + 10} height={18} rx={4} fill="#070C09" opacity={0.86} />
                     <text x={6} y={13} fontSize={11.5} fontFamily="JetBrains Mono" fill={col}>{d.id}</text>
-                    <text x={d.id.length * 9 + 8} y={13} fontSize={11.5} fontFamily="JetBrains Mono" fill="#F3EFE4">{Math.round(d.conf * 100)}%</text>
                   </g>
                 )}
               </motion.g>
@@ -495,7 +494,7 @@ export default function MapStage(p: Props) {
               return (
                 <motion.g key={pt.id} initial={{ opacity: 0, scale: 0.4 }} animate={{ opacity: 1, scale: 1 }} transition={{ delay: at(order), type: 'spring', stiffness: 380, damping: 24 }} style={{ transformOrigin: `${sx}px ${sy}px` }}>
                   {far && <line x1={sx} y1={sy} x2={hx} y2={hy} stroke="#E9FFF9" strokeWidth={1.6} markerEnd="url(#arrow)" vectorEffect="non-scaling-stroke" />}
-                  <circle cx={sx} cy={sy} r={9} fill="#13968A" stroke="#E9FFF9" strokeWidth={1.5} vectorEffect="non-scaling-stroke" />
+                  <circle cx={sx} cy={sy} r={9} fill="#34C77B" stroke="#04140B" strokeWidth={1.5} vectorEffect="non-scaling-stroke" />
                   <text x={sx} y={sy + 3.6} fontSize={9.5} textAnchor="middle" fontFamily="JetBrains Mono" fontWeight={500} fill="#fff">{order + 1}</text>
                 </motion.g>
               );
@@ -504,7 +503,7 @@ export default function MapStage(p: Props) {
               const { cols, rows } = vision.grid;
               const x = ((u.col + 0.5) / cols) * VW;
               const y = ((u.row + 0.5) / rows) * VH;
-              return <path key={i} d={`M${x - 5} ${y - 5}L${x + 5} ${y + 5}M${x + 5} ${y - 5}L${x - 5} ${y + 5}`} stroke="#F2C35B" strokeWidth={2} vectorEffect="non-scaling-stroke" />;
+              return <path key={i} d={`M${x - 5} ${y - 5}L${x + 5} ${y + 5}M${x + 5} ${y - 5}L${x - 5} ${y + 5}`} stroke="#FFC83D" strokeWidth={2} vectorEffect="non-scaling-stroke" />;
             })}
           </g>
         );
@@ -513,19 +512,19 @@ export default function MapStage(p: Props) {
 
       {/* HUD: компас-циферблат ветра */}
       {stage !== 'pick' && (
-        <div className="pointer-events-none absolute right-3 top-3 flex items-center gap-2 rounded-[12px] bg-surface/92 p-1.5 pr-3 shadow-[0_8px_24px_rgba(30,42,31,0.18)]">
+        <div className="pointer-events-none absolute right-3 top-3 flex items-center gap-2 rounded-[12px] bg-surface/90 p-1.5 pr-3 shadow-[0_8px_24px_rgba(0,0,0,0.5)] backdrop-blur">
           <svg width="52" height="52" viewBox="-26 -26 52 52" aria-hidden>
-            <circle r="24" fill="#FFFDF7" stroke="#CFC4AB" />
+            <circle r="24" fill="#0C1310" stroke="rgba(255,255,255,0.16)" />
             {Array.from({ length: 24 }, (_, i) => (
-              <line key={i} x1="0" y1={-24} x2="0" y2={i % 6 ? -21.5 : -19} stroke="#5E6B5C" strokeWidth={i % 6 ? 0.6 : 1.2} transform={`rotate(${i * 15})`} />
+              <line key={i} x1="0" y1={-24} x2="0" y2={i % 6 ? -21.5 : -19} stroke="#8FA398" strokeWidth={i % 6 ? 0.6 : 1.2} transform={`rotate(${i * 15})`} />
             ))}
             {['С', 'В', 'Ю', 'З'].map((l, i) => (
-              <text key={l} x={[0, 13.5, 0, -13.5][i]} y={[-11, 3.5, 17, 3.5][i]} fontSize="7.5" textAnchor="middle" fill="#1E2A1F" fontFamily="Onest" fontWeight={600}>{l}</text>
+              <text key={l} x={[0, 13.5, 0, -13.5][i]} y={[-11, 3.5, 17, 3.5][i]} fontSize="7.5" textAnchor="middle" fill="#EAF2EC" fontFamily="Onest" fontWeight={600}>{l}</text>
             ))}
             <motion.g animate={{ rotate: p.drift.windDir + 180 }} transition={{ type: 'spring', stiffness: 300, damping: 24 }}>
-              <path d="M0 -17 L4 -6 L1.2 -7 L1.2 13 L-1.2 13 L-1.2 -7 L-4 -6 Z" fill="#3E7CB1" />
+              <path d="M0 -17 L4 -6 L1.2 -7 L1.2 13 L-1.2 13 L-1.2 -7 L-4 -6 Z" fill="#5AA9FF" />
             </motion.g>
-            <circle r="2.2" fill="#1E2A1F" />
+            <circle r="2.2" fill="#EAF2EC" />
           </svg>
           <div className="leading-tight">
             <div className="font-sans text-[18px] font-semibold text-ink num">

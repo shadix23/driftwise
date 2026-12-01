@@ -1,4 +1,5 @@
 import { motion } from 'motion/react';
+import { Hint } from './ui';
 import type { HourWx, Scene } from '../engine/types';
 import { verdict, windows, WIND_MAX } from '../engine/weather';
 
@@ -26,7 +27,7 @@ export default function WeatherStrip({ hours, scene, selected, onSelect, live, l
     <div className="card p-4 sm:p-5">
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div>
-          <div className="text-[12px] font-medium uppercase tracking-[0.08em] text-ink-3">Пчелобезопасное окно</div>
+          <div className="text-[12px] text-ink-3">Окно без пчёл</div>
           <div className="mt-1 font-display text-[19px] font-semibold leading-tight text-ink sm:text-[22px]">
             {first ? (
               <>
@@ -46,10 +47,10 @@ export default function WeatherStrip({ hours, scene, selected, onSelect, live, l
               aria-pressed={live}
             >
               <span className={`size-2 rounded-full ${liveState === 'on' ? 'bg-mist' : liveState === 'loading' ? 'animate-pulse bg-pollen' : liveState === 'error' ? 'bg-rust' : 'bg-line-2'}`} />
-              {live ? (liveState === 'error' ? 'Нет сети, сезонный прогноз' : 'Живой прогноз Open-Meteo') : `Прогноз на ${dayLabel(0)}`}
+              {live ? (liveState === 'error' ? 'Нет сети' : 'Open-Meteo') : `Прогноз ${dayLabel(0)}`}
             </button>
           ) : (
-            <span className="rounded-full border border-line bg-surface-2 px-3 py-1.5 text-[12.5px] text-ink-2">Климат теплицы, поток вентиляции</span>
+            <span className="rounded-full border border-line bg-surface-2 px-3 py-1.5 text-[12.5px] text-ink-2">Вентиляция</span>
           )}
         </div>
       </div>
@@ -72,7 +73,7 @@ export default function WeatherStrip({ hours, scene, selected, onSelect, live, l
                 className="group relative flex flex-1 flex-col items-center gap-1 focus-ring rounded"
               >
                 <motion.span
-                  className={`w-full rounded-[3px] ${col} ${i === selected ? 'ring-2 ring-ink ring-offset-1 ring-offset-surface' : 'opacity-80 group-hover:opacity-100'}`}
+                  className={`w-full rounded-[3px] ${col} ${i === selected ? 'ring-2 ring-ink ring-offset-2 ring-offset-surface' : 'opacity-80 group-hover:opacity-100'}`}
                   initial={{ height: 6 }}
                   animate={{ height: hgt }}
                   transition={{ delay: i * 0.008, type: 'spring', stiffness: 300, damping: 30 }}
@@ -86,10 +87,10 @@ export default function WeatherStrip({ hours, scene, selected, onSelect, live, l
       </div>
 
       <div className="mt-3 flex flex-wrap items-center gap-x-4 gap-y-2 text-[12px] text-ink-3">
-        <span className="flex items-center gap-1.5"><i className="size-2.5 rounded-[2px] bg-mist" />можно распылять</span>
+        <span className="flex items-center gap-1.5"><i className="size-2.5 rounded-[2px] bg-mist" />можно</span>
         <span className="flex items-center gap-1.5"><i className="size-2.5 rounded-[2px] bg-pollen" />пчёлы летают</span>
-        <span className="flex items-center gap-1.5"><i className="size-2.5 rounded-[2px] bg-line-2" />ветер, штиль или дождь</span>
-        <span className="ml-auto text-ink-3">высота столбика = ветер</span>
+        <span className="flex items-center gap-1.5"><i className="size-2.5 rounded-[2px] bg-line-2" />нельзя</span>
+        <span className="ml-auto"><Hint>Высота столбика - ветер. Правила: вечер и ночь, ветер 1,3-4,5 м/с, без дождя (рекомендации extension-служб США). Активность пчёл по температуре и солнцу - оценка прототипа.</Hint></span>
       </div>
 
       {sel && v && (
@@ -101,9 +102,6 @@ export default function WeatherStrip({ hours, scene, selected, onSelect, live, l
           </span>
         </div>
       )}
-      <p className="mt-2 text-[11.5px] leading-snug text-ink-3">
-        Правила: вечер и ночь, ветер 1,3-4,5 м/с, без дождя (рекомендации extension-служб США). Активность пчёл по температуре и солнцу - оценка прототипа.
-      </p>
     </div>
   );
 }

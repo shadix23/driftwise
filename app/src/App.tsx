@@ -195,7 +195,6 @@ export default function App() {
           <Logo />
           <div className="leading-none">
             <div className="font-display text-[20px] font-semibold tracking-[-0.01em] text-ink">DriftWise</div>
-            <div className="mt-1 hidden text-[12px] leading-tight text-ink-3 sm:block xl:max-w-[200px]">точечная защита растений без вреда для пчёл</div>
           </div>
         </a>
         <HeroFacts plan={stage === 'plan' ? plan : null} />
@@ -211,14 +210,14 @@ export default function App() {
                   setSceneId(s.id);
                 }}
                 aria-current={on}
-                className={`press focus-ring flex shrink-0 items-center gap-2 rounded-full border py-1 pl-1 pr-3 text-[13px] ${on ? 'border-ink bg-night text-surface' : 'border-line bg-surface text-ink-2 hover:border-line-2'}`}
+                className={`press focus-ring flex shrink-0 items-center gap-2 rounded-full border py-1 pl-1 pr-3 text-[13px] ${on ? 'border-leaf/60 bg-leaf-soft text-ink' : 'border-line bg-surface text-ink-2 hover:border-line-2'}`}
               >
                 <img src={s.image} alt="" className="size-7 rounded-full object-cover" />
                 {s.short}
               </button>
             );
           })}
-          <button type="button" onClick={() => fileRef.current?.click()} className={`press focus-ring flex shrink-0 items-center gap-2 rounded-full border px-3 py-1.5 text-[13px] ${upload ? 'border-ink bg-night text-surface' : 'border-dashed border-line-2 bg-transparent text-ink-2 hover:bg-surface'}`}>
+          <button type="button" onClick={() => fileRef.current?.click()} className={`press focus-ring flex shrink-0 items-center gap-2 rounded-full border px-3 py-1.5 text-[13px] ${upload ? 'border-leaf/60 bg-leaf-soft text-ink' : 'border-dashed border-line-2 bg-transparent text-ink-2 hover:bg-surface'}`}>
             <Upload size={15} /> {upload ? 'Свой снимок' : 'Загрузить фото'}
           </button>
           <input ref={fileRef} type="file" accept="image/*" className="hidden" onChange={(e) => onFile(e.target.files?.[0])} />
@@ -232,15 +231,14 @@ export default function App() {
             <div className="flex flex-wrap items-center gap-x-3 gap-y-1 px-2 pb-2 pt-1 text-ink sm:px-2.5">
               <h1 className="font-display text-[17px] font-semibold sm:text-[19px]">{scene.title}</h1>
               <span className="text-[12.5px] text-ink-3">{scene.place}</span>
-              <span className="hidden text-[12.5px] text-ink-3 md:inline">{scene.crop}</span>
               <div className="ml-auto flex items-center gap-1.5">
                 {vision && (
-                  <button type="button" onClick={() => setShowMask((v) => !v)} aria-pressed={showMask} className={`press focus-ring flex items-center gap-1.5 rounded-full px-2.5 py-1 text-[12px] max-lg:min-h-9 ${showMask ? 'bg-ink text-surface' : 'text-ink-3 hover:text-ink'}`}>
+                  <button type="button" onClick={() => setShowMask((v) => !v)} aria-pressed={showMask} className={`press focus-ring flex items-center gap-1.5 rounded-full px-2.5 py-1 text-[12px] max-lg:min-h-9 ${showMask ? 'bg-leaf-soft text-leaf' : 'text-ink-3 hover:text-ink'}`}>
                     <Layers size={13} /> Маска
                   </button>
                 )}
                 {stage !== 'scan' && (
-                  <button type="button" onClick={() => setAddingHive((v) => !v)} aria-pressed={addingHive} className={`press focus-ring flex items-center gap-1.5 rounded-full px-2.5 py-1 text-[12px] max-lg:min-h-9 ${addingHive ? 'bg-pollen text-night' : 'text-ink-3 hover:text-ink'}`}>
+                  <button type="button" onClick={() => setAddingHive((v) => !v)} aria-pressed={addingHive} className={`press focus-ring flex items-center gap-1.5 rounded-full px-2.5 py-1 text-[12px] max-lg:min-h-9 ${addingHive ? 'bg-pollen text-bg' : 'text-ink-3 hover:text-ink'}`}>
                     <Hexagon size={13} /> Улей +
                   </button>
                 )}
@@ -279,12 +277,12 @@ export default function App() {
               </div>
             )}
             <div className="flex flex-wrap items-center gap-x-4 gap-y-2 px-2 pb-1 pt-2.5 text-[11.5px] text-ink-3 sm:px-2.5">
-              <Legend c="#D6462F" t="очаг болезни" />
-              <Legend c="#5C36C8" t="сорняки" />
-              <Legend c="#F2C35B" t={`ульи и цветение (${hiveCount})`} hex />
-              <Legend c="#3E7CB1" t="вода" />
-              <Legend c="#E8833A" t="облако сплошной обработки" />
-              <Legend c="#19BEA8" t="точечный выпуск" />
+              <Legend c="#FF5A4E" t="очаг" />
+              <Legend c="#9B7BFF" t="сорняки" />
+              <Legend c="#FFC83D" t={`ульи ${hiveCount}`} hex />
+              <Legend c="#5AA9FF" t="вода" />
+              <Legend c="#FF8A3D" t="облако" />
+              <Legend c="#34C77B" t="выпуск" />
             </div>
           </div>
 
@@ -305,25 +303,6 @@ export default function App() {
         {/* панель шагов */}
         <aside className="min-w-0 space-y-4" aria-label="Шаги анализа">
           <Steps idx={stageIdx} scanning={stage === 'scan'} />
-          <AnimatePresence initial={false}>
-            {!vision && (
-              <motion.div key="intro" exit={{ opacity: 0, height: 0 }} className="card overflow-hidden p-5">
-                <p className="font-display text-[22px] font-semibold leading-snug text-ink">Не где болеет, а откуда брызгать, чтобы ветер сам донёс препарат на очаг.</p>
-                <p className="mt-2 text-[14px] leading-relaxed text-ink-2">
-                  DriftWise находит очаги на снимке с дрона, моделирует, куда ветер унесёт облако, и решает обратную задачу: точки, высоту и курс выпуска, при которых препарат ложится на очаг и не долетает до ульев, цветения и жилья.
-                </p>
-                <ol className="mt-4 space-y-2 text-[13.5px] text-ink-2">
-                  {['Зрение: растения, очаги, цветение, вода', 'Диагноз VLM простыми словами', 'Снос облака по ветру и каплям', 'Точки, маршрут и пчелобезопасное окно'].map((t, i) => (
-                    <li key={t} className="flex gap-3">
-                      <span className="grid size-6 shrink-0 place-items-center rounded-full bg-surface-2 font-mono text-[11.5px] text-ink">{i + 1}</span>
-                      {t}
-                    </li>
-                  ))}
-                </ol>
-                <p className="mt-4 text-[12px] text-ink-3">35% мирового объёма урожая зависит от опылителей (FAO, IPBES 2016).</p>
-              </motion.div>
-            )}
-          </AnimatePresence>
           {vision && stage !== 'scan' && <VisionCard vision={vision} scene={scene} />}
           {vision && stage !== 'scan' && <DiagnosisCard diag={diag} loading={diagLoading} />}
           {(stage === 'drift' || stage === 'plan') && (
@@ -353,9 +332,6 @@ export default function App() {
       <div className="fixed inset-x-0 bottom-0 z-20 border-t border-line bg-bg/92 px-3 pb-[calc(12px+env(safe-area-inset-bottom))] pt-3 backdrop-blur lg:hidden">
         <CtaButton {...cta} compact />
       </div>
-      <footer className="mt-8 text-center text-[11.5px] text-ink-3">
-        DriftWise, прототип для Abai Bol Hackathon 2026, кейс 2 Smart Bloom. Демо-снимки сгенерированы для прототипа. Модель сноса упрощённая. Теплицы: следующий этап.
-      </footer>
     </div>
   );
 }
@@ -364,18 +340,14 @@ export default function App() {
 function HeroFacts({ plan }: { plan: Plan | null }) {
   const times = plan && plan.smart.liters > 0 ? plan.blanket.liters / plan.smart.liters : 0;
   return (
-    <div className="hidden min-w-0 items-center gap-4 border-l border-line pl-4 xl:flex" aria-label="Ключевые цифры">
-      <Fact n="43-76%" t="меньше препарата у точечных систем" src="UAEX 2025, Iowa State 2024" />
-      <Fact n="35%" t="мирового урожая зависит от опылителей" src="FAO, IPBES 2016" />
+    <div className="hidden min-w-0 items-center lg:flex" aria-label="Ключевые цифры">
       <AnimatePresence initial={false}>
         {times > 1 && (
           <motion.div key="live" initial={{ opacity: 0, x: -6 }} animate={{ opacity: 1, x: 0 }} exit={{ opacity: 0 }} className="flex items-center gap-2 rounded-full bg-forest py-1 pl-3 pr-3.5 text-forest-ink">
             <span className="font-mono text-[16px] font-medium leading-none">
               в <NumberFlow value={Math.round(times)} /> {raz(Math.round(times))}
             </span>
-            <span className="text-[11px] leading-tight opacity-80">меньше раствора
-              <br />на этом поле
-            </span>
+            <span className="text-[12px] opacity-75">меньше раствора</span>
           </motion.div>
         )}
       </AnimatePresence>
@@ -385,14 +357,6 @@ function HeroFacts({ plan }: { plan: Plan | null }) {
 
 const raz = (n: number) => (n % 10 >= 2 && n % 10 <= 4 && (n % 100 < 12 || n % 100 > 14) ? 'раза' : 'раз');
 
-function Fact({ n, t, src }: { n: string; t: string; src: string }) {
-  return (
-    <div className="flex items-center gap-2" title={`Источник: ${src}`}>
-      <span className="font-mono text-[16px] font-medium leading-none text-ink">{n}</span>
-      <span className="max-w-[124px] text-[11px] leading-tight text-ink-3">{t}</span>
-    </div>
-  );
-}
 
 function CtaButton({ label, icon, on, disabled, compact }: { label: string; icon: React.ReactNode; on: () => void; disabled: boolean; compact: boolean }) {
   return (
@@ -401,7 +365,7 @@ function CtaButton({ label, icon, on, disabled, compact }: { label: string; icon
       onClick={on}
       disabled={disabled}
       whileHover={disabled ? undefined : { y: -1 }}
-      className={`press focus-ring group flex items-center justify-center gap-2.5 rounded-full bg-forest font-medium text-forest-ink shadow-[0_8px_24px_rgba(32,56,42,0.28)] hover:bg-[#2a4736] disabled:opacity-60 ${compact ? 'h-[52px] w-full text-[15px]' : 'h-11 px-5 text-[14px]'}`}
+      className={`press focus-ring group flex items-center justify-center gap-2.5 rounded-full bg-forest font-medium text-forest-ink shadow-[0_8px_28px_-6px_rgba(52,199,123,0.45)] hover:brightness-110 disabled:opacity-60 ${compact ? 'h-[52px] w-full text-[15px]' : 'h-11 px-5 text-[14px]'}`}
     >
       <AnimatePresence mode="popLayout" initial={false}>
         <motion.span key={label} className="flex items-center gap-2.5" initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: -8 }} transition={{ duration: 0.22, ease: [0.2, 0, 0, 1] }}>
@@ -423,11 +387,11 @@ function Steps({ idx, scanning }: { idx: number; scanning: boolean }) {
         const cur = i === idx && !done;
         return (
           <div key={l} className="relative flex flex-1 flex-col items-center gap-1.5 py-1.5 text-[12px]">
-            {i > 0 && <span className={`absolute right-1/2 top-[19px] h-[2px] w-full -translate-x-[13px] rounded ${i <= idx ? 'bg-forest' : 'bg-line'}`} style={{ width: 'calc(100% - 26px)' }} />}
+            {i > 0 && <span className={`absolute right-1/2 top-[19px] h-[2px] w-full -translate-x-[13px] rounded ${i <= idx ? 'bg-leaf' : 'bg-line-2'}`} style={{ width: 'calc(100% - 26px)' }} />}
             <motion.span
               animate={{ scale: cur ? 1.15 : 1 }}
               transition={{ type: 'spring', stiffness: 300, damping: 24 }}
-              className={`relative grid size-[22px] place-items-center rounded-full font-mono text-[10.5px] ${done ? 'bg-forest text-forest-btn' : cur ? 'bg-pollen text-ink ring-4 ring-pollen/25' : 'border border-line-2 bg-surface text-ink-3'} ${cur && scanning ? 'animate-pulse' : ''}`}
+              className={`relative grid size-[22px] place-items-center rounded-full font-mono text-[10.5px] ${done ? 'bg-leaf text-bg' : cur ? 'bg-ink text-bg ring-4 ring-leaf/25' : 'border border-line-2 bg-surface text-ink-3'} ${cur && scanning ? 'animate-pulse' : ''}`}
             >
               {done ? '✓' : i + 1}
             </motion.span>
@@ -455,15 +419,5 @@ function Legend({ c, t, hex }: { c: string; t: string; hex?: boolean }) {
 }
 
 function Logo() {
-  return (
-    <svg width="34" height="34" viewBox="0 0 32 32" aria-hidden>
-      <rect width="32" height="32" rx="10" fill="#111A14" />
-      <g fill="#E3AA3A">
-        {[0, 72, 144, 216, 288].map((a) => (
-          <ellipse key={a} cx="16" cy="9.6" rx="3.4" ry="5" transform={`rotate(${a} 16 16)`} />
-        ))}
-      </g>
-      <circle cx="16" cy="16" r="3" fill="#111A14" stroke="#13968A" strokeWidth="1.6" />
-    </svg>
-  );
+  return <img src="/brand/logo-180.png" alt="" width={34} height={34} className="size-[34px] rounded-[10px]" aria-hidden />;
 }
