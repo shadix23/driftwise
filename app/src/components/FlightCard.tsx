@@ -104,7 +104,7 @@ function Facts({ hours, scene, wind, windDir, hives, risk, ready }: Props) {
   const first = windows(hours, scene)[0];
   const midnight = hours.findIndex((h, i) => i > 0 && h.hour === 0);
   const vent = scene.windSource === 'ventilation';
-  const flight = first ? `${midnight > 0 && first.start >= midnight ? 'завтра' : 'сегодня'} ${hh(hours[first.start].hour)}:00-${hh((hours[first.end].hour + 1) % 24)}:00` : 'окна нет 48 ч';
+  const flight = first ? `${midnight > 0 && first.start >= midnight ? 'завтра' : 'сегодня'} ${hh(hours[first.start].hour)}:00-${hh(hours[first.end].hour + 1)}:00` : 'окна нет 48 ч';
   const apiary = hives === 0 ? 'ульи не отмечены' : `${hives} ${hivesWord(hives)}${ready ? `, риск ${riskLabel(risk).t}` : ''}`;
   const rows = [
     { k: 'Вылет', v: flight, tone: first ? 'text-ink' : 'text-plume', title: 'Можно: вечер и ночь, ветер 1,3-4,5 м/с, без дождя (рекомендации extension-служб США). На шкале ниже окна выделены.' },

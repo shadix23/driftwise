@@ -359,7 +359,7 @@ export default function App() {
                   title={nnState === 'ready' ? `Сорняки (нейросеть): ${Math.round((nn?.weedShare ?? 0) * 100)}% кадра` : nnState === 'loading' ? 'Нейросеть загружается' : 'Нейросеть недоступна'}
                   className="lg-chip press focus-ring flex h-8 items-center gap-1.5 rounded-full px-3 text-[13px] font-medium text-ink-2 hover:text-ink aria-pressed:text-ink disabled:opacity-40 max-lg:size-9 max-lg:justify-center max-lg:px-0"
                 >
-                  {nnState === 'loading' ? <LoaderCircle size={14} className="animate-spin" /> : <Sprout size={14} />} <span className="max-xl:hidden">Сорняки (нейросеть)</span>
+                  {nnState === 'loading' ? <LoaderCircle size={14} className="animate-spin" /> : <Sprout size={14} />} <span className="max-xl:hidden">Сорняки</span>
                 </button>
               )}
               <button type="button" disabled={stage === 'scan'} onClick={() => setAddingHive((v) => !v)} aria-pressed={addingHive} aria-label="Добавить улей" title="Добавить улей" className="lg-chip press focus-ring flex h-8 items-center gap-1.5 rounded-full px-3 text-[13px] font-medium text-ink-2 hover:text-ink aria-pressed:text-ink disabled:opacity-40 max-lg:size-9 max-lg:justify-center max-lg:px-0">

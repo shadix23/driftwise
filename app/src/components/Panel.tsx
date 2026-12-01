@@ -67,6 +67,8 @@ function Mini({ k, v }: { k: string; v: ReactNode }) {
   );
 }
 
+const fociWord = (n: number) => (n % 10 === 1 && n % 100 !== 11 ? 'очаг' : n % 10 >= 2 && n % 10 <= 4 && (n % 100 < 12 || n % 100 > 14) ? 'очага' : 'очагов');
+
 type Det = VisionResult['detections'][number];
 const VISION_COLS: Col<Det>[] = [
   { id: 'id', accessorKey: 'id', header: '№', meta: { num: true, cls: 'w-8 text-ink-3' }, cell: (c) => <span className="text-ink-3">{c.getValue() as number}</span> },
@@ -92,11 +94,7 @@ export function VisionCard({ vision, scene }: { vision: VisionResult; scene: Sce
   return (
     <Card icon={<Eye size={15} />} title="Очаги" hint={<>ExG, порог Оцу {ru(vision.otsu, 3)}, (зажат в 0,03-0,14), правила по цвету, связные компоненты. Ульи и дом размечены вручную. Снимок {vision.w}x{vision.h} px, {ru(vision.ms, 0)} мс в браузере, без сервера.</>}>
       <div className="flex items-end justify-between gap-3">
-        <Big value={big ? ru(sickHa, 2) : ru(sickHa * 1e4, 0)} unit={big ? 'га' : 'м²'} label="поражено" tone="text-rust" />
-        <div className="flex gap-5 pb-1">
-          <Mini k="очагов" v={<NumberFlow value={vision.detections.length} />} />
-          <Mini k="растения" v={<NumberFlow value={Math.round(vision.vegCover * 100)} suffix="%" />} />
-        </div>
+        <Big value={big ? ru(sickHa, 2) : ru(sickHa * 1e4, 0)} unit={big ? 'га' : 'м²'} label={`поражено, ${vision.detections.length} ${fociWord(vision.detections.length)}`} />
       </div>
       <div className="mt-4">
         <DataTable label="Очаги" data={vision.detections} columns={VISION_COLS} rowKey={(d) => String(d.id)} initialSort={[{ id: 'area', desc: true }]} empty="Очагов нет" />
@@ -106,14 +104,13 @@ export function VisionCard({ vision, scene }: { vision: VisionResult; scene: Sce
 }
 
 export function DiagnosisCard({ diag, loading }: { diag: Diagnosis | null; loading: boolean }) {
-  const badge = diag?.source === 'vlm' ? { t: 'нейросеть', c: 'border border-line-2 text-ink-2' } : diag?.source === 'cache' ? { t: 'нейросеть, кэш', c: 'border border-line-2 text-ink-2' } : { t: 'офлайн', c: 'border border-line text-ink-3' };
+  const source = diag?.source === 'vlm' ? 'нейросеть' : diag?.source === 'cache' ? 'нейросеть, кэш' : 'офлайн';
   const [top, ...rest] = diag?.items ?? [];
   return (
     <Card
       icon={<Sparkles size={15} />}
       title="Диагноз"
       hint={diag ? <>{diag.summary}{top?.evidence ? <span className="mt-1 block">{top.evidence}</span> : null}{diag.model ? <span className="mt-1 block font-mono text-[13px] text-ink-3">{diag.model}</span> : null}</> : undefined}
-      right={diag && <span className={`rounded-full px-2 py-0.5 text-[13px] font-medium ${badge.c}`}>{badge.t}</span>}
     >
       <AnimatePresence mode="wait">
         {loading || !diag ? (
@@ -134,8 +131,8 @@ export function DiagnosisCard({ diag, loading }: { diag: Diagnosis | null; loadi
                   <span className="ml-0.5 text-[17px]">%</span>
                 </div>
                 <div className="min-w-0 flex-1">
-                  <div className="pr-[92px] text-[15px] font-semibold leading-snug text-ink">{top.name}</div>
-                  <div className="mt-1 text-[13px] text-ink-2" title={top.evidence}>уверенность модели</div>
+                  <div className="pr-8 text-[15px] font-semibold leading-snug text-ink">{top.name}</div>
+                  <div className="mt-1 text-[13px] text-ink-2" title={top.evidence}>уверенность, {source}</div>
                 </div>
               </div>
             )}
