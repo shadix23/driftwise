@@ -38,5 +38,9 @@ function vlmApi(env: Record<string, string>): Plugin {
 
 export default defineConfig(({ mode }) => {
   const env = loadEnv(mode, path.resolve(__dirname, '..'), '');
-  return { plugins: [react(), tailwindcss(), vlmApi(env)] };
+  return {
+    plugins: [react(), tailwindcss(), vlmApi(env)],
+    // landing.html: лендинг (frontend), index.html: приложение
+    build: { rollupOptions: { input: { main: path.resolve(__dirname, 'index.html'), landing: path.resolve(__dirname, 'landing.html') } } },
+  };
 });
