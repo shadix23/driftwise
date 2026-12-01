@@ -1,25 +1,61 @@
 // Микроклимат для цветения: VPD, точка росы, световой интеграл (DLI), индекс условий по часам и действия.
-// Нормы культур - справочные агрономические диапазоны, ГИПОТЕЗА до проверки researcher (на слайд как факт не выносить).
+// Нормы и их статус по research/02-greenhouse-facts.md (01.12.2026). Что без источника - помечено «ориентир»,
+// для перца источника нет: нормы не заполняем, индекс не считаем.
 import type { ClimateHour, GhCrop } from './types.ts';
 
 export type CropNorm = {
-  label: string;
   day: [number, number];
   night: [number, number];
-  /** выше этой температуры пыльца теряет жизнеспособность */
-  pollenMax: number;
+  /** постоянная жара днём и ночью, при которой падают количество и жизнеспособность пыльцы и завязь (зависит от сорта) */
+  pollenDay: number;
+  pollenNight: number;
   rh: [number, number];
   vpd: [number, number];
   /** целевой световой интеграл, моль/(м2 сутки) */
   dli: number;
-  /** нужны ли опылители: большинство тепличных огурцов партенокарпические */
-  pollinator: 'bumblebee' | 'none';
 };
 
-export const CROPS: Record<GhCrop, CropNorm> = {
-  tomato: { label: 'Томат', day: [21, 26], night: [16, 18], pollenMax: 30, rh: [60, 80], vpd: [0.5, 1.2], dli: 20, pollinator: 'bumblebee' },
-  cucumber: { label: 'Огурец', day: [24, 28], night: [18, 20], pollenMax: 32, rh: [70, 85], vpd: [0.4, 1.0], dli: 17, pollinator: 'none' },
-  pepper: { label: 'Перец', day: [22, 27], night: [18, 20], pollenMax: 30, rh: [60, 75], vpd: [0.6, 1.2], dli: 20, pollinator: 'bumblebee' },
+export type CropInfo = {
+  label: string;
+  /** нужны ли опылители: большинство тепличных огурцов партенокарпические */
+  pollinator: 'bumblebee' | 'none';
+  norm: CropNorm | null;
+  /** поля нормы без источника: показываются как «ориентир» */
+  guide: (keyof CropNorm)[];
+  /** откуда цифры, коротко для подсказки */
+  sources: string[];
+};
+
+export const CROPS: Record<GhCrop, CropInfo> = {
+  tomato: {
+    label: 'Томат',
+    pollinator: 'bumblebee',
+    norm: { day: [21, 26], night: [16, 18], pollenDay: 32, pollenNight: 26, rh: [60, 80], vpd: [0.5, 1.2], dli: 20 },
+    guide: ['rh', 'vpd', 'dli'],
+    sources: [
+      'Температура: Univ. of Arizona CEAC, cales.arizona.edu/hydroponictomatoes',
+      'Пыльца: 32/26 °C постоянно снижает пыльцу и завязь, зависит от сорта (Sato, Peet, Thomas 2000; Pressman, Peet, Pharr 2002)',
+      'Влажность, VPD, свет: ориентир без источника',
+    ],
+  },
+  cucumber: {
+    label: 'Огурец',
+    pollinator: 'none',
+    norm: { day: [24, 26], night: [19, 22], pollenDay: 32, pollenNight: 26, rh: [60, 85], vpd: [0.35, 1.35], dli: 25 },
+    guide: ['rh', 'vpd', 'pollenDay', 'pollenNight'],
+    sources: [
+      'Температура: Alberta Agriculture, Reading the Cucumber Plant',
+      'Свет 25-30 моль: Greenhouse Canada',
+      'Влажность и VPD: DryGair (продавец осушителей), ориентир',
+    ],
+  },
+  pepper: {
+    label: 'Перец',
+    pollinator: 'bumblebee',
+    norm: null,
+    guide: [],
+    sources: ['Нормы для перца в источниках не найдены: индекс не считаем'],
+  },
 };
 
 /** давление насыщения, кПа (Тетенс) */
@@ -39,12 +75,13 @@ export const isDay = (h: ClimateHour) => h.par > 20;
 
 export type HourEval = { hour: number; t: number; score: number; vpd: number; dew: number; day: boolean; hot: boolean; wet: boolean; cold: boolean };
 
-export function evalHour(h: ClimateHour, n: CropNorm): HourEval {
+export function evalHour(h: ClimateHour, n: CropNorm | null): HourEval {
   const day = isDay(h);
   const v = vpd(h.t, h.rh);
+  if (!n) return { hour: h.hour, t: h.t, score: 0, vpd: v, dew: dewPoint(h.t, h.rh), day, hot: false, wet: false, cold: false };
   const tb = band(h.t, day ? n.day : n.night, 4);
   const hb = 0.5 * band(h.rh, n.rh, 15) + 0.5 * band(v, n.vpd, 0.4);
-  const hot = h.t > n.pollenMax;
+  const hot = h.t > (day ? n.pollenDay : n.pollenNight);
   let score = tb * hb;
   if (hot) score *= 0.3;
   return { hour: h.hour, t: h.t, score, vpd: v, dew: dewPoint(h.t, h.rh), day, hot, wet: h.rh > n.rh[1] + 5 || v < 0.3, cold: h.t < (day ? n.day[0] : n.night[0]) - 0.5 };
@@ -75,14 +112,15 @@ function runs(evs: HourEval[], pick: (e: HourEval) => boolean) {
 export const LED_PAR = 150; // мкмоль/(м2 с) у растений от досветки (параметр)
 
 export type ClimateReport = {
-  crop: CropNorm;
+  crop: CropInfo;
+  norm: CropNorm | null;
   hours: HourEval[];
   dli: number;
-  index: number;
+  index: number | null;
   actions: ClimateAction[];
   /** ряд после действий (модель) */
   projected: ClimateHour[];
-  indexAfter: number;
+  indexAfter: number | null;
   /** часы, когда можно опрыскивать: шмели в улье, не жарко, лист успеет высохнуть */
   sprayHours: number[];
   /** часы работы шмелей (свет и 15-28 °C) */
@@ -90,10 +128,13 @@ export type ClimateReport = {
 };
 
 export function climateReport(series: ClimateHour[], crop: GhCrop): ClimateReport {
-  const n = CROPS[crop];
+  const info = CROPS[crop];
+  const n = info.norm;
   const evs = series.map((h) => evalHour(h, n));
   const actions: ClimateAction[] = [];
   const projected = series.map((h) => ({ ...h }));
+  const dli = dliOf(series);
+  if (n) {
   for (const [a, b] of runs(evs, (e) => e.wet)) {
     actions.push({ kind: 'dehumid', from: a, to: b, text: 'Продувка с подогревом', why: `RH выше ${n.rh[1]}%: роса на листе, серая гниль, пыльца слипается` });
     for (let i = a; i <= b; i++) {
@@ -102,7 +143,7 @@ export function climateReport(series: ClimateHour[], crop: GhCrop): ClimateRepor
     }
   }
   for (const [a, b] of runs(evs, (e) => e.day && e.t > n.day[1] + 1)) {
-    actions.push({ kind: 'cool', from: a, to: b, text: 'Форточки и притенение', why: `выше ${n.day[1]} °C${evs.slice(a, b + 1).some((e) => e.hot) ? `, за ${n.pollenMax} °C пыльца стерильна` : ''}` });
+    actions.push({ kind: 'cool', from: a, to: b, text: 'Форточки и притенение', why: `выше ${n.day[1]} °C${evs.slice(a, b + 1).some((e) => e.hot) ? `, жара ${n.pollenDay} °C бьёт по пыльце и завязи` : ''}` });
     for (let i = a; i <= b; i++) {
       projected[i].t = Math.min(projected[i].t, n.day[1] + 0.5);
       projected[i].rh = Math.max(projected[i].rh, n.rh[0] + 2);
@@ -112,7 +153,6 @@ export function climateReport(series: ClimateHour[], crop: GhCrop): ClimateRepor
     actions.push({ kind: 'heat', from: a, to: b, text: 'Поднять отопление', why: `ниже ${evs[a].day ? n.day[0] : n.night[0]} °C` });
     for (let i = a; i <= b; i++) projected[i].t = Math.max(projected[i].t, (evs[i].day ? n.day[0] : n.night[0]) + 0.2);
   }
-  const dli = dliOf(series);
   if (dli < n.dli * 0.9) {
     // досветка утром до восхода, затем вечером, но не больше 16 ч светового дня
     const need = Math.ceil(((n.dli - dli) * 1e6) / (LED_PAR * 3600));
@@ -138,10 +178,11 @@ export function climateReport(series: ClimateHour[], crop: GhCrop): ClimateRepor
       for (const [a, b] of segs) actions.push({ kind: 'light', from: a, to: b, text: 'Досветка', why: `свет ${dli.toFixed(1)} из ${n.dli} моль за сутки` });
     }
   }
+  }
   actions.sort((p, q) => p.from - q.from);
   const sprayHours = series
     .filter((h, i) => h.par <= 5 && i >= 12 && h.t >= 15 && h.t <= 28 && h.rh < 85 && [1, 2].every((d) => (series[i + d]?.rh ?? 100) < 90))
     .map((h) => h.hour);
   const beeHours = series.filter((h) => h.par > 20 && h.t >= 15 && h.t <= 28).map((h) => h.hour);
-  return { crop: n, hours: evs, dli, index: bloomIndex(series, n), actions, projected, indexAfter: bloomIndex(projected, n), sprayHours, beeHours };
+  return { crop: info, norm: n, hours: evs, dli, index: n ? bloomIndex(series, n) : null, actions, projected, indexAfter: n ? bloomIndex(projected, n) : null, sprayHours, beeHours };
 }

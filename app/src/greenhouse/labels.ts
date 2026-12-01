@@ -2,7 +2,7 @@ import type React from 'react';
 // Подписи и цвета режима «Теплица». Цвета только из CSS-переменных index.css.
 import type { GhClass, GhCrop, VentMode } from '../engine/greenhouse/types.ts';
 import type { ActionKind } from '../engine/greenhouse/climate.ts';
-import type { Product } from '../engine/greenhouse/bees.ts';
+import type { ProductCat } from '../engine/greenhouse/bees.ts';
 
 // Палитра «Две краски» (решение после жюри 01.12): графит почти монохром, зелёный = «в цель», оранжевый = «мимо, снос».
 // Очаги белым контуром, ульи и поток нейтральные. Переменные темы переопределяются только внутри режима.
@@ -39,7 +39,7 @@ export const MODE_LABEL: Record<VentMode, string> = { off: 'Выкл', haf: 'В�
 
 export const CROP_LABEL: Record<GhCrop, string> = { tomato: 'Томат', cucumber: 'Огурец', pepper: 'Перец' };
 
-export const PRODUCT_SHORT: Record<Product, string> = { bio: 'Био', selective: 'Селективный', contact: 'Контактный' };
+export const PRODUCT_SHORT: Record<ProductCat, string> = { compatible: 'Совместим', close: 'Закрыть', remove: 'Вынести', incompatible: 'Нельзя' };
 
 export const ACTION_COLOR: Record<ActionKind, string> = {
   dehumid: 'var(--color-ink-2)',

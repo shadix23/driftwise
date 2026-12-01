@@ -1,7 +1,7 @@
 // Режим «Теплица» целиком: вид сверху и сутки климата слева, план справа. Самодостаточный компонент:
 // подключается в App.tsx одной строкой, когда появится переключатель «Поле / Теплица».
 import { useMemo, useState } from 'react';
-import { beePlan, type Product } from '../engine/greenhouse/bees.ts';
+import { REMOVE_DAYS_DEFAULT, beePlan, type ProductCat } from '../engine/greenhouse/bees.ts';
 import { climateReport } from '../engine/greenhouse/climate.ts';
 import { DEMO_CLIMATE, DEMO_HOUSE } from '../engine/greenhouse/demo.ts';
 import { computeFlow } from '../engine/greenhouse/flow.ts';
@@ -21,7 +21,10 @@ export default function GreenhouseMode({ house: base = DEMO_HOUSE, climate: seri
   const house = useMemo(() => ({ ...base, crop }), [base, crop]);
   const best = useMemo(() => planGreenhouse(base), [base]);
   const [mode, setMode] = useState<VentMode>(best.mode);
-  const [product, setProduct] = useState<Product>('selective');
+  const [product, setProduct] = useState<ProductCat>('close');
+  const [days, setDays] = useState(REMOVE_DAYS_DEFAULT);
+  // норма раствора: параметр хозяйства (источника нет), литры пересчитываются линейно, облако от нормы не зависит
+  const [rate, setRate] = useState(base.rateLM2);
   const [selected, setSelected] = useState<string | null>(null);
   // сценарий: фото -> очаги -> поток вентиляции -> план по рядам -> окно для шмелей и микроклимат
   const [step, setStep] = useState(0);
@@ -33,10 +36,15 @@ export default function GreenhouseMode({ house: base = DEMO_HOUSE, climate: seri
     if (k < 2) setSelected(null);
   };
 
-  const plan = useMemo(() => (mode === best.mode ? best : planForMode(base, mode)), [base, best, mode]);
+  const raw = useMemo(() => (mode === best.mode ? best : planForMode(base, mode)), [base, best, mode]);
+  const plan = useMemo(() => {
+    const k = rate / base.rateLM2;
+    if (k === 1) return raw;
+    return { ...raw, stops: raw.stops.map((s) => ({ ...s, liters: s.liters * k })), smart: { ...raw.smart, liters: raw.smart.liters * k }, blanket: { ...raw.blanket, liters: raw.blanket.liters * k } };
+  }, [raw, rate, base.rateLM2]);
   const flow = useMemo(() => computeFlow(base, mode), [base, mode]);
   const climate = useMemo(() => climateReport(series, crop), [series, crop]);
-  const bees = useMemo(() => beePlan(house, plan, climate, product), [house, plan, climate, product]);
+  const bees = useMemo(() => beePlan(house, plan, climate, product, days), [house, plan, climate, product, days]);
 
   // доля выпуска в буфере каждого улья
   const hiveLoad = useMemo(() => {
@@ -97,6 +105,10 @@ export default function GreenhouseMode({ house: base = DEMO_HOUSE, climate: seri
           onMode={setMode}
           product={product}
           onProduct={setProduct}
+          days={days}
+          onDays={setDays}
+          rate={rate}
+          onRate={setRate}
           crop={crop}
           onCrop={setCrop}
           bees={bees}

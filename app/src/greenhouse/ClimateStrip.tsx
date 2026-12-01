@@ -11,14 +11,14 @@ const ty = (t: number) => H * (1 - (Math.min(T1, Math.max(T0, t)) - T0) / (T1 - 
 const line = (s: ClimateHour[]) => s.map((h, i) => `${i === 0 ? 'M' : 'L'} ${i * 10 + 5} ${ty(h.t)}`).join(' ');
 
 export function ClimateStrip({ series, report, now }: { series: ClimateHour[]; report: ClimateReport; now?: number }) {
-  const n = report.crop;
+  const n = report.norm;
   const spray = report.sprayHours;
   return (
     <div className="w-full">
       <div className="relative">
-        <svg viewBox={`0 0 240 ${H + 22}`} preserveAspectRatio="none" className="block h-[118px] w-full max-lg:h-[104px]" role="img" aria-label={`Температура и условия цветения за сутки, индекс ${report.index} из 100`}>
+        <svg viewBox={`0 0 240 ${H + 22}`} preserveAspectRatio="none" className="block h-[118px] w-full max-lg:h-[104px]" role="img" aria-label={`Температура и условия цветения за сутки, индекс ${report.index ?? 'не считается'}`}>
           {/* норма температуры: день и ночь */}
-          {report.hours.map((e, i) => {
+          {n && report.hours.map((e, i) => {
             const [lo, hi] = e.day ? n.day : n.night;
             return <rect key={i} x={i * 10} y={ty(hi)} width={10} height={ty(lo) - ty(hi)} fill="var(--color-leaf)" opacity={0.13} />;
           })}
@@ -27,11 +27,11 @@ export function ClimateStrip({ series, report, now }: { series: ClimateHour[]; r
             <rect x={spray[0] * 10} y={0.5} width={(spray[spray.length - 1] - spray[0] + 1) * 10} height={H - 1} fill="none" stroke="var(--color-leaf)" strokeWidth={1.2} strokeDasharray="3 3" vectorEffect="non-scaling-stroke" rx={2} />
           )}
           {/* жара для пыльцы */}
-          <line x1={0} x2={240} y1={ty(n.pollenMax)} y2={ty(n.pollenMax)} stroke="var(--color-rust)" strokeWidth={1} strokeDasharray="2 4" vectorEffect="non-scaling-stroke" opacity={0.7} />
+          {n && <line x1={0} x2={240} y1={ty(n.pollenDay)} y2={ty(n.pollenDay)} stroke="var(--color-rust)" strokeWidth={1} strokeDasharray="2 4" vectorEffect="non-scaling-stroke" opacity={0.7} />}
           <path d={line(report.projected)} fill="none" stroke="var(--color-leaf)" strokeWidth={2} strokeDasharray="4 3" vectorEffect="non-scaling-stroke" />
           <path d={line(series)} fill="none" stroke="var(--color-ink)" strokeWidth={2} vectorEffect="non-scaling-stroke" strokeLinejoin="round" />
           {/* условия цветения по часам */}
-          {report.hours.map((e, i) => (
+          {n && report.hours.map((e, i) => (
             <rect key={i} x={i * 10 + 0.8} y={H + 4} width={8.4} height={6} rx={1.2} fill={e.hot ? 'var(--color-rust)' : 'var(--color-leaf)'} opacity={e.hot ? 0.9 : 0.12 + 0.88 * e.score} />
           ))}
           {/* действия */}
@@ -49,7 +49,7 @@ export function ClimateStrip({ series, report, now }: { series: ClimateHour[]; r
         <div className="pointer-events-none absolute inset-x-0 top-1 flex">
           {series.map((h) => (
             <span key={h.hour} className="flex flex-1 justify-center">
-              {report.beeHours.includes(h.hour) && n.pollinator === 'bumblebee' && <span className="size-1.5 rounded-full bg-pollen" />}
+              {report.beeHours.includes(h.hour) && report.crop.pollinator === 'bumblebee' && <span className="size-1.5 rounded-full bg-pollen" />}
             </span>
           ))}
         </div>

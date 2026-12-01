@@ -4,7 +4,9 @@ import NumberFlow from '@number-flow/react';
 import { motion } from 'motion/react';
 import { useId, type ReactNode } from 'react';
 import { Hint } from '../components/ui';
-import { PRODUCTS, hhmm, type BeePlan, type Product } from '../engine/greenhouse/bees.ts';
+import { HIVES_PER_1000, hhmm, hivesNeeded, type BeePlan, type ProductCat } from '../engine/greenhouse/bees.ts';
+import { houseW } from '../engine/greenhouse/flow.ts';
+import { Minus, Plus } from 'lucide-react';
 import type { ClimateReport } from '../engine/greenhouse/climate.ts';
 import type { GhCrop, GhPlan, House, VentMode } from '../engine/greenhouse/types.ts';
 import { ACTION_COLOR, CROP_LABEL, GH_CLASS, MODE_LABEL, PRODUCT_SHORT, ru } from './labels.ts';
@@ -46,7 +48,19 @@ function Block({ title, hint, children, right }: { title: string; hint?: ReactNo
   );
 }
 
-const dayMark = (x: number) => (x >= 24 ? ' +1' : '');
+const dayMark = (x: number) => (x >= 24 ? ` +${Math.floor(x / 24)}` : '');
+
+function Stepper({ value, onChange, min, max, step, label, fmt }: { value: number; onChange: (v: number) => void; min: number; max: number; step: number; label: string; fmt: (v: number) => string }) {
+  const set = (v: number) => onChange(Math.min(max, Math.max(min, Math.round(v / step) * step)));
+  const btn = 'press focus-ring grid size-7 place-items-center rounded-full border border-line-2 text-ink-2 hover:text-ink disabled:opacity-40 max-lg:size-10';
+  return (
+    <div className="flex items-center gap-2" role="group" aria-label={label}>
+      <button type="button" className={btn} onClick={() => set(value - step)} disabled={value <= min} aria-label="Меньше"><Minus size={14} /></button>
+      <span className="min-w-[78px] text-center font-mono text-[13px] text-ink num" aria-live="polite">{fmt(value)}</span>
+      <button type="button" className={btn} onClick={() => set(value + step)} disabled={value >= max} aria-label="Больше"><Plus size={14} /></button>
+    </div>
+  );
+}
 
 type Props = {
   /** шаг сценария: 0-2 очаги, 3 план, 4 шмели и климат */
@@ -56,8 +70,12 @@ type Props = {
   best: VentMode;
   mode: VentMode;
   onMode: (m: VentMode) => void;
-  product: Product;
-  onProduct: (p: Product) => void;
+  product: ProductCat;
+  onProduct: (p: ProductCat) => void;
+  days: number;
+  onDays: (d: number) => void;
+  rate: number;
+  onRate: (r: number) => void;
   crop: GhCrop;
   onCrop: (c: GhCrop) => void;
   bees: BeePlan;
@@ -70,12 +88,21 @@ export function GreenhousePanel(p: Props) {
   const { plan, house: h, bees, climate } = p;
   const sel = h.hotspots.find((s) => s.id === p.selected) ?? null;
   const times: [string, number][] = [
-    ['закрыть', bees.closeAt],
+    [bees.action === 'remove' ? 'вынести' : 'закрыть', bees.closeAt],
     ['обработка', bees.sprayFrom],
     ['продувка', bees.sprayTo],
-    ['открыть', bees.returnAt],
+    [bees.action === 'remove' ? 'вернуть' : 'открыть', bees.returnAt],
   ];
-  const beeTitle = !bees.needed ? 'Шмели не нужны' : bees.action === 'remove' ? 'Вынести ульи' : bees.action === 'close' ? 'Закрыть летки' : 'Ульи не трогать';
+  const beeTitle = !bees.needed
+    ? 'Шмели не нужны'
+    : bees.action === 'block'
+      ? 'Препарат нельзя при шмелях'
+      : bees.action === 'remove'
+        ? `Вынести ульи на ${bees.days} дн.`
+        : bees.action === 'close'
+          ? 'Закрыть ульи'
+          : 'Ульи на месте';
+  const area = h.lengthM * houseW(h);
   return (
     <div>
       {sel && (
@@ -106,7 +133,7 @@ export function GreenhousePanel(p: Props) {
         </Block>
       )}
       {p.step >= 3 && (<>
-      <Block title="Раствор" hint={<>Сплошная обработка всей теплицы с той же нормой {ru(h.rateLM2, 2)} л на кв. м против участков по очагам. Модель.</>}>
+      <Block title="Раствор" hint={<>Сплошная обработка всей теплицы с той же нормой против участков по очагам. Норму задаёт хозяйство: надёжного источника для тепличного томата нет, 0,12 л на кв. м по умолчанию без источника. Модель.</>}>
         <div className="flex items-end justify-between gap-3">
           <div className="font-mono text-[40px] font-medium leading-none tracking-[-0.03em] text-ink num">
             <NumberFlow value={Number(plan.smart.liters.toFixed(1))} locales="ru-RU" />
@@ -119,6 +146,10 @@ export function GreenhousePanel(p: Props) {
               <span className="ml-1 font-sans text-[11px] text-ink-3">цветущих рядов</span>
             </div>
           </div>
+        </div>
+        <div className="mt-3 flex items-center justify-between text-[13px]">
+          <span className="text-ink-3">норма</span>
+          <Stepper label="Норма раствора" value={p.rate} onChange={p.onRate} min={0.04} max={0.3} step={0.02} fmt={(v) => `${ru(v, 2)} л/м²`} />
         </div>
       </Block>
 
@@ -164,9 +195,18 @@ export function GreenhousePanel(p: Props) {
       {p.step >= 4 && (<>
       <Block
         title={beeTitle}
-        hint={<>Шмели возвращаются в улей в сумерках: леток закрывают после этого. Срок возврата зависит от препарата: {PRODUCTS[p.product].reentryH} ч по умолчанию, точный срок - по справочнику производителя биозащиты. Продувка: форточки 30%.</>}
+        hint={<>Категория препарата - по справочнику побочных эффектов Biobest или Koppert, срок «вынести» в днях задаётся для конкретного препарата. Вынесенный улей возвращают на то же место, леток в ту же сторону. Шмели собираются в улей в сумерках. Плотность {HIVES_PER_1000} семья на 1000 кв. м: здесь {hivesNeeded(area)} (Morandin et al. 2001). Продувка: форточки 30%, модель.</>}
       >
-        <Segmented label="Препарат" value={p.product} onChange={p.onProduct} options={(['bio', 'selective', 'contact'] as Product[]).map((v) => ({ v, t: PRODUCT_SHORT[v] }))} />
+        <Segmented label="Препарат" value={p.product} onChange={p.onProduct} options={(['compatible', 'close', 'remove', 'incompatible'] as ProductCat[]).map((v) => ({ v, t: PRODUCT_SHORT[v] }))} />
+        {p.product === 'remove' && bees.needed && (
+          <div className="mt-3 flex items-center justify-between text-[13px]">
+            <span className="text-ink-3">вернуть через</span>
+            <Stepper label="Дней до возврата" value={p.days} onChange={p.onDays} min={1} max={14} step={1} fmt={(v) => `${v} дн.`} />
+          </div>
+        )}
+        {bees.action === 'block' ? (
+          <p className="mt-3 text-[13px] text-rust">Выбрать другой препарат</p>
+        ) : bees.needed && (
         <ol className="mt-4 grid grid-cols-4">
           {times.map(([k, x], i) => (
             <li key={k} className="relative">
@@ -180,10 +220,14 @@ export function GreenhousePanel(p: Props) {
             </li>
           ))}
         </ol>
+        )}
       </Block>
 
-      <Block title="Цветение" hint={<>Индекс 0-100: часы, когда температура, влажность и дефицит давления пара в норме культуры, плюс свет за сутки ({ru(climate.dli)} из {climate.crop.dli} моль/м²). Нормы справочные, уточняются.</>}>
+      <Block title="Цветение" hint={<>Индекс 0-100: часы, когда температура, влажность и дефицит давления пара в норме культуры, плюс свет за сутки ({ru(climate.dli)}{climate.norm ? ` из ${climate.norm.dli}` : ''} моль/м²). {climate.crop.sources.join('. ')}.</>}>
         <Segmented label="Культура" value={p.crop} onChange={p.onCrop} options={(['tomato', 'cucumber', 'pepper'] as GhCrop[]).map((v) => ({ v, t: CROP_LABEL[v] }))} />
+        {climate.index === null || climate.indexAfter === null ? (
+          <p className="mt-4 text-[13px] text-ink-3">Норм для этой культуры в источниках нет</p>
+        ) : (
         <div className="mt-4 flex items-baseline gap-3 font-mono num">
           <span className="text-[28px] leading-none text-ink-3">
             <NumberFlow value={climate.index} />
@@ -193,6 +237,7 @@ export function GreenhousePanel(p: Props) {
             <NumberFlow value={climate.indexAfter} />
           </span>
         </div>
+        )}
         <ul className="mt-3 space-y-1.5">
           {climate.actions.map((a, i) => (
             <li key={i} className="flex items-center gap-3 text-[13px]">

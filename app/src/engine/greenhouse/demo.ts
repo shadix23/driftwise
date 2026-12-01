@@ -35,7 +35,7 @@ export const DEMO_HOUSE: House = {
     { id: 'h3', cls: 'whitefly', x: 45, y: 17.1, row: 9, areaM2: 5, severity: 0.6, photo: { src: PHOTO, pos: '40% 72%' } },
     { id: 'h4', cls: 'blight', x: 22, y: 24.3, row: 13, areaM2: 4, severity: 0.7, photo: { src: PHOTO, pos: '86% 76%' } },
   ],
-  rateLM2: 0.12,
+  rateLM2: 0.12, // норма раствора: параметр хозяйства, без источника (research/02-greenhouse-facts.md, п. 4)
   outWind: 2.5,
   outDir: 290,
 };
