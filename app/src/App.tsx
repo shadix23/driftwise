@@ -1,5 +1,5 @@
 import NumberFlow from '@number-flow/react';
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { lazy, Suspense, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { AnimatePresence, motion } from 'motion/react';
 import { ArrowRight, Eye, Hexagon, Layers, Plane, RotateCcw, Upload, Wind } from 'lucide-react';
 import { Hint, Ring } from './components/ui';
@@ -17,6 +17,10 @@ import { getDiagnosis } from './lib/vlm';
 import type { Diagnosis, Droplet, HourWx, Plan, Pt, Scene, VisionResult, Zone } from './engine/types';
 
 type Tab = 'vision' | 'diag' | 'drift' | 'plan';
+
+// 3D-двойник грузится отдельным чанком только при первом включении
+const loadTwin = () => import('./three/DriftTwin3D');
+const DriftTwin3D = lazy(loadTwin);
 
 const ORDER = ['sunflower', 'orchard', 'wheat'];
 
@@ -42,6 +46,8 @@ export default function App() {
   const [addingHive, setAddingHive] = useState(false);
   const [showMask, setShowMask] = useState(true);
   const [tab, setTab] = useState<Tab | null>(null);
+  const [view, setView] = useState<'2d' | '3d'>('2d');
+  const [twinOn, setTwinOn] = useState(false);
   const reqId = useRef(0);
   const fileRef = useRef<HTMLInputElement>(null);
 
@@ -240,6 +246,24 @@ export default function App() {
             <h1 className="font-display text-[17px] font-semibold tracking-[-0.015em] sm:text-[19px]">{scene.title}</h1>
             <span className="text-[13px] text-ink-3">{scene.place}</span>
             <div className="ml-auto flex items-center gap-1.5">
+              <div className="flex rounded-full border border-line-2 p-0.5" role="group" aria-label="Вид карты">
+                {(['2d', '3d'] as const).map((v) => (
+                  <button
+                    key={v}
+                    type="button"
+                    aria-pressed={view === v}
+                    onPointerEnter={v === '3d' ? () => void loadTwin() : undefined}
+                    onFocus={v === '3d' ? () => void loadTwin() : undefined}
+                    onClick={() => {
+                      setView(v);
+                      if (v === '3d') setTwinOn(true);
+                    }}
+                    className={`press focus-ring rounded-full px-2.5 py-0.5 font-mono text-[12px] font-medium uppercase max-lg:min-h-8 ${view === v ? 'bg-leaf text-forest-ink' : 'text-ink-3 hover:text-ink'}`}
+                  >
+                    {v}
+                  </button>
+                ))}
+              </div>
               {vision && (
                 <button type="button" onClick={() => setShowMask((v) => !v)} aria-pressed={showMask} className={`press focus-ring flex items-center gap-1.5 rounded-full border px-3 py-1 text-[12.5px] max-lg:min-h-9 ${showMask ? 'border-leaf/50 bg-leaf-soft text-leaf' : 'border-line-2 text-ink-3 hover:text-ink'}`}>
                   <Layers size={13} /> Маска
@@ -260,6 +284,7 @@ export default function App() {
               </div>
             </div>
           </div>
+          <div className={view === '3d' ? 'hidden' : undefined}>
           <MapStage
             scene={scene}
             vision={vision}
@@ -274,6 +299,29 @@ export default function App() {
             onAddHive={addHive}
             showMask={showMask}
           />
+          </div>
+          {twinOn && (
+            <div className={view === '3d' ? undefined : 'hidden'}>
+              <Suspense fallback={<div className="grid aspect-square w-full place-items-center rounded-[14px] bg-night text-[13px] text-ink-3 lg:aspect-[3/2]">Загружаю 3D</div>}>
+                <DriftTwin3D
+                  scene={scene}
+                  img={img}
+                  vision={vision}
+                  stage={stage}
+                  zones={zones}
+                  plan={plan}
+                  blanketMask={blanketMask}
+                  mode={mode}
+                  drift={drift}
+                  spotR={spotR}
+                  showMask={showMask}
+                  addingHive={addingHive}
+                  onAddHive={addHive}
+                  active={view === '3d'}
+                />
+              </Suspense>
+            </div>
+          )}
         </div>
 
         {/* полоса «Ветер» под картой */}

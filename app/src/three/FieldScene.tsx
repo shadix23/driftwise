@@ -454,14 +454,26 @@ function Drone({ releases, stateRef, still }: { releases: Release[]; stateRef: M
     prev.current.copy(tmp);
     rotors.current.forEach((r, i) => r && (r.rotation.y += (i % 2 ? -1 : 1) * (still ? 0.6 : 0.9)));
   });
-  const arms: [number, number][] = [
-    [0.42, 0.42],
-    [-0.42, 0.42],
-    [0.42, -0.42],
-    [-0.42, -0.42],
-  ];
   return (
     <group ref={g} scale={0.85}>
+      <DroneBody rotorsRef={rotors} />
+    </group>
+  );
+}
+
+const ARMS: [number, number][] = [
+  [0.42, 0.42],
+  [-0.42, 0.42],
+  [0.42, -0.42],
+  [-0.42, -0.42],
+];
+
+/** Корпус агродрона с винтами; винты пишутся в rotorsRef, вращает их владелец. Общий для лендинга и 3D-режима приложения. */
+export function DroneBody({ rotorsRef }: { rotorsRef: MutableRefObject<THREE.Group[]> }) {
+  const rotors = rotorsRef;
+  const arms = ARMS;
+  return (
+    <>
       <RoundedBox args={[0.5, 0.16, 0.42]} radius={0.06} smoothness={3} castShadow>
         <meshStandardMaterial color="#20252a" roughness={0.45} metalness={0.4} />
       </RoundedBox>
@@ -503,7 +515,7 @@ function Drone({ releases, stateRef, still }: { releases: Release[]; stateRef: M
           </group>
         </group>
       ))}
-    </group>
+    </>
   );
 }
 
