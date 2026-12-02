@@ -59,11 +59,11 @@ function Summary({ plan, stage, mode, onMode }: { plan: Plan | null; stage: Stag
   if (stage === 'drift') {
     return (
       <div className="min-h-[84px]">
-        <p className={`${big} text-plume`}>
+        <p className={`${big} text-ink`}>
           {liters(b)}
           <span className="ml-2 text-[22px] font-normal tracking-normal text-ink-2">л</span>
         </p>
-        <p className="mt-2 text-[15px] leading-snug text-ink-2">уйдёт при сплошной обработке</p>
+        <p className="mt-2 flex items-center gap-2 text-[15px] leading-snug text-ink-2"><i className="h-[3px] w-4 shrink-0 rounded-full" style={{ background: 'repeating-linear-gradient(90deg, var(--color-plume) 0 4px, transparent 4px 6px)' }} aria-hidden />уйдёт при сплошной обработке</p>
       </div>
     );
   }
@@ -87,23 +87,26 @@ function Summary({ plan, stage, mode, onMode }: { plan: Plan | null; stage: Stag
   return (
     <div className="min-h-[84px]" role="radiogroup" aria-label="Что показать на карте">
       <button type="button" role="radio" aria-checked={smart} onClick={() => onMode('smart')} className={`press focus-ring -mx-1 block rounded-[10px] px-1 text-left transition-opacity duration-200 ${smart ? '' : 'opacity-50 hover:opacity-80'}`}>
-        <span className={`${big} text-leaf`}>
+        <span className={`${big} text-ink`}>
           {liters(plan.smart.liters)}
           <span className="ml-2 text-[22px] font-normal tracking-normal text-ink-2">л</span>
         </span>
       </button>
-      <p className="mt-2 text-[15px] leading-snug text-ink-2">
-        вместо{' '}
+      <p className="mt-2 flex flex-wrap items-center gap-x-2 text-[15px] leading-snug text-ink-2">
+        <i className="h-[3px] w-4 shrink-0 rounded-full bg-leaf" aria-hidden />
+        <span>
+        на очаги, вместо{' '}
         <button
           type="button"
           role="radio"
           aria-checked={!smart}
           onClick={() => onMode('blanket')}
-          className={`focus-ring rounded-[4px] text-plume underline decoration-1 underline-offset-[5px] transition-colors ${smart ? 'decoration-dotted decoration-plume/60 hover:decoration-solid' : 'font-medium decoration-solid'}`}
+          className={`focus-ring rounded-[4px] text-ink underline decoration-1 underline-offset-[5px] transition-colors num ${smart ? 'decoration-dotted decoration-plume/70 hover:decoration-solid' : 'font-medium decoration-plume decoration-solid'}`}
         >
           {liters(b)} л
         </button>{' '}
-        при сплошной обработке
+        при сплошной
+        </span>
       </p>
     </div>
   );
@@ -125,10 +128,10 @@ function Facts({ hours, scene, wind, windDir, hives, risk, ready, plan, selected
         <Num v={ru1(wind)} u="м/с" />
         <p className="truncate text-[12.5px] text-ink-2">{vent ? 'в теплице' : dirFrom(windDir)}</p>
       </Tile>
-      <Tile label={day ? `Вылет ${day}` : 'Вылет'} title={ban ? 'Культура цветёт: вылет на обработку запрещён до конца цветения.' : 'Можно: вечер и ночь, ветер 1,3-4,5 м/с, без дождя (рекомендации extension-служб США). На шкале ниже окна выделены.'}>
+      <Tile label={day ? `Вылет ${day === 'сегодня' ? 'вечером' : 'завтра'}` : 'Вылет'} title={ban ? 'Культура цветёт: вылет на обработку запрещён до конца цветения.' : 'Можно: вечер и ночь, ветер 1,3-4,5 м/с, без дождя (рекомендации extension-служб США). На шкале ниже окна выделены.'}>
         <WindowArc start={first ? hours[first.start].hour : null} end={first ? hours[first.end].hour + 1 : null} now={hours[selected]?.hour ?? 0} ban={ban} />
-        {ban ? <Num v="нет" tone="text-plume" /> : first ? <Num v={`${hh(hours[first.start].hour)}:00`} /> : <Num v="нет" tone="text-plume" />}
-        <p className="truncate text-[12.5px] text-ink-2">{ban ? 'цветение' : first ? `до ${hh(hours[first.end].hour + 1)}:00` : 'окна 48 ч'}</p>
+        {ban ? <Num v="нет" tone="text-plume" /> : first ? <Num v={`${hours[first.start].hour}-${hours[first.end].hour + 1}`} u="ч" /> : <Num v="нет" tone="text-plume" />}
+        <p className="text-[12.5px] leading-tight text-ink-2">{ban ? 'цветение' : first ? 'пчёлы в ульях' : 'окна 48 ч'}</p>
       </Tile>
       <Tile label="Пасека" title={ban ? 'Пчёлы кормятся на цветущей культуре: обработка запрещена.' : ready ? `Риск для пчёл ${risk} из 100: доля препарата у ульев и цветения с поправкой на лёт пчёл. До 20 низкий, до 50 средний.` : undefined}>
         <RiskGauge v={ready ? risk : null} />

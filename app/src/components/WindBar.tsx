@@ -24,7 +24,7 @@ const ru1 = (x: number) => x.toFixed(1).replace('.', ',');
 
 export default function WindBar({ value, fromForecast, vent, onChange, onReset, showMeasure, onMeasure }: Props) {
   return (
-    <section className="border-t border-line pt-3" aria-label="Ветер">
+    <section className="panel-glow rounded-[24px] border border-line px-5 py-3" aria-label="Ветер">
       <div className="flex flex-col gap-3 md:flex-row md:items-center md:gap-6">
         <div className="flex items-center gap-2 md:w-[96px] md:shrink-0 md:flex-col md:items-start">
           <span className="flex items-center gap-2 text-[14px] font-medium text-ink">

@@ -301,7 +301,7 @@ export function PlanCard({ plan, scene, stage, onExport, riskB, riskS, riskN, co
       icon={<Plane size={15} />}
       title={isPlan ? `Предписание: ${plan.points.length} точек` : 'Сплошная обработка'}
       hintAt="left"
-      hint={<>Оценка модели сноса на этом снимке при текущем ветре, не полевое измерение. В независимых испытаниях точечное распыление гербицида экономило 43-59% (UAEX 2025, соя).</>}
+      hint={<>В независимых испытаниях точечное распыление гербицида экономило 43-59% (UAEX 2025, соя).</>}
     >
       <DataTable label="Сравнение" sortable={false} data={rows} columns={isPlan ? PLAN_COLS : PLAN_COLS.slice(0, 2)} rowKey={(r) => r.k} />
       {isPlan && plan.naive && (
