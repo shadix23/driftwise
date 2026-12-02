@@ -1,13 +1,14 @@
 """DriftWise pitch (Abai Bol Hackathon 2026, кейс 2 Smart Bloom, онлайн-этап, 10 слайдов, русский).
 
-python3 build.py   -> assets/img/*, DriftWise-pitch.pptx (живой текст, Onest встроен, заметки, появления), pitch.html
+python3 build.py   -> assets/img/*, DriftWise-pitch.pptx (живой текст, Inter встроен, заметки, появления), pitch.html
 node export.mjs    -> DriftWise-pitch.pdf (вектор из pitch.html, ссылки кликабельны), preview/slide-NN.png, preview/contact-sheet.jpg
 node shots.mjs     -> свежие кадры прототипа в assets/shots (перед финальной сборкой, после заморозки интерфейса)
 
-Слайд 1920x1080 px (1 px = 0,5 pt). Палитра «Ночная смена» (как сайт, design/brief-creative.md): фон #000412,
-панель #0A1126, поднятое #14213D, текст #E6EEF2 / #A9B6C6 / #7F8DA3, зелёный #2BF08A = в цель, коралл #FF6B5B = мимо / снос / риск.
-Курсив Playfair (fonts/PlayfairDW-Italic.ttf: статичный срез @fontsource-variable/playfair, opsz 96, wght 400, wdth 100)
-только на титуле и финале, остальное Onest.
+Слайд 1920x1080 px (1 px = 0,5 pt). Тема «Графит» (как продукт с 02.12, дашборд в духе Weathry): фон #0E0F12,
+карточка #17181C, поднятое #1E2025, текст белый / #A3A6AD / #6E7179. Крупные числа белые тонким весом (Inter Light),
+цвет только мелкими метками: зелёный #2BF08A = в цель, коралл #FF6B5B = снос / мимо / риск.
+Один шрифт Inter (fonts/InterDW-*.ttf: статичные срезы InterVariable 4.001, OFL, см. fonts/OFL-Inter.txt).
+3D-иконки из app/public/icons как акценты на трёх слайдах (2, 6, 9).
 Метки [..] оранжевым на слайдах = данные ещё не пришли (см. PENDING ниже), перед сдачей их не должно остаться.
 Движок фигур/текста/анимаций взят из fraud-twin/pitch/build.py и упрощён.
 """
@@ -29,13 +30,13 @@ SW, SH = 1920, 1080
 EMU = 6350
 
 # ---------------------------------------------------------------- палитра
-BG = "000412"
-PANEL = "0A1126"
-RAISED = "14213D"
-INK = "E6EEF2"       # основной текст
-INK2 = "A9B6C6"      # второй уровень, подписи
-MUTE = "7F8DA3"      # третий уровень: только от 24 px и только на фоне
-LINE = "1E2333"      # rgba(230,238,242,.12) на фоне
+BG = "0E0F12"
+PANEL = "17181C"
+RAISED = "1E2025"
+INK = "F5F6F7"       # основной текст и крупные числа
+INK2 = "A3A6AD"      # второй уровень, подписи
+MUTE = "6E7179"      # третий уровень: только от 24 px и только на фоне
+LINE = "2A2C32"      # тонкая линия на фоне
 FIELD = PANEL
 GREEN = "2BF08A"     # в цель
 ORANGE = "FF6B5B"    # мимо, снос, риск (имя оставлено, цвет коралловый)
@@ -69,10 +70,10 @@ def pend(label):
     return f"[{label}]"
 
 
-PPTX_FONT = {300: "Onest Light", 400: "Onest", 500: "Onest Medium", 600: "Onest SemiBold", 700: "Onest Bold",
-             "pf": "Playfair DW"}
-FONT_FILES = {"Playfair DW": "PlayfairDW-Italic.ttf", "Onest Light": "Onest-Light.ttf", "Onest": "Onest-Regular.ttf", "Onest Medium": "Onest-Medium.ttf",
-              "Onest SemiBold": "Onest-SemiBold.ttf", "Onest Bold": "Onest-Bold.ttf"}
+PPTX_FONT = {300: "Inter DW Light", 400: "Inter DW", 500: "Inter DW Medium", 600: "Inter DW SemiBold",
+             700: "Inter DW SemiBold"}
+FONT_FILES = {"Inter DW Light": "InterDW-Light.ttf", "Inter DW": "InterDW-Regular.ttf",
+              "Inter DW Medium": "InterDW-Medium.ttf", "Inter DW SemiBold": "InterDW-SemiBold.ttf"}
 
 
 def hexrgb(h):
@@ -138,22 +139,42 @@ def build_assets():
             po[xx, yy] = (*gr, a)
     out = out.crop(out.getbbox())
     save(out, "logo", "PNG")
-    # кадры
-    hero = Image.open(os.path.join(SHOTS, "hero.png"))
-    k = hero.width / 1440
-    save(cover(hero.crop((int(800 * k), int(70 * k), hero.width, int(900 * k))), 760, 1080, fx=0.35), "title")
+    # титул: фото дрона в сумерках (лендинг), слева затемнение под заголовок
+    ph = Image.open(os.path.join(ROOT, "app", "public", "landing", "drone-dusk.webp")).convert("RGB")
+    ph = cover(ph, SW, SH, fx=0.62, fy=0.5).resize((SW, SH), Image.LANCZOS)
+    sh = Image.new("RGBA", (SW, SH), (0, 0, 0, 0))
+    bg = hexrgb(BG)
+    for xx in range(SW):
+        t = xx / SW
+        al = int(255 * max(0.0, min(1.0, 0.94 - 1.25 * max(0.0, t - 0.08)))) if t < 0.86 else 0
+        ImageDraw.Draw(sh).line([(xx, 0), (xx, SH)], fill=(*bg, al))
+    bot = Image.new("RGBA", (SW, SH), (0, 0, 0, 0))
+    for yy in range(SH):
+        al = int(150 * max(0.0, (yy / SH - 0.72) / 0.28))
+        ImageDraw.Draw(bot).line([(0, yy), (SW, yy)], fill=(*bg, al))
+    save(Image.alpha_composite(Image.alpha_composite(ph.convert("RGBA"), sh), bot), "title")
+    # фото пасечника (лендинг) на слайд 3, справа
+    bk = Image.open(os.path.join(ROOT, "app", "public", "landing", "beekeeper.webp")).convert("RGB")
+    save(cover(bk, 620, 1080, fx=0.42), "hives")
+    # кадры прода, скруглённые карточки на графитовом фоне
+    def card(im, w, h, r=22, fx=0.5, fy=0.5):
+        im = rounded(cover(im, w, h, fx, fy), int(r * 1.5))
+        out = Image.new("RGBA", im.size, (*hexrgb(BG), 255))
+        return Image.alpha_composite(out, im)
     gh = Image.open(os.path.join(SHOTS, "greenhouse.png"))
     k = gh.width / 1440
-    save(gh.crop((int(20 * k), int(100 * k), int(1030 * k), int(770 * k))).resize((1212, 804), Image.LANCZOS), "greenhouse")
-    save(cover(map_crop("before", 0, 0.1, 0.42, 1), 620, 1080, fx=0.0), "hives")
-    save(map_crop("cloud").resize((1260, 840), Image.LANCZOS), "cloud")
-    save(map_crop("plan").resize((1260, 840), Image.LANCZOS), "plan")
-    save(cover(map_crop("plan3d", 0, 0.1, 1, 0.88), 1140, 760), "app")
+    save(card(gh.crop((int(96 * k), int(8 * k), int(1432 * k), int(892 * k))), 760, 504), "greenhouse")
+    save(card(map_crop("cloud", 0, 0.07, 0.88, 1), 780, 520, r=18), "cloud")
+    save(card(map_crop("planmap", 0, 0.07, 0.88, 1), 780, 520, r=18), "plan")
+    dr = Image.open(os.path.join(SHOTS, "drawer.png"))
+    save(card(dr, 1140, 713, r=20), "app")
     ph = Image.open(os.path.join(SHOTS, "m375.png"))
-    r = json.load(open(os.path.join(SHOTS, "rects.json")))["m375"]
-    bottom = int((r["y"] + r["h"] + 24) * ph.width / 390)
-    ph = ph.crop((0, 0, ph.width, bottom))
+    ph = ph.crop((0, 0, ph.width, int(384 * ph.width / 390)))   # навигация и hero-карточка целиком
     save(rounded(ph.resize((495, int(495 * ph.height / ph.width)), Image.LANCZOS), 36), "phone", "PNG")
+    # 3D-иконки продукта: акценты на трёх слайдах
+    for ic in ("hive", "wind", "drone"):
+        im = Image.open(os.path.join(ROOT, "app", "public", "icons", f"{ic}.webp")).convert("RGBA")
+        save(im, "ic_" + ic, "PNG")
 
 
 # ---------------------------------------------------------------- модель слайда
@@ -203,7 +224,7 @@ def head(s, txt, y=104, size=72, w=1600, a=A(0, "fade")):
 
 
 def src_line(s, txt, y=SH - 120, w=1500):
-    s.text(ML, y, w, 70, txt, size=24, color=INK2, lh=1.3)
+    s.text(ML, y, w, 80, txt, size=24, color=INK2, lh=1.3)
 
 
 # ---------------------------------------------------------------- слайды
@@ -213,15 +234,13 @@ def slides():
         "Здравствуйте. Мы DriftWise, кейс 2 Smart Bloom. "
         "DriftWise строит для агродрона предписание: препарат ложится на больные растения, а облако не уходит на ульи. "
         "Покажу, при чём тут рост и цветение и что уже работает в прототипе."))
-    s.img(A_["title"], 1160, 0, 760, 1080, a=A(0, "fade", 900))
-    s.rect(1160, 0, 300, 1080, name="fadeL")
-    GRAD["fadeL"] = (BG, 0)
-    s.img(A_["logo"], ML, 112, 92, int(92 * LOGO_AR), a=A(100))
-    s.text(ML, 250, 1000, 130, "DriftWise", size=120, wt=500, ls=-0.035, lh=1.0, a=A(150))
-    s.text(ML, 420, 1240, 230, ["Препарат на очаг.", "Облако мимо ульев."], size=100, wt="pf", lh=1.04, ls=-0.02,
+    s.img(A_["title"], 0, 0, SW, SH, a=A(0, "fade", 900))
+    s.img(A_["logo"], ML, 112, 56, int(56 * LOGO_AR), a=A(100))
+    s.text(ML + 76, 110, 600, 60, "DriftWise", size=44, wt=500, ls=-0.02, lh=1.2, a=A(150))
+    s.text(ML, 380, 1200, 280, ["Препарат на очаг.", "Облако мимо ульев."], size=116, wt=400, lh=1.04, ls=-0.035,
            a=A(350))
     s.text(ML, 790, 800, 90, ["Abai Bol Hackathon 2026", "Кейс 2 Smart Bloom"], size=30, color=INK2, lh=1.4, a=A(550))
-    s.text(ML, 900, 800, 80, [[("driftwise.vercel.app", {"link": "https://driftwise.vercel.app/app", "color": GREEN})],
+    s.text(ML, 900, 800, 80, [[("driftwise.vercel.app", {"link": "https://driftwise.vercel.app/app", "color": INK, "wt": 500})],
                               [(TEAM, {"color": INK2})]], size=28, lh=1.4, a=A(650))
 
     # 2. Кейс и цветение ---------------------------------------------------------------------------------------
@@ -242,7 +261,8 @@ def slides():
     s.text(ML, 170, 1680, 150, "Цветение держится на здоровом листе\nи живом опылителе",
            size=62, wt=500, lh=1.12, ls=-0.025, a=A(150))
     s.text(ML, 336, 1680, 50, "Мы лечим лист до цветения и не задеваем пчёл", size=34, color=INK2, a=A(300))
-    s.text(ML, 440, 700, 210, "35%", size=200, wt=500, ls=-0.04, lh=1.0, color=GREEN, a=A(450))
+    s.text(ML, 440, 700, 210, "35%", size=200, wt=300, ls=-0.045, lh=1.0, color=INK, a=A(450))
+    s.img(A_["ic_hive"], ML + 400, 456, 150, 150, a=A(550, "fade", 700))
     s.text(ML, 660, 760, 90, "мирового объёма урожая\nзависит от опылителей", size=32, color=INK, lh=1.3, a=A(500))
     s.text(ML, 752, 760, 36, "FAO; IPBES 2016", size=24, color=INK2, a=A(500))
     rows = [("состояние растения", "диагноз по снимку"),
@@ -268,11 +288,11 @@ def slides():
     s.rect(1300, 0, 240, 1080, name="fadeL3")
     GRAD["fadeL3"] = (BG, 0)
     head(s, "Дронов в полях всё больше.\nПасечники жалуются на обработки", size=60, w=1180)
-    s.text(ML, 340, 420, 250, "46", size=240, wt=500, ls=-0.04, lh=1.0, a=A(300))
+    s.text(ML, 340, 420, 250, "46", size=240, wt=300, ls=-0.045, lh=1.0, a=A(300))
     s.text(ML + 340, 380, 560, 150, ["агродронов на обработку", "у Минсельхоза РК.", "Год назад было 7"],
            size=34, color=INK, lh=1.35, a=A(350))
     s.text(ML, 610, 1060, 36, "Kapital.kz; ещё 57 дронов на мониторинге", size=24, color=INK2, a=A(350))
-    s.rect(ML, 700, 6, 150, fill=ORANGE, a=A(550, "fade"))
+    s.rect(ML, 706, 4, 140, fill=ORANGE, a=A(550, "fade"))
     s.text(ML + 36, 696, 1060, 160, [
         "Пасечники Туркестанской области жалуются на гибель пчёл после обработок полей. "
         "Фермеры не всегда предупреждают, доказать ущерб трудно."], size=34, color=INK, lh=1.38, a=A(600))
@@ -300,7 +320,7 @@ def slides():
         dl = 300 + 140 * k
         s.rect(x, 396, 28, 28, fill=GREEN if last else BG, line=None if last else INK2, lw=3, oval=True, a=A(dl, "fade"))
         s.text(x, 460, 300, 40, f"0{k + 1}", size=26, color=GREEN if last else INK2, wt=500, a=A(dl))
-        s.text(x, 506, 320, 60, t, size=42, wt=500, color=GREEN if last else INK, ls=-0.02, a=A(dl))
+        s.text(x, 506, 320, 60, t, size=42, wt=500, color=INK, ls=-0.02, a=A(dl))
         s.text(x, 576, 300, 200, d, size=30, color=INK2, lh=1.32, a=A(dl))
     s.rect(ML, 816, 1680, 1, fill=LINE, a=A(1050, "fade"))
     s.text(ML, 848, 1680, 60, "На выходе задание для агродрона: KML, GeoJSON, CSV и журнал для пасечника",
@@ -321,16 +341,17 @@ def slides():
             ("plan", "Предписание DriftWise", GREEN, N["dw_l"], N["dw_risk"], N["dw_on"])]):
         x = ML + k * 860
         dl = 200 + 300 * k
-        s.text(x, 210, 800, 44, ttl, size=34, wt=500, color=col, a=A(dl))
+        s.rect(x, 226, 14, 14, fill=col, oval=True, a=A(dl, "fade"))
+        s.text(x + 30, 210, 770, 44, ttl, size=34, wt=500, color=INK, a=A(dl))
         s.img(A_[key], x, 266, 780, 520, a=A(dl, "fade", 700))
         s.rect(x, 266, 780, 520, line=LINE, lw=2, a=A(dl, "fade", 700))
-        s.text(x, 806, 440, 120, [[(l, {"size": 104, "wt": 500, "color": col}), (" л", {"size": 50, "color": col})]],
-               size=104, lh=1.0, ls=-0.03, a=A(dl + 150))
+        s.text(x, 806, 460, 140, [[(l, {"size": 104, "wt": 300, "color": INK}), (" л", {"size": 50, "color": INK2})]],
+               size=104, lh=1.0, ls=-0.04, a=A(dl + 150))
         s.text(x + 440, 816, 360, 100, [f"риск для пчёл {risk}", f"на очагах {on}"], size=32, color=INK2, lh=1.4,
                a=A(dl + 150))
     src_line(s, f"Расчёт модели на демо-снимке, не полевое измерение: капли мелкие, высота 3 м, обработка "
-                f"{N['dw_ha']} га при {N['lesion_ha']} га очагов и сорняков (запас на снос). Риск: балл модели 0-100. "
-                "Точечное распыление в испытаниях: минус 43-59% гербицида (UAEX 2025, соя)", y=942, w=1680)
+                f"{N['dw_ha']} га при {N['lesion_ha']} га очагов и сорняков (запас на снос).\nРиск: балл модели 0-100. "
+                "Точечное распыление в испытаниях: минус 43-59% гербицида (UAEX 2025, соя)", y=930, w=1680)
 
     # 6. Новизна: откуда брызгать ------------------------------------------------------------------------------
     s = new(6, (
@@ -344,6 +365,7 @@ def slides():
         "Чем мы лучше карты предписаний DJI: карта отвечает, где обрабатывать, мы добавляем, откуда выпускать "
         "и когда, чтобы не попасть на пчёл."))
     head(s, "Не где болеет, а откуда брызгать", size=68)
+    s.img(A_["ic_wind"], SW - ML - 150, 70, 150, 150, a=A(300, "fade", 700))
     s.text(ML, 196, 1680, 44, f"Три способа, одна модель сноса, демо-поле, ветер {N['wind']} м/с", size=30,
            color=INK2, a=A(100, "fade"))
     cols = [("Сплошная", "full"), ("Точечно над очагом", "naive"), ("DriftWise с учётом ветра", "dw")]
@@ -360,11 +382,11 @@ def slides():
         s.text(cw - 260 + x, y + 20, 110, 32, "ветер", size=24, color=INK2, align="r", a=A(dl, "fade"))
         lx, ly, lw_, lh_ = x + 290, y + 116, 130, 100
         if key == "full":
-            s.rect(x, y, cw, 290, fill=ORANGE, alpha=0.26, r=14, a=A(dl + 150, "fade", 700))
+            s.rect(x, y, cw, 290, fill=ORANGE, alpha=0.18, r=14, a=A(dl + 150, "fade", 700))
         elif key == "naive":
-            s.rect(lx - 95, ly - 10, 170, 120, fill=ORANGE, alpha=0.34, oval=True, a=A(dl + 150, "fade", 700))
+            s.rect(lx - 95, ly - 10, 170, 120, fill=ORANGE, alpha=0.26, oval=True, a=A(dl + 150, "fade", 700))
         else:
-            s.rect(lx - 18, ly - 8, 166, 116, fill=GREEN, alpha=0.30, oval=True, a=A(dl + 150, "fade", 700))
+            s.rect(lx - 18, ly - 8, 166, 116, fill=GREEN, alpha=0.24, oval=True, a=A(dl + 150, "fade", 700))
         s.rect(lx, ly, lw_, lh_, line=INK, lw=3, oval=True, a=A(dl, "fade"))
         s.text(lx + 10, ly + lh_ + 12, 140, 30, "очаг", size=24, color=INK2, a=A(dl, "fade"))
         if key != "full":
@@ -372,7 +394,7 @@ def slides():
             s.rect(px_ - 10, ly + lh_ / 2 - 10, 20, 20, fill=INK, oval=True, a=A(dl + 150, "fade"))
             s.text(px_ - 70 if key == "naive" else px_ - 110, ly - 50 if key == "naive" else ly + lh_ / 2 + 22, 140, 32,
                    "выпуск", size=24, color=INK, align="c" if key == "naive" else "r", a=A(dl + 150, "fade"))
-        s.text(x, y + 312, cw, 50, ttl, size=34, wt=500, color=GREEN if key == "dw" else INK, a=A(dl))
+        s.text(x, y + 312, cw, 50, ttl, size=34, wt=500, color=INK, a=A(dl))
         vals = [("раствор", N[key + "_l"] + " л"), ("очаги закрыты", N[key + "_cov"]),
                 ("риск для пчёл", N[key + "_risk"])]
         for j, (lbl, v) in enumerate(vals):
@@ -380,8 +402,9 @@ def slides():
             hi = (key == "dw" and j > 0)
             low = (key == "naive" and j == 1) or (key == "full" and j != 1)
             s.text(x, yy, 270, 44, lbl, size=30, color=INK2, a=A(dl + 100))
-            s.text(x + 270, yy, 250, 44, v, size=34, wt=500,
-                   color=GREEN if hi else (ORANGE if low else INK), a=A(dl + 100))
+            if hi or low:
+                s.rect(x + 248, yy + 17, 12, 12, fill=GREEN if hi else ORANGE, oval=True, a=A(dl + 100, "fade"))
+            s.text(x + 270, yy, 250, 44, v, size=34, wt=500, color=INK, a=A(dl + 100))
     s.text(ML, 852, 1680, 50, [[(f"Ветер уносит облако на {N['shift']} м. ", {"wt": 500}),
                                 ("DriftWise выпускает на столько же против ветра.", {"color": INK2})]],
            size=34, color=INK, a=A(1000, "fade"))
@@ -419,7 +442,7 @@ def slides():
         s.text(x, 532, 310, 110, foot, size=26, color=INK, lh=1.3, a=A(dl))
     s.rect(ML, 690, 1680, 1, fill=LINE, a=A(950, "fade"))
     s.text(ML, 722, 1680, 50, VISION[0], size=32, color=INK2, a=A(1000, "fade"))
-    s.text(ML, 778, 1680, 50, [[("Своя нейросеть: ", {}), ("IoU 0,28", {"color": GREEN, "wt": 500}),
+    s.text(ML, 778, 1680, 50, [[("Своя нейросеть: ", {}), ("IoU 0,28", {"wt": 500}),
                                 (" (precision 0,63, recall 0,34), 26 снимков, которых модель не видела", {})]],
            size=32, color=INK, a=A(1050, "fade"))
     s.text(ML, 846, 1680, 40, VISION_FOOT[0].upper() + VISION_FOOT[1:] + ". По классу «сорняк» цветовой метод 0,00", size=26, color=INK2, a=A(1100, "fade"))
@@ -430,16 +453,16 @@ def slides():
         "пшеница, теплица и загрузка своего фото. Ползунок ветра пересчитывает облако и маршрут на глазах. Есть 2D "
         "и 3D, работает на телефоне. Код открыт на GitHub."))
     head(s, "Работает сейчас, на ноутбуке и телефоне", size=60)
-    s.img(A_["app"], ML, 230, 1140, 760, a=A(100, "fade", 700))
-    s.rect(ML, 230, 1140, 760, line=LINE, lw=2, a=A(100, "fade", 700))
-    s.img(A_["phone"], 1330, 230, 380, 468, a=A(350))
-    s.text(1330, 724, 470, 170, ["Три поля, теплица, своё фото", "Ползунок ветра меняет", "облако и маршрут",
+    s.img(A_["app"], ML, 240, 1140, 713, a=A(100, "fade", 700))
+    s.rect(ML, 240, 1140, 713, line=LINE, lw=2, r=20, a=A(100, "fade", 700))
+    s.img(A_["phone"], 1330, 240, 380, int(380 * PHONE_AR), a=A(350))
+    s.text(1330, 660, 470, 170, ["Три поля, теплица, своё фото", "Ползунок ветра меняет", "облако и маршрут",
                                  "2D и 3D"], size=30, color=INK2, lh=1.4, a=A(450))
-    s.text(1330, 900, 470, 100, [[("driftwise.vercel.app", {"link": "https://driftwise.vercel.app/app"})],
+    s.text(1330, 850, 470, 100, [[("driftwise.vercel.app", {"link": "https://driftwise.vercel.app/app"})],
                                  [("github.com/shadix23/driftwise",
                                    {"link": "https://github.com/shadix23/driftwise", "size": 26, "color": INK2,
                                     "wt": 400})]],
-           size=36, wt=500, color=GREEN, lh=1.4, a=A(550))
+           size=36, wt=500, color=INK, lh=1.4, a=A(550))
 
     # 9. Модель и дальше ---------------------------------------------------------------------------------------
     s = new(9, (
@@ -451,11 +474,12 @@ def slides():
         "сноса в поле по ISO 22866, маршрут в DJI SmartFarm, пилот теплицы с датчиками. "
         "Наша просьба: пилотное поле и оператор агродрона на сезон 2027."))
     head(s, "Ищем пилотное поле и оператора\nагродрона на сезон 2027", size=60)
+    s.img(A_["ic_drone"], SW - ML - 170, 70, 170, 170, a=A(300, "fade", 700))
     s.text(ML, 340, 760, 50, "Модель (гипотеза)", size=30, color=INK2, wt=500, a=A(250))
     s.text(ML, 396, 760, 200, ["Подписка за гектар для хозяйств", "и операторов агродронов.",
                                "Журнал обработок для пасечника", "бесплатно: канал роста."],
            size=34, color=INK, lh=1.4, a=A(300))
-    s.text(ML, 680, 360, 180, "25%", size=170, wt=500, color=GREEN, ls=-0.04, lh=1.0, a=A(450))
+    s.text(ML, 680, 360, 180, "25%", size=170, wt=300, color=INK, ls=-0.045, lh=1.0, a=A(450))
     s.text(ML + 360, 702, 440, 130, ["стоимости агродронов", "и опрыскивателей", "возмещает МСХ РК"], size=30,
            color=INK2, lh=1.35, a=A(500))
     s.text(ML, 880, 700, 36, "gov.kz, МСХ РК", size=24, color=INK2, a=A(500))
@@ -494,10 +518,11 @@ def slides():
         s.text(ML + 280, y, 1400, 84 if two else 44, d, size=30, color=INK, lh=1.3, a=A(150 + 90 * k))
         y += 120 if two else 86
     s.img(A_["logo"], ML, 866, 64, int(64 * LOGO_AR), a=A(800))
-    s.text(ML + 96, 852, 1400, 100, "Спасибо. Ждём вопросов", size=72, wt="pf", lh=1.1, a=A(850))
+    s.text(ML + 96, 852, 1400, 100, "Спасибо. Ждём вопросов", size=72, wt=400, ls=-0.03, lh=1.1, a=A(850))
 
 GRAD = {}
 LOGO_AR = 1.0
+PHONE_AR = 1.0
 
 # ---------------------------------------------------------------- pptx
 NS_P = "http://schemas.openxmlformats.org/presentationml/2006/main"
@@ -690,9 +715,8 @@ def embed_fonts(path):
 
 # ---------------------------------------------------------------- html-двойник (PDF и превью)
 FONT_CSS = "".join(f"@font-face{{font-family:'ON';src:url(fonts/{f}) format('truetype');font-weight:{w};}}"
-                   for w, f in [(300, "Onest-Light.ttf"), (400, "Onest-Regular.ttf"), (500, "Onest-Medium.ttf"),
-                                (600, "Onest-SemiBold.ttf"), (700, "Onest-Bold.ttf")]) + \
-    "@font-face{font-family:'PF';src:url(fonts/PlayfairDW-Italic.ttf) format('truetype');font-weight:400;}"
+                   for w, f in [(300, "InterDW-Light.ttf"), (400, "InterDW-Regular.ttf"), (500, "InterDW-Medium.ttf"),
+                                (600, "InterDW-SemiBold.ttf"), (700, "InterDW-SemiBold.ttf")])
 CHECK_JS = """<script>
 document.fonts.ready.then(()=>{const bad=[];document.querySelectorAll('.t').forEach(d=>{
  const s=d.closest('section').id;const c=d.getBoundingClientRect();let mh=0,mw=0;
@@ -711,7 +735,7 @@ def rgba(c, al=1.0):
 def build_html(path):
     out = ["<!doctype html><html lang='ru'><head><meta charset='utf-8'><title>DriftWise pitch</title><style>", FONT_CSS,
            f"@page{{size:{SW}px {SH}px;margin:0}}*{{box-sizing:border-box;margin:0;padding:0}}"
-           f"body{{font-family:'ON',Arial,sans-serif;-webkit-font-smoothing:antialiased;background:#{BG}}}"
+           f"body{{font-family:'ON',-apple-system,'SF Pro Display',Arial,sans-serif;-webkit-font-smoothing:antialiased;background:#{BG}}}"
            f".s{{position:relative;width:{SW}px;height:{SH}px;overflow:hidden;break-after:page;background:#{BG}}}"
            ".a{position:absolute}.t{position:absolute;display:flex;flex-direction:column;white-space:pre-wrap}"
            ".t p{overflow-wrap:normal;font-variant-numeric:lining-nums}a{color:inherit;text-decoration:none}"
@@ -745,7 +769,7 @@ def build_html(path):
                     runs = ""
                     for t, o in para:
                         w_ = o.get('wt', a['wt'])
-                        fam = "font-family:PF,serif;font-weight:400;" if w_ == "pf" else f"font-weight:{w_};"
+                        fam = f"font-weight:{w_};"
                         sp = (f"<span style='font-size:{o.get('size', a['size'])}px;{fam}"
                               f"letter-spacing:{a['ls']}em;color:#{o.get('color', a['color'])}'>{html.escape(t)}</span>")
                         runs += f"<a href='{o['link']}'>{sp}</a>" if o.get("link") else sp
@@ -769,6 +793,8 @@ def lint():
 if __name__ == "__main__":
     build_assets()
     LOGO_AR = Image.open(os.path.join(HERE, A_["logo"])).height / Image.open(os.path.join(HERE, A_["logo"])).width
+    _ph = Image.open(os.path.join(HERE, A_["phone"]))
+    PHONE_AR = _ph.height / _ph.width
     slides()
     pptx_path = os.path.join(HERE, "DriftWise-pitch.pptx")
     build_pptx(pptx_path)

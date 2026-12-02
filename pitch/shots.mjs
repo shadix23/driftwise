@@ -1,5 +1,5 @@
 // Свежие кадры прода для слайдов: node shots.mjs [base]. Свой headless Chrome (chrome.mjs), чужие окна не трогает.
-// Пишет assets/shots/{hero,compare,before,analyzed,cloud,plan,plan3d,greenhouse,m375}.png (1440x900 @2x, телефон 390x844 @3x)
+// Пишет assets/shots/{hero,cloud,plan,planmap,drawer,plan3d,greenhouse,m375}.png (1440x900 @2x, телефон 390x844 @3x)
 // и rects.json (рамка самого большого canvas/svg на кадре). Путь /app: Анализировать -> Смоделировать сплошную -> Построить предписание.
 import { writeFileSync } from 'node:fs'
 import { launch, sleep } from './chrome.mjs'
@@ -20,26 +20,35 @@ const shot = async (name) => {
   writeFileSync(`assets/shots/${name}.png`, Buffer.from(r.result.data, 'base64')); rects[name] = await mapRect(); console.log('shot', name, JSON.stringify(rects[name]))
 }
 await send('Emulation.setDeviceMetricsOverride', { width: 1440, height: 900, deviceScaleFactor: 2, mobile: false })
-// лендинг: hero и сравнение
+// лендинг: hero (фото дрона в сумерках + окно «План вылета»)
 await send('Page.navigate', { url: BASE + '/' }); await sleep(9000)
 await shot('hero')
-await ev(`document.getElementById('numbers').scrollIntoView({block:'start'})`); await sleep(5000)
-await shot('compare')
-// приложение
+// приложение (тема «Графит», сетка Weathry): Анализировать -> сплошная -> предписание
+const byLabel = async (lab, wait = 3500) => { const ok = await ev(`(()=>{const b=document.querySelector('button[aria-label="${lab}"]');if(!b)return false;b.click();return true})()`); console.log('label', lab, ok); await sleep(wait) }
+// карта крупно для слайда сравнения: высокий вьюпорт, без полосы выбора снимка
+const tall = async (on) => { await send('Emulation.setDeviceMetricsOverride', { width: 1440, height: on ? 1500 : 900, deviceScaleFactor: 2, mobile: false }); await sleep(1500); await ev(`(()=>{const g=document.querySelector('[aria-label="Снимок поля"]');if(g)g.style.visibility='${on ? 'hidden' : ''}'})()`); await sleep(500) }
+const mapView = async () => { await ev(`(()=>{let best=null,ba=0;document.querySelectorAll('canvas,svg').forEach(e=>{const r=e.getBoundingClientRect();const a=r.width*r.height;if(a>ba){ba=a;best=e}});best&&best.scrollIntoView({block:'center'})})()`); await sleep(1200) }
 await send('Page.navigate', { url: APP }); await sleep(7000)
-await shot('before')
 await click('/Анализировать/', 6000)
-await shot('analyzed')
 await click('/сплошн/i', 4000)
-await shot('cloud')
+await tall(true); await shot('cloud'); await tall(false)
+await ev('scrollTo(0,0)')
 await click('/предписан/i', 5000)
+await ev('scrollTo(0,0)'); await sleep(800)
 await shot('plan')
-await click('/^3D$/', 6000)
+await tall(true); await shot('planmap'); await tall(false)
+await ev('scrollTo(0,0)'); await sleep(500)
+// боковая панель «Расчёт»: карточка «Риск для пчёл» открывает её
+console.log('drawer', await ev(`(()=>{const b=[...document.querySelectorAll('button,[role=button]')].find(b=>/Риск для пчёл/.test(b.innerText));if(!b)return false;b.click();return true})()`)); await sleep(2500)
+await shot('drawer')
+await send('Input.dispatchKeyEvent', { type: 'keyDown', key: 'Escape', code: 'Escape', windowsVirtualKeyCode: 27 }); await sleep(1200)
+await byLabel('3D-вид', 7000)
 await shot('plan3d')
 // теплица: 5 шагов кнопкой «дальше» (залитая пилюля)
-await click('/^2D$/', 1500)
-await click('/^Теплица$/', 4000)
+await byLabel('Поле', 1500)
+await byLabel('Теплица', 4000)
 for (let k = 0; k < 4; k++) { console.log('gh step', await ev(`(()=>{const b=document.querySelector('button.bg-btn');if(!b)return false;const t=b.innerText.trim();b.click();return t})()`)); await sleep(2500) }
+await ev('scrollTo(0,0)'); await sleep(500)
 await shot('greenhouse')
 // телефон
 await send('Emulation.setDeviceMetricsOverride', { width: 390, height: 844, deviceScaleFactor: 3, mobile: true })

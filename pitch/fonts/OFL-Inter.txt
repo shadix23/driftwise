@@ -1,0 +1,4 @@
+Inter 4.001 (https://github.com/rsms/inter), Copyright (c) 2016 The Inter Project Authors.
+Licensed under the SIL Open Font License, Version 1.1 (https://openfontlicense.org).
+Files InterDW-*.ttf are static instances of InterVariable (wght 300/400/500/600, opsz 32/20/24/24),
+renamed "Inter DW ..." as a Modified Version (no Reserved Font Name is declared for Inter).
