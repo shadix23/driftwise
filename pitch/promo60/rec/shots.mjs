@@ -16,7 +16,12 @@ const log = []
 const click = async re => { const b = await find(re); log.push(['click', re, b]); if (!b) return false; await clickAt(b.x, b.y); return b }
 const shot = async name => { const r = await send('Page.captureScreenshot', { format: 'png' }); writeFileSync(OUT + name + '.png', Buffer.from(r.result.data, 'base64'))
   const btn = await ev(`[...document.querySelectorAll('button,[role=tab],input[type=range]')].filter(b=>b.offsetParent).map(b=>{const r=b.getBoundingClientRect();return (b.innerText||b.getAttribute('aria-label')||b.type).trim().replace(/\\s+/g,' ').slice(0,26)+'@'+Math.round(r.x)+','+Math.round(r.y)+','+Math.round(r.width)+'x'+Math.round(r.height)}).join(' | ')`)
-  log.push(['shot', name, btn]); console.log('shot', name) }
+  log.push(['shot', name, btn]); console.log('shot', name)
+  if (/^s0[2356]/.test(name)) { // чистая карта: прячем легенду «Куда ляжет препарат» и ряд чипов полей (для кропов)
+    await ev(`(()=>{const all=[...document.querySelectorAll('div,section,aside,nav')];const area=e=>{const r=e.getBoundingClientRect();return r.width*r.height};const pick=f=>all.filter(f).sort((a,b)=>area(a)-area(b))[0];
+      const a=pick(e=>/^Куда ляжет препарат/.test((e.innerText||'').trim()));const b=pick(e=>{const t=e.innerText||'';return /Сад,/.test(t)&&/Своё фото/.test(t)&&/Акмолинская/.test(t)});window.__hid=[a,b].filter(Boolean);window.__hid.forEach(e=>e.style.visibility='hidden')})()`)
+    await sleep(150); const c = await send('Page.captureScreenshot', { format: 'png' }); writeFileSync(OUT + name + '-clean.png', Buffer.from(c.result.data, 'base64'))
+    await ev(`(window.__hid||[]).forEach(e=>e.style.visibility='')`) } }
 await send('Page.navigate', { url: 'https://driftwise.vercel.app/app' }); await sleep(10000)
 await shot('s01-start')
 await click('/Анализировать/'); for (let k = 0; k < 60 && !(await find('/^Сорняки/')); k++) await sleep(150); await sleep(1200)

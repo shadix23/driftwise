@@ -10,8 +10,10 @@ def _f(x, H):  # фильтр в частотной области с АЧХ Б�
 def lp(x, fc, o=2): return _f(x, lambda f: 1 / np.sqrt(1 + (f / fc) ** (2 * o)))
 def hp(x, fc, o=2): return _f(x, lambda f: 1 / np.sqrt(1 + (fc / f) ** (2 * o)))
 def bp(x, a, b, o=2): return _f(x, lambda f: 1 / np.sqrt(1 + (f / b) ** (2 * o)) / np.sqrt(1 + (a / f) ** (2 * o)))
-def add(buf, x, at, g=1.0, pan=0.0):
+def add(buf, x, at, g=1.0, pan=0.0, atk=.008):
     i = int(at * R); j = min(len(buf), i + len(x)); x = x[: j - i] * g
+    na = min(len(x), int(atk * R))
+    if na > 1: x = x.copy(); x[:na] *= np.linspace(0, 1, na) if x.ndim == 1 else np.linspace(0, 1, na)[:, None]
     if x.ndim == 1: buf[i:j, 0] += x * (1 - pan) ** .5 if pan > 0 else x; buf[i:j, 1] += x * (1 + pan) ** .5 if pan < 0 else x
     else: buf[i:j] += x
 def note(m): return 440 * 2 ** ((m - 69) / 12)
@@ -54,7 +56,7 @@ for b in range(nb):
     if b % 8 == 0 and s != 'gap' and t < 56: add(mus, pad(ch, 6.6 if abs(t - 52) < 1e-6 else 4.2), t, .55 if s != 'intro' else .35)
     if s in ('full', 'soft') or (s == 'build' and t >= 3):
         if s == 'full' or (s == 'build' and t >= 8) or s == 'soft' and b % 2 == 0:
-            add(drums, kick(), t, .9); i0 = int(t * R); duck = .35 + .65 * (t_(.3) / .3) ** .7; side[i0:i0 + len(duck)] = np.minimum(side[i0:i0 + len(duck)], duck[:len(side[i0:i0 + len(duck)])])
+            add(drums, kick(), t, .9, atk=.002); i0 = int(t * R); duck = .35 + .65 * (t_(.3) / .3) ** .7; side[i0:i0 + len(duck)] = np.minimum(side[i0:i0 + len(duck)], duck[:len(side[i0:i0 + len(duck)])])
         add(drums, hat(), t + B / 2, .5 if s != 'soft' else .35, .3)
         if s == 'full': add(drums, hat(80), t + B / 4, .18, -.3); add(drums, hat(80), t + 3 * B / 4, .18, -.3)
         if b % 2 == 1 and s == 'full': add(drums, clap(), t, .55)
@@ -72,7 +74,7 @@ mus[:, 0] += wn * wenv; mus[:, 1] += np.roll(wn, 900) * wenv
 music = mus + drums
 # тишина 0,5 с перед главной цифрой (23,5-24 с)
 gap = np.ones(N); g0, g1 = int(23.5 * R), int(24 * R); r = int(.03 * R)
-gap[g0:g1] = .04; gap[g0 - r:g0] = np.linspace(1, .04, r); music *= gap[:, None]
+gap[g0:g1] = .04; gap[g0 - r:g0] = np.linspace(1, .04, r); ru = int(.015 * R); gap[g1:g1 + ru] = np.linspace(.04, 1, ru); music *= gap[:, None]
 # мягкий спад в конце
 fade = np.zeros(N); fi = int(55.0 * R); fe = int((TOTAL - .1) * R); fade[:fi] = 1; fade[fi:fe] = np.linspace(1, 0, fe - fi) ** 1.5; music *= fade[:, None]
 # --- эффекты
@@ -96,7 +98,7 @@ E += [(S['plate-cloud'] + .17 + i * .25, tick(), .8) for i in range(5)]
 E += [(S['idea'], thud(), .6), (S['idea'] + 1.0, thud(), .8)]
 E += [(S['crop-foci'] + .25 + i * .5, click(), .9) for i in range(3)]
 E += [(S['crop-cloud'] + .5, whoosh(1.4), .45)]
-E += [(S['tiles'] + .5 + i * .5, tone(m), 1) for i, m in enumerate([72, 76, 79])]
+E += [(S['tiles'] + i * .5, tone(m), 1) for i, m in enumerate([72, 76, 79])]
 E += [(S['plate-three'] + .17 + i * .25, tick(), .8) for i in range(4)]
 E += [(S['crop-plan'] + .5, whoosh(.6), .6), (S['crop-plan'] + 1.5, click(), .8)]
 E += [(S['n126'], thud(), 1.0), (S['n94'], click(1, 2000), 1.0), (S['n94'] + .5, tone(84, .6), .7)]
@@ -105,7 +107,7 @@ E += [(S['iso-drone'] + .5, tone(79, .8), .4), (S['gh-photo'], click(), .7), (S[
 E += [(S['crop-weeds'] + 1.0, tone(76), .8), (S['crop-weeds'] + 1.5, tone(71), .8), (S['steppe'], click(), .6)]
 E += [(S['plate-drone'] + .17 + i * .25, tick(), .8) for i in range(4)]
 E += [(S['beekeeper'], click(), .5), (S['cta'] + .5, click(1, 1600), .9), (S['cta'] + .5, tone(81, 1.5), .35)]
-for at, x, g in E: add(sfx, x, at, g)
+for at, x, g in E: add(sfx, x, at, g, atk=.015 if len(x) == int(R * .5) else .008)  # удары (thud, 0,5 с) с атакой 15 мс
 def write(name, x):
     x = x / max(1e-9, np.abs(x).max()) * .89
     with wave.open(f'{ROOT}/public/audio/{name}.wav', 'wb') as w:

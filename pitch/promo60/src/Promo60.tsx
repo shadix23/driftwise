@@ -121,14 +121,14 @@ const Idea = () => { const f = useCurrentFrame()
 // очаги на снимке (исходные координаты)
 const FOCI = [[1335, 900, 257, 225], [2013, 818, 305, 136], [1545, 1238, 238, 160]]
 const CropFoci = ({ dur }: { dur: number }) => { const f = useCurrentFrame()
-  return <Crop src="s02-analyzed" x={1250} y={800} w={1100} dur={dur} svg={<>{FOCI.map(([x, y, w, h], i) => { const p = ease(f, 15 + i * 30, 27 + i * 30); const s = 1.25 - .25 * p
+  return <Crop src="s02-analyzed-clean" x={1250} y={800} w={1100} dur={dur} svg={<>{FOCI.map(([x, y, w, h], i) => { const p = ease(f, 15 + i * 30, 27 + i * 30); const s = 1.25 - .25 * p
     return <rect key={i} x={x - 12} y={y - 12} width={w + 24} height={h + 24} rx={8} fill="none" stroke={C.green} strokeWidth={5} opacity={p} transform={`translate(${(x + w / 2) * (1 - s)} ${(y + h / 2) * (1 - s)}) scale(${s})`} /> })}</>}>
     <Caption text="Нейросеть нашла очаги" start={4} />
   </Crop> }
 const HIVES = [1019, 1105, 1187, 1263]
 const CropCloud = ({ dur }: { dur: number }) => { const f = useCurrentFrame(); const p = ease(f, 20, 140, Easing.inOut(Easing.cubic)) // облако с востока на запад
-  return <Crop src="s02-analyzed" x={1000} y={800} w={1000} dur={dur} push={.04}
-    layers={<Img src={staticFile('shots/s05-blanket-b.png')} style={{ position: 'absolute', left: -1000 * 1.92, top: -800 * 1.92, width: SW * 1.92, WebkitMaskImage: `linear-gradient(270deg, #000 ${p * 100}%, transparent ${p * 100 + 12}%)` }} />}
+  return <Crop src="s02-analyzed-clean" x={1000} y={800} w={1000} dur={dur} push={.04}
+    layers={<Img src={staticFile('shots/s05-blanket-b-clean.png')} style={{ position: 'absolute', left: -1000 * 1.92, top: -800 * 1.92, width: SW * 1.92, WebkitMaskImage: `linear-gradient(270deg, #000 ${p * 100}%, transparent ${p * 100 + 12}%)` }} />}
     svg={<>
       <defs><marker id="hc" markerWidth="8" markerHeight="8" refX="5" refY="4" orient="auto" markerUnits="strokeWidth"><path d="M0,0 L6,4 L0,8 Z" fill={C.coral} /></marker></defs>
       {[930, 1060, 1190].map((y, i) => <Draw key={i} d={`M 1980 ${y} L ${1180} ${y + 25}`} a={18 + i * 10} b={110 + i * 10} stroke={C.coral} w={4} />)}
@@ -141,7 +141,7 @@ const Tiles = () => { const f = useCurrentFrame()
   return <AbsoluteFill style={{ background: C.bg, padding: '120px 120px', fontFamily: F }}>
     <div style={{ fontSize: 48, fontWeight: 700, color: C.grey, opacity: ease(f, 0, 10) }}>Риск для пчёл, из 100</div>
     <div style={{ display: 'flex', gap: 40, marginTop: 60, flex: 1 }}>
-      {T.map((t, i) => { const a = 30 + i * 30; const p = ease(f, a, a + 16); const cnt = ease(f, a, a + 24, Easing.out(Easing.cubic))
+      {T.map((t, i) => { const a = i * 30; const p = ease(f, a, a + 16); const cnt = ease(f, a, a + 24, Easing.out(Easing.cubic))
         return <div key={i} style={{ flex: 1, borderRadius: 28, background: '#1D2326', border: `3px solid ${i === 2 ? C.green : 'rgba(255,255,255,.08)'}`, padding: '48px 52px', opacity: p, transform: `translateY(${(1 - p) * 60}px)`, display: 'flex', flexDirection: 'column' }}>
           <div style={{ fontSize: 56, fontWeight: 800, color: C.white, letterSpacing: '-0.02em' }}>{t.n}</div>
           <div style={{ fontSize: 260, fontWeight: 800, color: t.c, letterSpacing: '-0.05em', lineHeight: 1, marginTop: 'auto', fontVariantNumeric: 'tabular-nums' }}>{Math.round(t.v * cnt)}</div>
@@ -150,7 +150,7 @@ const Tiles = () => { const f = useCurrentFrame()
     </div>
   </AbsoluteFill> }
 const CropPlan = ({ dur }: { dur: number }) => { const f = useCurrentFrame(); const dp = ease(f, 70, 82)
-  return <Crop src="s06-plan-b" x={1215} y={790} w={800} dur={dur} push={.06} svg={<>
+  return <Crop src="s06-plan-b-clean" x={1215} y={790} w={800} dur={dur} push={.06} svg={<>
     {[880, 1010, 1130].map((y, i) => <Draw key={i} d={`M 1990 ${y} L 1720 ${y + 10}`} a={0 + i * 6} b={40 + i * 6} stroke={C.coral} w={2.5} opacity={.8} />)}
     <Draw d="M 1470 990 L 1660 990" a={30} b={66} stroke={C.white} w={4} />
     <g opacity={dp} transform={`translate(1660 990) scale(${.6 + .4 * dp})`}><circle r={30} fill={C.bg} stroke={C.white} strokeWidth={3} /><image href={staticFile('icons/drone.webp')} x={-24} y={-24} width={48} height={48} /></g>
@@ -161,13 +161,12 @@ const CropPlan = ({ dur }: { dur: number }) => { const f = useCurrentFrame(); co
 const Cursor = ({ x, y, s = 1 }: { x: number; y: number; s?: number }) => <svg width={52} height={60} viewBox="0 0 26 30" style={{ position: 'absolute', left: x - 6, top: y - 4, transform: `scale(${s})`, transformOrigin: '6px 4px', filter: 'drop-shadow(0 4px 8px rgba(0,0,0,.5))' }}><path d="M3 2 L3 24 L9 18.5 L13 27 L17 25.2 L13 17 L21 17 Z" fill="#fff" stroke="#000" strokeWidth={1.4} strokeLinejoin="round" /></svg>
 const Chip = ({ style }: { style?: React.CSSProperties }) => <div style={{ position: 'absolute', display: 'flex', alignItems: 'center', gap: 16, padding: '18px 30px', borderRadius: 999, background: C.green, color: C.ink, fontFamily: F, fontWeight: 800, fontSize: 44, boxShadow: '0 20px 50px rgba(0,0,0,.45)', whiteSpace: 'nowrap', ...style }}>
   <svg width={38} height={38} viewBox="0 0 24 24"><path d="M6 2h8l5 5v15H6z" fill="none" stroke={C.ink} strokeWidth={2.2} strokeLinejoin="round" /><path d="M14 2v5h5" fill="none" stroke={C.ink} strokeWidth={2.2} /></svg>задание.kml</div>
-const CropKml = ({ dur }: { dur: number }) => { const f = useCurrentFrame(); const k = 1920 / 1150
-  const bx = (733 - 100) * k, by = 110 * k; const m = ease(f, 10, 52, Easing.inOut(Easing.cubic)); const press = f >= 60 && f < 68
+const CropKml = ({ dur }: { dur: number }) => { const f = useCurrentFrame(); const k = 1920 / 850
+  const bx = (733 - 150) * k, by = (110 - 20) * k; const m = ease(f, 10, 52, Easing.inOut(Easing.cubic)); const press = f >= 60 && f < 68
   const fly = ease(f, 75, 112, Easing.in(Easing.cubic))
-  return <Crop src="s09-after" x={100} y={0} w={1150} dur={dur} push={.03}>
-    <div style={{ position: 'absolute', left: bx - 300, top: by - 66, width: 600, height: 132, borderRadius: 99, border: `5px solid ${C.green}`, opacity: f >= 60 ? 1 - ease(f, 64, 90) : 0, transform: `scale(${1 + .25 * ease(f, 60, 90)})` }} />
+  return <Crop src="s09-after" x={150} y={20} w={850} dur={dur} push={.03}>
+    <div style={{ position: 'absolute', left: bx - 410, top: by - 88, width: 820, height: 176, borderRadius: 99, border: `5px solid ${C.green}`, opacity: f >= 60 ? 1 - ease(f, 64, 90) : 0, transform: `scale(${1 + .25 * ease(f, 60, 90)})` }} />
     {f >= 66 && <Chip style={{ left: bx - 170 + fly * 1300, top: by + 120 - fly * 260, opacity: ease(f, 66, 72), transform: `rotate(${fly * -8}deg)` }} />}
-    <Caption text="Задание для дрона" start={8} />
     <Cursor x={1500 + (bx + 40 - 1500) * m} y={900 + (by + 10 - 900) * m} s={press ? .86 : 1} />
   </Crop> }
 const IsoDrone = ({ dur }: { dur: number }) => { const f = useCurrentFrame(); const p = ease(f, 0, 36)
@@ -183,8 +182,8 @@ const CropGh = ({ dur }: { dur: number }) => { const f = useCurrentFrame()
   </Crop> }
 const CropWeeds = ({ dur }: { dur: number }) => { const f = useCurrentFrame(); const k = 1920 / 760
   const bars = [{ n: 'Нейросеть', v: .28, c: C.green, a: 60 }, { n: 'Цветовой метод', v: .05, c: C.grey, a: 90 }]
-  return <Crop src="s02-analyzed" x={1215} y={830} w={760} dur={dur} push={.04}
-    layers={<Img src={staticFile('shots/s03-weeds.png')} style={{ position: 'absolute', left: -1215 * k, top: -830 * k, width: SW * k, opacity: ease(f, 18, 40) }} />}>
+  return <Crop src="s02-analyzed-clean" x={1215} y={830} w={760} dur={dur} push={.04}
+    layers={<Img src={staticFile('shots/s03-weeds-clean.png')} style={{ position: 'absolute', left: -1215 * k, top: -830 * k, width: SW * k, opacity: ease(f, 18, 40) }} />}>
     <div style={{ position: 'absolute', right: 90, top: 250, width: 720, padding: '44px 48px', borderRadius: 28, background: 'rgba(20,24,26,.94)', fontFamily: F, opacity: ease(f, 30, 44), transform: `translateX(${(1 - ease(f, 30, 48)) * 60}px)` }}>
       <div style={{ fontSize: 44, fontWeight: 800, color: C.white }}>Сорняки на снимке</div>
       <div style={{ fontSize: 36, fontWeight: 600, color: C.grey, marginTop: 6 }}>точность, IoU</div>
