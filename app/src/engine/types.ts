@@ -132,7 +132,11 @@ export type DriftParams = {
   gust: number;
   /** множитель диаметра капель от испарения (сухо и жарко < 1) */
   evap: number;
+  /** тип распылителя: rotary - центробежный у дрона (по умолчанию), hydraulic - щелевой у штанги (сверка с JKI) */
+  atomizer?: Atomizer;
 };
+
+export type Atomizer = 'rotary' | 'hydraulic';
 
 export type Kernel = {
   /** разреженный список вкладов: смещение в клетках и доля массы */

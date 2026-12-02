@@ -12,6 +12,7 @@
     "eval:vision": "node --experimental-strip-types scripts/vision-eval.ts",
     "test:greenhouse": "node --experimental-strip-types scripts/greenhouse-check.ts",
     "numbers": "node --experimental-strip-types scripts/numbers.ts",
+    "validate:drift": "node --experimental-strip-types scripts/drift-validate.ts",
     "eval:nn": "node --experimental-strip-types scripts/nn-eval.ts"
   },
   "dependencies": {

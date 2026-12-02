@@ -3,7 +3,7 @@
 // для крупных капель), профиль ветра логарифмический (z0 = 0,1 м), турбулентность как процесс Ланжевена (тау 1 с),
 // у дрона нисходящий поток от винтов (1 м/с у сопла, не зависит от высоты полёта), затухающий за ~0,6 с. Это не AGDISP: модель показывает тенденции
 // (мелкая капля и сильный ветер уносят облако), а не сертифицированные дозы.
-import type { DriftParams, Droplet, Kernel } from './types';
+import type { Atomizer, DriftParams, Droplet, Kernel } from './types';
 
 export const VMD: Record<Droplet, number> = { fine: 140, medium: 260, coarse: 420 };
 export const DROPLET_LABEL: Record<Droplet, string> = { fine: 'Мелкие', medium: 'Средние', coarse: 'Крупные' };
@@ -78,9 +78,18 @@ export function turbulence(p: DriftParams): Turb {
   };
 }
 
-export function spawn(rnd: () => number, T: Turb, droplet: Droplet, spotR: number, evap = 1): Particle {
+/**
+ * Ширина логнормального спектра капель по объёму (сигма ln d) для типа распылителя.
+ * rotary - центробежный распылитель дрона (узкий спектр, прежнее значение 0,35, числа сцены не меняются).
+ * hydraulic - щелевой гидравлический распылитель штанги: 0,6 даёт ~6 % объёма мельче 100 мкм для средних капель.
+ * С 0,35 снос штанги 0,5 м выходил в 50-100 раз ниже эталона JKI/Rautmann 2001, с 0,6 форма кривой совпадает.
+ * Сверка: scripts/drift-validate.ts, hackathon/drift-validation.md.
+ */
+export const SPREAD: Record<Atomizer, number> = { rotary: 0.35, hydraulic: 0.6 };
+
+export function spawn(rnd: () => number, T: Turb, droplet: Droplet, spotR: number, evap = 1, spread = SPREAD.rotary): Particle {
   const g = Math.sqrt(-2 * Math.log(rnd() + 1e-9)) * Math.cos(2 * Math.PI * rnd());
-  const d = VMD[droplet] * evap * Math.exp(0.35 * g);
+  const d = VMD[droplet] * evap * Math.exp(spread * g);
   const ang = rnd() * Math.PI * 2;
   const rad = spotR * Math.sqrt(rnd());
   return { x: Math.cos(ang) * rad, y: Math.sin(ang) * rad, z: T.H * (0.85 + 0.3 * rnd()), u: 0, v: 0, w: 0, vs: settling(d), t: 0 };
@@ -116,7 +125,7 @@ export function simulateKernel(p: DriftParams, cellM: number, spotR: number, n =
   let escaped = 0;
   const maxRange = 420;
   for (let i = 0; i < n; i++) {
-    const pt = spawn(rnd, T, p.droplet, spotR, p.evap ?? 1);
+    const pt = spawn(rnd, T, p.droplet, spotR, p.evap ?? 1, SPREAD[p.atomizer ?? 'rotary']);
     let landed = false;
     const dt = pt.vs < 0.3 ? 0.12 : 0.05;
     for (let s = 0; s < 1400; s++) {
