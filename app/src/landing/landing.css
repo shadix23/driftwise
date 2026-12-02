@@ -134,8 +134,9 @@ html.lenis, html.lenis body { height: auto; }
 .btn:active { transform: scale(0.97); }
 .btn-primary { background: var(--color-ink); color: var(--color-bg); }
 .btn-primary:hover { background: #ffffff; }
-.btn-outline, .btn-quiet { color: var(--color-ink); background: rgba(241, 243, 245, 0.08); box-shadow: inset 0 0 0 1px rgba(241, 243, 245, 0.06); }
-.btn-outline:hover, .btn-quiet:hover { background: rgba(241, 243, 245, 0.14); }
+/* вторичная: контур, читается как вторая кнопка, а не как серая плашка */
+.btn-outline, .btn-quiet { color: var(--color-ink); background: rgba(19, 21, 24, 0.25); box-shadow: inset 0 0 0 1.5px rgba(241, 243, 245, 0.5); }
+.btn-outline:hover, .btn-quiet:hover { background: rgba(241, 243, 245, 0.1); box-shadow: inset 0 0 0 1.5px rgba(241, 243, 245, 0.85); }
 .arr { width: 16px; height: 16px; flex: none; transition: transform 180ms var(--ease-out); }
 .btn:hover .arr, .tlink:hover .arr { transform: translate(2px, -2px); }
 .tlink {
@@ -172,6 +173,17 @@ html.lenis, html.lenis body { height: auto; }
 /* вложенная карточка внутри секции-плиты: на тон темнее, радиус 22 */
 .card-in { border-radius: 22px; background: radial-gradient(90% 60% at 20% 0%, rgba(222, 230, 238, 0.045), transparent 70%), linear-gradient(180deg, rgba(14, 16, 19, 0.5), rgba(14, 16, 19, 0.3)); box-shadow: inset 0 0 0 1px rgba(222, 230, 238, 0.05); }
 @media (max-width: 640px) { .card, .frame { border-radius: 22px; } }
+
+/* светлая секция для ритма (как пауза у Regrow): та же графитовая система, вывернутая в свет */
+.light { --color-ink: #131518; --color-ink-2: #464e57; --color-line: rgba(19, 21, 24, 0.1); --color-line-2: rgba(19, 21, 24, 0.18); background: #e8ebee; color: var(--color-ink); }
+.light :focus-visible { outline-color: #131518; }
+.light .tlink { color: #131518; }
+.photo { position: relative; overflow: hidden; border-radius: 28px; background: #cfd5db; }
+.photo > img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
+@media (max-width: 640px) { .photo { border-radius: 22px; } }
+
+/* окно плана в hero: кусок интерфейса поверх фото, как карточки-окна у Regrow и Linear */
+.plan-win { border-radius: 18px; overflow: hidden; background: #15181b; box-shadow: inset 0 0 0 1px rgba(222, 230, 238, 0.1), 0 30px 80px -20px rgba(0, 0, 0, 0.7), 0 2px 8px rgba(0, 0, 0, 0.3); }
 
 /* круглая кнопка-иконка, как у Weathry */
 .icon-btn { display: inline-grid; place-items: center; width: 44px; height: 44px; border-radius: 999px; background: rgba(14, 16, 19, 0.6); color: var(--color-ink); box-shadow: inset 0 0 0 1px rgba(222, 230, 238, 0.08); }

@@ -1,13 +1,11 @@
 import { lazy, Suspense, useEffect, useRef, useState } from 'react';
 import { useMotionValueEvent, useScroll } from 'motion/react';
 import NumberFlow from '@number-flow/react';
-import { ArrowUpRight } from 'lucide-react';
+import { AppWindow, ArrowUpRight, BrainCircuit, FileDown, History, Map as MapIcon, Wind } from 'lucide-react';
 import { beeRisk, offsetMeters, releaseHeight } from '../three/field';
 import { hasWebGL, useInView, useQuality, useReducedMotion } from './env';
 import { NUM, ru } from './story';
-import { DEMO_WX, fromName, useLiveWind } from './liveWind';
-import { beeActivity, seedForecast } from '../engine/weather';
-import { SCENES } from '../engine/scenes';
+import { fromName, useLiveWind } from './liveWind';
 
 const FieldScene = lazy(() => import('../three/FieldScene'));
 const GlobeScene = lazy(() => import('../three/GlobeScene'));
@@ -30,150 +28,6 @@ const Pause = ({ className = '' }: { className?: string }) => (
     <path d="M5.5 3.5v9M10.5 3.5v9" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" />
   </svg>
 );
-
-/* ---------- 0. Вечер на демо-поле: три карточки-метрики в духе Weathry ---------- */
-
-const SUN = SCENES.find((x) => x.id === 'sunflower') ?? SCENES[0];
-const DAY = seedForecast(SUN).slice(0, 24);
-/* активность пчёл по часам: та же формула движка, но без насыщения по солнцу, чтобы линия читалась как дуга дня */
-const RAD_MAX = Math.max(...DAY.map((h) => h.rad), 1);
-const BEE = DAY.map((h) => (beeActivity(h, SUN.kind) > 0 ? Math.min(1, h.rad / RAD_MAX) : 0));
-const WMAX = 7;
-/* выше этой скорости лететь нельзя: снос дойдёт до ульев (тот же порог, что в ползунке ниже) */
-const WIND_STOP = 4.5;
-
-/** точка на полудуге гейджа: 0 слева, 1 справа */
-const arcPt = (t: number, r: number, cx = 120, cy = 120) => {
-  const a = Math.PI * (1 - t);
-  return [cx + r * Math.cos(a), cy - r * Math.sin(a)] as const;
-};
-const arcPath = (t0: number, t1: number, r: number) => {
-  const [x0, y0] = arcPt(t0, r);
-  const [x1, y1] = arcPt(t1, r);
-  return `M ${x0.toFixed(1)} ${y0.toFixed(1)} A ${r} ${r} 0 0 1 ${x1.toFixed(1)} ${y1.toFixed(1)}`;
-};
-
-/** плавная линия через точки (Catmull-Rom в кубические Безье) */
-function smoothPath(p: readonly (readonly [number, number])[]) {
-  let d = `M ${p[0][0].toFixed(1)} ${p[0][1].toFixed(1)}`;
-  for (let i = 0; i < p.length - 1; i++) {
-    const a = p[i - 1] ?? p[i], b = p[i], c = p[i + 1], e = p[i + 2] ?? c;
-    const c1 = [b[0] + (c[0] - a[0]) / 6, b[1] + (c[1] - a[1]) / 6];
-    const c2 = [c[0] - (e[0] - b[0]) / 6, c[1] - (e[1] - b[1]) / 6];
-    d += ` C ${c1[0].toFixed(1)} ${c1[1].toFixed(1)} ${c2[0].toFixed(1)} ${c2[1].toFixed(1)} ${c[0].toFixed(1)} ${c[1].toFixed(1)}`;
-  }
-  return d;
-}
-
-function MetricCard({ title, children, foot }: { title: string; children: React.ReactNode; foot: React.ReactNode }) {
-  return (
-    <article className="card-in flex min-h-[320px] flex-col p-6">
-      <h3 className="m-0 text-[17px] font-medium tracking-[-0.01em] text-ink">{title}</h3>
-      <div className="flex flex-1 items-center justify-center py-4">{children}</div>
-      <div className="flex items-end justify-between gap-4">{foot}</div>
-    </article>
-  );
-}
-
-export function Evening() {
-  const w = DEMO_WX.wind;
-  const tW = w / WMAX;
-  const tStop = WIND_STOP / WMAX;
-  /* линия активности пчёл и столбики ветра по часам суток */
-  const bx = (i: number) => 8 + i * (264 / 23);
-  const bee = smoothPath(BEE.map((v, i) => [bx(i), 64 - v * 50] as const));
-  const evening = (h: number) => h >= 19 && h <= 23;
-  return (
-    <section id="evening" className="bg-bg pt-[clamp(72px,10vh,120px)]">
-      <div className="wrap">
-        <h2 className="h2">Три вещи решают, куда ляжет облако.</h2>
-        <div className="card mt-12 grid gap-3 p-3 md:grid-cols-3 md:gap-4 md:p-5">
-          <MetricCard
-            title="Ветер"
-            foot={
-              <>
-                <p className="num num-md m-0 text-[56px] text-ink">
-                  {ru(w)}
-                  <span className="u">м/с</span>
-                </p>
-                <p className="m-0 mb-1 text-[15px] text-ink-2">{fromName(DEMO_WX.dir)}</p>
-              </>
-            }
-          >
-            <svg viewBox="0 0 240 132" className="w-full max-w-[260px]" aria-hidden>
-              <path d={arcPath(0, 1, 100)} fill="none" stroke="var(--color-line-2)" strokeWidth="10" strokeLinecap="round" />
-              <path d={arcPath(tStop, 1, 100)} fill="none" stroke="var(--color-miss)" strokeOpacity="0.55" strokeWidth="2" />
-              <defs>
-                <linearGradient id="ev-gauge" x1="0" x2="1" y1="1" y2="0">
-                  <stop offset="0" stopColor="var(--color-ink)" stopOpacity="0.35" />
-                  <stop offset="1" stopColor="var(--color-ink)" />
-                </linearGradient>
-              </defs>
-              <path d={arcPath(0, tW, 100)} fill="none" stroke="url(#ev-gauge)" strokeWidth="10" strokeLinecap="round" />
-              {[0, 2, 4, 6].map((v) => {
-                const [x, y] = arcPt(v / WMAX, 78);
-                return (
-                  <text key={v} x={x} y={y + 4} textAnchor="middle" fontSize="11" fill="var(--color-ink-3)">
-                    {v}
-                  </text>
-                );
-              })}
-            </svg>
-          </MetricCard>
-
-          <MetricCard
-            title="Пчёлы"
-            foot={
-              <>
-                <p className="m-0 text-[28px] font-light leading-tight tracking-[-0.03em] text-ink">Вечером в ульях</p>
-                <p className="m-0 mb-1 text-[15px] text-ink-2">летают днём</p>
-              </>
-            }
-          >
-            <svg viewBox="0 0 280 132" className="w-full" aria-hidden>
-              <path d={bee} fill="none" stroke="var(--color-gold)" strokeWidth="1.6" strokeLinejoin="round" />
-              {DAY.map((h, i) => {
-                const hgt = 6 + (h.wind / WMAX) * 46;
-                return <rect key={i} x={bx(i) - 2} y={124 - hgt} width="4" height={hgt} rx="2" fill={evening(h.hour) ? 'var(--color-ink)' : 'var(--color-ink-3)'} fillOpacity={evening(h.hour) ? 1 : 0.35} />;
-              })}
-            </svg>
-          </MetricCard>
-
-          <MetricCard
-            title="Снос облака"
-            foot={
-              <>
-                <p className="num num-md m-0 text-[56px] text-ink">
-                  {NUM.shiftM}
-                  <span className="u">м</span>
-                </p>
-                <p className="m-0 mb-1 max-w-[16ch] text-right text-[15px] text-ink-2">выпуск выше по ветру</p>
-              </>
-            }
-          >
-            <svg viewBox="0 0 240 146" className="w-full max-w-[260px]" aria-hidden>
-              <defs>
-                <linearGradient id="ev-drift" x1="0" x2="0" y1="0" y2="1">
-                  <stop offset="0" stopColor="var(--color-gold)" stopOpacity="0.16" />
-                  <stop offset="1" stopColor="var(--color-gold)" stopOpacity="0" />
-                </linearGradient>
-              </defs>
-              <line x1="0" y1="124" x2="240" y2="124" stroke="var(--color-line-2)" strokeWidth="1" />
-              <path d="M 34 30 C 120 30 182 52 206 124 L 34 124 Z" fill="url(#ev-drift)" />
-              <path d="M 34 30 C 120 30 182 52 206 124" fill="none" stroke="var(--color-gold)" strokeWidth="1.4" strokeDasharray="3 5" strokeLinecap="round" />
-              <rect x="22" y="24" width="24" height="7" rx="3.5" fill="var(--color-ink)" />
-              <line x1="34" y1="31" x2="34" y2="124" stroke="var(--color-ink-3)" strokeOpacity="0.5" strokeWidth="1" strokeDasharray="2 4" />
-              <rect x="196" y="120" width="20" height="4" rx="2" fill="var(--color-hit)" />
-              <text x="34" y="140" textAnchor="middle" fontSize="11" fill="var(--color-ink-3)">выпуск</text>
-              <text x="206" y="140" textAnchor="middle" fontSize="11" fill="var(--color-ink-3)">очаг</text>
-              <text x="226" y="34" textAnchor="end" fontSize="11" fill="var(--color-ink-3)">ветер →</text>
-            </svg>
-          </MetricCard>
-        </div>
-      </div>
-    </section>
-  );
-}
 
 /* ---------- 0. Ветер над Казахстаном: короткая вставка с реальными данными ---------- */
 
@@ -489,8 +343,8 @@ export function Numbers() {
   }, [inView]);
   const on = shown || reduced;
   const rows = [
-    { t: 'Сплошная обработка', v: NUM.blanket, d: 0, c: 'bg-miss' },
-    { t: 'DriftWise', v: NUM.smart, d: 1, c: 'bg-hit' },
+    { t: 'Сплошная обработка', v: NUM.blanket, d: 0, c: 'bg-miss', mode: 'all' as const },
+    { t: 'DriftWise', v: NUM.smart, d: 1, c: 'bg-hit', mode: 'spots' as const },
   ];
   return (
     <section id="numbers" className="sec bg-bg">
@@ -506,46 +360,144 @@ export function Numbers() {
           </div>
           <ul className="m-0 flex list-none flex-col justify-end gap-10 p-0 md:col-span-6 md:col-start-7">
             {rows.map((r) => (
-              <li key={r.t}>
-                <div className="flex items-end justify-between gap-6">
-                  <span className="text-[17px] text-ink-2">{r.t}</span>
-                  <span className="num text-[clamp(44px,4.4vw,64px)] text-ink">
-                    {ru(r.v, r.d)}
-                    <span className="u">л</span>
-                  </span>
-                </div>
-                <div className="mt-4 h-[2px] rounded-full bg-line-2">
-                  <div
-                    className={`h-full rounded-full ${r.c} origin-left transition-transform duration-1000 ease-[cubic-bezier(.16,1,.3,1)] motion-reduce:transition-none`}
-                    style={{ width: `${(r.v / NUM.blanket) * 100}%`, transform: `scaleX(${on ? 1 : 0})` }}
-                  />
+              <li key={r.t} className="flex items-center gap-5">
+                <MiniField mode={r.mode} on={on} />
+                <div className="min-w-0 flex-1">
+                  <div className="flex flex-wrap items-end justify-between gap-x-6 gap-y-1">
+                    <span className="text-[17px] text-ink-2">{r.t}</span>
+                    <span className="num text-[clamp(40px,4.4vw,64px)] text-ink">
+                      {ru(r.v, r.d)}
+                      <span className="u">л</span>
+                    </span>
+                  </div>
+                  <div className="mt-4 h-[2px] rounded-full bg-line-2">
+                    <div
+                      className={`h-full rounded-full ${r.c} origin-left transition-transform duration-1000 ease-[cubic-bezier(.16,1,.3,1)] motion-reduce:transition-none`}
+                      style={{ width: `${(r.v / NUM.blanket) * 100}%`, transform: `scaleX(${on ? 1 : 0})` }}
+                    />
+                  </div>
                 </div>
               </li>
             ))}
           </ul>
+          <p className="m-0 border-t border-line pt-6 text-[15px] leading-[1.55] text-ink-2 md:col-span-12">
+            <span className="text-ink">Как посчитано:</span> снимок поля делим на клетки, капли ведём по почасовому ветру Open-Meteo, дозу считаем на каждом очаге. Ульи и запретные зоны отмечены на карте поля.{' '}
+            <a href="#how" className="link whitespace-nowrap text-ink">Шаги расчёта</a>
+          </p>
+        </div>
+        {/* CTA в момент наибольшего убеждения: сразу под числами */}
+        <div className="mt-8 flex flex-wrap items-center gap-3">
+          <a href="/app" className="btn btn-primary">
+            Открыть демо-поле <ArrowUpRight className="arr" aria-hidden />
+          </a>
+          <a href={GH} target="_blank" rel="noreferrer" className="btn btn-outline">
+            Открытый код
+          </a>
         </div>
       </div>
     </section>
   );
 }
 
+/* мини-карта поля: клетки сетки; сплошная красит всё поле, DriftWise только клетки у трёх очагов */
+const MF_C = 14, MF_R = 9;
+const MF_HOT = [[0.74, 0.29], [0.31, 0.5], [0.79, 0.74]];
+const MF_CELLS = Array.from({ length: MF_C * MF_R }, (_, k) => {
+  const c = k % MF_C, r = Math.floor(k / MF_C);
+  const hot = MF_HOT.some(([x, y]) => Math.hypot(c + 0.5 - x * MF_C, (r + 0.5 - y * MF_R) * 1.05) < 1.6);
+  return { c, r, hot };
+});
+function MiniField({ mode, on }: { mode: 'all' | 'spots'; on: boolean }) {
+  return (
+    <svg viewBox={`0 0 ${MF_C * 8} ${MF_R * 8}`} className="w-[92px] shrink-0 md:w-[112px]" aria-hidden>
+      {MF_CELLS.map(({ c, r, hot }) => {
+        const lit = mode === 'all' || hot;
+        return (
+          <rect
+            key={c + '-' + r}
+            x={c * 8 + 1}
+            y={r * 8 + 1}
+            width="6"
+            height="6"
+            rx="1.5"
+            fill={lit ? (mode === 'all' ? 'var(--color-miss)' : 'var(--color-hit)') : 'var(--color-ink)'}
+            fillOpacity={lit ? (on ? (mode === 'all' ? 0.55 : 0.9) : 0.08) : 0.08}
+            style={{ transition: `fill-opacity 500ms cubic-bezier(.16,1,.3,1) ${(c + r) * 18}ms` }}
+          />
+        );
+      })}
+    </svg>
+  );
+}
+
 /* ---------- 6. Кому: роли строками ---------- */
 
 const PEOPLE = [
+  { who: 'Пасечнику', what: 'журнал обработок с временем и координатами, облако обходит ульи.' },
   { who: 'Оператору дрона', what: 'готовое задание: точки, курс, литры.' },
   { who: 'Фермеру', what: 'меньше препарата и никаких претензий от соседей.' },
-  { who: 'Пасечнику', what: 'журнал обработок с временем и координатами.' },
 ];
 
+/* светлая секция: пауза в ритме тёмной страницы, люди и второй сценарий */
 export function People() {
   return (
-    <section id="people" className="bg-bg py-[clamp(56px,8vh,88px)]">
-      <div className="wrap grid gap-8 md:grid-cols-12 md:gap-x-6">
-        <h2 className="m-0 text-[clamp(24px,2.4vw,30px)] font-medium tracking-[-0.03em] md:col-span-3">Кому это нужно</h2>
-        <ul className="m-0 grid list-none gap-6 p-0 md:col-span-9 md:grid-cols-3">
-          {PEOPLE.map((p) => (
-            <li key={p.who} className="text-[17px] leading-[1.5] text-ink-2">
-              <span className="font-medium text-ink">{p.who}:</span> {p.what}
+    <section id="people" className="light sec">
+      <div className="wrap">
+        <h2 className="h2">Кому это нужно.</h2>
+        <div className="mt-12 grid gap-8 md:grid-cols-12 md:gap-x-6">
+          <figure className="photo m-0 aspect-[3/2] md:col-span-7">
+            <img src="/landing/beekeeper.webp" srcSet="/landing/beekeeper-sm.webp 720w, /landing/beekeeper.webp 1280w" sizes="(max-width: 820px) 100vw, 58vw" alt="Пасечник в сетке держит рамку с пчёлами у края подсолнечного поля" loading="lazy" />
+          </figure>
+          <ul className="m-0 flex list-none flex-col justify-end p-0 md:col-span-5">
+            {PEOPLE.map((p) => (
+              <li key={p.who} className="border-t border-line-2 py-6 text-[18px] leading-[1.5] text-ink-2 last:pb-0">
+                <span className="block text-[22px] font-medium tracking-[-0.02em] text-ink">{p.who}</span>
+                {p.what}
+              </li>
+            ))}
+          </ul>
+        </div>
+        <div className="mt-16 grid gap-8 md:mt-24 md:grid-cols-12 md:items-end md:gap-x-6">
+          <div className="md:col-span-5">
+            <p className="m-0 text-[15px] text-ink-2">Второй сценарий</p>
+            <h3 className="m-0 mt-3 text-[clamp(26px,2.4vw,34px)] font-medium leading-[1.15] tracking-[-0.03em] text-ink">Теплица со шмелями</h3>
+            <p className="m-0 mt-4 max-w-[38ch] text-[18px] leading-[1.5] text-ink-2">
+              Под стеклом облако несут вентиляторы и форточки. Показываем, куда уйдёт препарат, и подсказываем, что делать с домиком шмелей: оставить, закрыть, вынести или не обрабатывать.
+            </p>
+            <a href="/app" className="tlink mt-4">
+              Режим «Теплица» в приложении <ArrowUpRight className="arr" aria-hidden />
+            </a>
+          </div>
+          <figure className="photo m-0 aspect-[2/1] md:col-span-7">
+            <img src="/landing/greenhouse.webp" srcSet="/landing/greenhouse-sm.webp 720w, /landing/greenhouse.webp 1280w" sizes="(max-width: 820px) 100vw, 58vw" alt="Теплица с томатами, домик шмелей у прохода, вентиляторы в торцевой стене" loading="lazy" />
+          </figure>
+        </div>
+      </div>
+    </section>
+  );
+}
+
+/* ---------- полоса доверия под первым экраном: только то, на чём продукт реально построен ---------- */
+
+const STACK = [
+  { I: Wind, t: 'Прогноз ветра Open-Meteo' },
+  { I: History, t: 'Реанализ ERA5' },
+  { I: MapIcon, t: 'Карты Natural Earth' },
+  { I: BrainCircuit, t: 'Своя нейросеть на снимке' },
+  { I: AppWindow, t: 'Работает в браузере' },
+  { I: FileDown, t: 'KML, GeoJSON, CSV для дрона' },
+];
+
+export function TrustStrip() {
+  return (
+    <section aria-label="На чём построено" className="border-b border-line bg-bg py-8 md:py-10">
+      <div className="wrap flex flex-col gap-5 lg:flex-row lg:items-center lg:gap-10">
+        <p className="m-0 shrink-0 text-[15px] text-ink-2">На чём построено</p>
+        <ul className="m-0 grid list-none grid-cols-2 gap-x-6 gap-y-4 p-0 sm:grid-cols-3 lg:flex lg:flex-1 lg:justify-between lg:gap-6">
+          {STACK.map(({ I, t }) => (
+            <li key={t} className="flex items-center gap-2.5 text-[15px] leading-tight text-ink">
+              <I className="h-[18px] w-[18px] shrink-0 text-ink-2" strokeWidth={1.6} aria-hidden />
+              {t}
             </li>
           ))}
         </ul>
@@ -590,7 +542,9 @@ export function Close() {
         <div className="plate-photo px-6 py-16 md:px-16 md:py-28">
           <img src="/landing/hero-cloud-sm.jpg" srcSet="/landing/hero-cloud-sm.jpg 900w, /landing/hero-cloud.jpg 1536w" sizes="100vw" alt="" loading="lazy" />
           <h2 className="h1-display m-0 max-w-[16ch] text-[clamp(36px,4.4vw,64px)]">Подвиньте ветер и посмотрите план.</h2>
-          <p className="lead mt-6 max-w-[40ch]">Поле подсолнечника, три очага и пасека уже на месте.</p>
+          <p className="lead mt-6 max-w-[40ch]">
+            <span className="text-ink">{ru(NUM.smart)} л вместо {ru(NUM.blanket, 0)} л</span> на поле подсолнечника. Три очага и пасека уже на месте.
+          </p>
           <div className="mt-10 flex flex-wrap items-center gap-x-6 gap-y-3">
             <a href="/app" className="btn btn-primary">
               Открыть демо-поле <ArrowUpRight className="arr" aria-hidden />

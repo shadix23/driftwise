@@ -1,7 +1,8 @@
 import { useEffect, useState } from 'react';
 import Lenis from 'lenis';
 import HeroStory from './HeroStory';
-import { Close, Evening, Faq, HowItWorks, Idea, Numbers, People, WindLab, WindOverKz } from './Sections';
+import { Close, Faq, HowItWorks, Idea, Numbers, People, TrustStrip, WindLab, WindOverKz } from './Sections';
+import { Evening } from './Evening';
 import { useReducedMotion } from './env';
 
 const NAV = [
@@ -54,6 +55,7 @@ export default function Landing() {
       </header>
       <main id="main" tabIndex={-1} className="outline-none">
         <HeroStory />
+        <TrustStrip />
         <Evening />
         <WindOverKz />
         <Idea />

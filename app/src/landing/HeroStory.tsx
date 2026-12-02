@@ -9,6 +9,7 @@ import { ArrowUpRight } from 'lucide-react';
 import { defaultFieldState, smooth, type FieldState } from '../three/field';
 import { hasWebGL, useQuality, useReducedMotion } from './env';
 import { FIELD_POSTER, NUM, STORY_VIDEO, type StoryVideo } from './story';
+import PlanWindow from './PlanWindow';
 
 const FieldScene = lazy(() => import('../three/FieldScene'));
 
@@ -118,15 +119,17 @@ export default function HeroStory() {
 
         {!POSTER_MODE && (
           <>
-            <img
-              src="/landing/hero-cloud.jpg"
-              srcSet="/landing/hero-cloud-sm.jpg 900w, /landing/hero-cloud.jpg 1536w"
-              sizes="100vw"
-              alt=""
-              fetchPriority="high"
-              className="pointer-events-none absolute inset-0 h-full w-full object-cover object-[70%_50%] transition-opacity duration-700 ease-[cubic-bezier(.16,1,.3,1)] motion-reduce:transition-none"
-              style={{ opacity: cloud ? 1 : 0 }}
-            />
+            {/* первый кадр: агродрон в сумерках над подсолнечником в бутонах, ульи у дороги */}
+            <picture>
+              <source media="(max-width: 767px)" srcSet="/landing/drone-dusk-sm.webp" />
+              <img
+                src="/landing/drone-dusk.webp"
+                alt=""
+                fetchPriority="high"
+                className="pointer-events-none absolute inset-0 h-full w-full object-cover object-[50%_30%] brightness-[0.82] saturate-[0.85] transition-opacity duration-700 ease-[cubic-bezier(.16,1,.3,1)] motion-reduce:transition-none"
+                style={{ opacity: cloud ? 1 : 0 }}
+              />
+            </picture>
             {/* затемнение под текстом: слева на широком экране, снизу везде */}
             <div className="pointer-events-none absolute inset-y-0 left-0 hidden w-[60%] bg-gradient-to-r from-bg/90 via-bg/50 to-transparent md:block" />
             <div className="pointer-events-none absolute inset-x-0 bottom-0 h-[58%] bg-gradient-to-t from-bg via-bg/70 to-transparent md:h-[40%]" />
@@ -162,7 +165,7 @@ export default function HeroStory() {
                       <a href="/app" className="btn btn-primary">
                         Открыть демо-поле <ArrowUpRight className="arr" aria-hidden />
                       </a>
-                      <a href="#how" className="btn btn-quiet hidden sm:inline-flex">
+                      <a href="#how" className="btn btn-outline hidden sm:inline-flex">
                         Как это считается
                       </a>
                     </motion.div>
@@ -175,6 +178,22 @@ export default function HeroStory() {
               </motion.div>
             </AnimatePresence>
           </div>
+
+          {/* окно плана: продукт выше сгиба, рядом с заголовком (только первый кадр и только на широком экране) */}
+          <AnimatePresence>
+            {beat === 0 && (
+              <motion.div
+                key="plan"
+                className="pointer-events-none absolute bottom-[clamp(84px,11svh,112px)] right-0 hidden w-[min(34vw,500px)] lg:block"
+                initial={reduced ? false : { opacity: 0, y: 18 }}
+                animate={{ opacity: 1, y: 0 }}
+                exit={reduced ? { opacity: 0, transition: { duration: 0 } } : { opacity: 0, y: 8, transition: { duration: 0.2 } }}
+                transition={{ duration: 0.9, delay: intro ? 0.55 : 0.1, ease: EASE }}
+              >
+                <PlanWindow />
+              </motion.div>
+            )}
+          </AnimatePresence>
 
           {/* нижний ряд как у National Weather: одно тонкое число, подпись и короткие черточки; цвет только в черточках */}
           <div className="flex items-end justify-between gap-6 pb-[max(20px,env(safe-area-inset-bottom))] pt-6 md:pb-10" aria-live="polite">
