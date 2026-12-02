@@ -3,7 +3,7 @@ import { AnimatePresence, motion } from 'motion/react';
 import { Gauge, RotateCcw, Wind } from 'lucide-react';
 import { useRef } from 'react';
 import NumberFlow from '@number-flow/react';
-import { Chip, GlassSlider } from './glass';
+import { Chip, Slider } from './gs';
 // откуда дует ветер, полным словом: «с востока», а не «с В»
 const FROM = ['с севера', 'с северо-востока', 'с востока', 'с юго-востока', 'с юга', 'с юго-запада', 'с запада', 'с северо-запада'];
 const fromName = (deg: number) => FROM[Math.round((((deg % 360) + 360) % 360) / 45) % 8];
@@ -27,7 +27,7 @@ export default function WindBar({ value, fromForecast, vent, onChange, onReset, 
     <section className="border-t border-line pt-3" aria-label="Ветер">
       <div className="flex flex-col gap-3 md:flex-row md:items-center md:gap-6">
         <div className="flex items-center gap-2 md:w-[96px] md:shrink-0 md:flex-col md:items-start">
-          <span className="cap flex items-center gap-2">
+          <span className="flex items-center gap-2 text-[14px] font-medium text-ink">
             <Wind size={15} className="text-wind" /> Ветер
           </span>
           <div className="ml-auto flex items-center gap-1 md:ml-0">
@@ -74,7 +74,7 @@ function Range({ label, v, min, max, step, on }: { label: string; v: number; min
   return (
     <div className="grid grid-cols-[64px_minmax(0,1fr)] items-end gap-3 pt-6">
       <span className="pb-1 text-[14px] text-ink-2">{label}</span>
-      <GlassSlider value={v} min={min} max={max} step={step} onChange={on} label={label} valueText={`${ru1(v)} м/с`} />
+      <Slider value={v} min={min} max={max} step={step} onChange={on} label={label} valueText={`${ru1(v)} м/с`} />
     </div>
   );
 }
@@ -144,7 +144,7 @@ function Num({ label, v, step, on }: { label: string; v: number; step: number; o
   return (
     <label className="block">
       <span className="text-[13px] text-ink-3">{label}</span>
-      <input type="number" inputMode="decimal" step={step} value={Number.isFinite(v) ? Math.round(v * 10) / 10 : ''} onChange={(e) => e.target.value !== '' && on(Number(e.target.value))} className="lg-chip focus-ring mt-0.5 w-full rounded-[10px] px-2.5 py-1.5 font-mono text-[13px] text-ink num" />
+      <input type="number" inputMode="decimal" step={step} value={Number.isFinite(v) ? Math.round(v * 10) / 10 : ''} onChange={(e) => e.target.value !== '' && on(Number(e.target.value))} className="focus-ring mt-0.5 w-full rounded-md border border-line-2 bg-surface px-2.5 py-1.5 font-mono text-[13px] text-ink num" />
     </label>
   );
 }

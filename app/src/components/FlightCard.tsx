@@ -1,4 +1,4 @@
-// Карточка вылета: итог одной фразой и одним числом, задание тремя строками-фактами, тонкая шкала 48 ч.
+// Карточка вылета: итог одним крупным тонким числом, задание тремя плитками-метриками (как в Weathry), тонкая шкала 48 ч.
 // Как посадочный талон: без капительных подписей, без полосок риска, без дублей с вкладкой «Расчёт».
 import { AlertTriangle } from 'lucide-react';
 import type { HourWx, Plan, Scene } from '../engine/types';
@@ -47,7 +47,7 @@ export default function FlightCard(p: Props) {
 
 // одно число и одна фраза. До анализа - подсказка, после сплошной - её литры, после предписания - литры DriftWise.
 function Summary({ plan, stage, mode, onMode }: { plan: Plan | null; stage: Stage; mode: Mode; onMode: (m: Mode) => void }) {
-  const big = 'flex items-baseline text-[56px] font-medium leading-[0.95] tracking-[-0.04em]';
+  const big = 'flex items-baseline text-[76px] font-light leading-[0.9] tracking-[-0.035em] num';
   if (!plan || (stage !== 'drift' && stage !== 'plan')) {
     return (
       <p className="min-h-[84px] max-w-[320px] text-[15px] leading-snug text-ink-2">
@@ -61,7 +61,7 @@ function Summary({ plan, stage, mode, onMode }: { plan: Plan | null; stage: Stag
       <div className="min-h-[84px]">
         <p className={`${big} text-plume`}>
           {liters(b)}
-          <span className="ml-2 font-normal">л</span>
+          <span className="ml-2 text-[22px] font-normal tracking-normal text-ink-2">л</span>
         </p>
         <p className="mt-2 text-[15px] leading-snug text-ink-2">уйдёт при сплошной обработке</p>
       </div>
@@ -73,7 +73,7 @@ function Summary({ plan, stage, mode, onMode }: { plan: Plan | null; stage: Stag
       <div className="min-h-[84px]">
         <p className={`${big} text-ink-3`} aria-label={`${liters(plan.smart.liters)} литров, план не выдаётся`}>
           {liters(plan.smart.liters)}
-          <span className="ml-2 font-normal">л</span>
+          <span className="ml-2 text-[22px] font-normal tracking-normal text-ink-2">л</span>
         </p>
         <p className="mt-2 flex items-center gap-2 text-[15px] font-medium leading-snug text-plume">
           <AlertTriangle size={15} className="shrink-0" />
@@ -89,7 +89,7 @@ function Summary({ plan, stage, mode, onMode }: { plan: Plan | null; stage: Stag
       <button type="button" role="radio" aria-checked={smart} onClick={() => onMode('smart')} className={`press focus-ring -mx-1 block rounded-[10px] px-1 text-left transition-opacity duration-200 ${smart ? '' : 'opacity-50 hover:opacity-80'}`}>
         <span className={`${big} text-leaf`}>
           {liters(plan.smart.liters)}
-          <span className="ml-2 font-normal">л</span>
+          <span className="ml-2 text-[22px] font-normal tracking-normal text-ink-2">л</span>
         </span>
       </button>
       <p className="mt-2 text-[15px] leading-snug text-ink-2">
@@ -109,27 +109,111 @@ function Summary({ plan, stage, mode, onMode }: { plan: Plan | null; stage: Stag
   );
 }
 
-// задание пилоту словами: подпись слева, значение справа, без рамок
-function Facts({ hours, scene, wind, windDir, hives, risk, ready, plan }: Props) {
+// задание пилоту тремя плитками: подпись, мини-визуализация, крупное тонкое число с маленькой единицей
+function Facts({ hours, scene, wind, windDir, hives, risk, ready, plan, selected }: Props) {
   const ban = plan?.bloom?.level === 'block';
   const first = windows(hours, scene)[0];
   const midnight = hours.findIndex((h, i) => i > 0 && h.hour === 0);
   const vent = scene.windSource === 'ventilation';
-  const flight = first ? `${midnight > 0 && first.start >= midnight ? 'завтра' : 'сегодня'} ${hh(hours[first.start].hour)}:00-${hh(hours[first.end].hour + 1)}:00` : 'окна нет 48 ч';
-  const apiary = hives === 0 ? 'ульи не отмечены' : `${hives} ${hivesWord(hives)}${ban ? ', цветение: запрет' : ready ? `, риск ${riskLabel(risk).t}` : ''}`;
-  const rows = [
-    { k: 'Вылет', v: ban ? 'запрещено' : flight, tone: first && !ban ? 'text-ink' : 'text-plume', title: ban ? 'Культура цветёт: вылет на обработку запрещён до конца цветения.' : 'Можно: вечер и ночь, ветер 1,3-4,5 м/с, без дождя (рекомендации extension-служб США). На шкале ниже окна выделены.' },
-    { k: vent ? 'Вентиляция' : 'Ветер', v: vent ? `${ru1(wind)} м/с` : `${ru1(wind)} м/с ${dirFrom(windDir)}`, tone: 'text-ink' },
-    { k: 'Пасека', v: apiary, tone: ban ? 'text-plume' : 'text-ink', title: ban ? 'Пчёлы кормятся на цветущей культуре: обработка запрещена.' : ready ? `Риск для пчёл ${risk} из 100: доля препарата у ульев и цветения с поправкой на лёт пчёл. До 20 низкий, до 50 средний.` : undefined },
-  ];
+  const day = first ? (midnight > 0 && first.start >= midnight ? 'завтра' : 'сегодня') : '';
+  const lvl = riskLabel(risk);
+  const riskTone = !ready ? 'text-ink-2' : risk > 50 ? 'text-plume' : risk > 20 ? 'text-ink' : 'text-leaf';
   return (
-    <dl className="mt-5 grid gap-y-2 text-[15px] leading-snug">
-      {rows.map((r) => (
-        <div key={r.k} className="flex items-baseline justify-between gap-4" title={r.title}>
-          <dt className="text-ink-2">{r.k}</dt>
-          <dd className={`min-w-0 text-right ${r.tone}`}>{r.v}</dd>
-        </div>
-      ))}
-    </dl>
+    <div className="mt-5 grid grid-cols-3 gap-2">
+      <Tile label={vent ? 'Вентиляция' : 'Ветер'}>
+        <WindSpark hours={hours} sel={selected} />
+        <Num v={ru1(wind)} u="м/с" />
+        <p className="truncate text-[12.5px] text-ink-2">{vent ? 'в теплице' : dirFrom(windDir)}</p>
+      </Tile>
+      <Tile label={day ? `Вылет ${day}` : 'Вылет'} title={ban ? 'Культура цветёт: вылет на обработку запрещён до конца цветения.' : 'Можно: вечер и ночь, ветер 1,3-4,5 м/с, без дождя (рекомендации extension-служб США). На шкале ниже окна выделены.'}>
+        <WindowArc start={first ? hours[first.start].hour : null} end={first ? hours[first.end].hour + 1 : null} now={hours[selected]?.hour ?? 0} ban={ban} />
+        {ban ? <Num v="нет" tone="text-plume" /> : first ? <Num v={`${hh(hours[first.start].hour)}:00`} /> : <Num v="нет" tone="text-plume" />}
+        <p className="truncate text-[12.5px] text-ink-2">{ban ? 'цветение' : first ? `до ${hh(hours[first.end].hour + 1)}:00` : 'окна 48 ч'}</p>
+      </Tile>
+      <Tile label="Пасека" title={ban ? 'Пчёлы кормятся на цветущей культуре: обработка запрещена.' : ready ? `Риск для пчёл ${risk} из 100: доля препарата у ульев и цветения с поправкой на лёт пчёл. До 20 низкий, до 50 средний.` : undefined}>
+        <RiskGauge v={ready ? risk : null} />
+        <Num v={String(hives)} u={hivesWord(hives)} />
+        <p className={`text-[12.5px] leading-tight ${ban ? 'text-plume' : riskTone}`}>{ban ? 'запрет' : hives === 0 ? 'не отмечены' : ready ? `риск ${lvl.t}` : 'риск после плана'}</p>
+      </Tile>
+    </div>
+  );
+}
+
+function Tile({ label, title, children }: { label: string; title?: string; children: React.ReactNode }) {
+  return (
+    <div className="tile flex min-w-0 flex-col gap-1.5 px-3.5 pb-3 pt-3.5" title={title}>
+      <p className="text-[13px] text-ink-2">{label}</p>
+      {children}
+    </div>
+  );
+}
+
+function Num({ v, u, tone = 'text-ink' }: { v: string; u?: string; tone?: string }) {
+  return (
+    <p className={`flex items-baseline gap-1 whitespace-nowrap text-[30px] font-light leading-none tracking-[-0.03em] num ${tone}`}>
+      {v}
+      {u && <span className="text-[12.5px] font-normal tracking-normal text-ink-2">{u}</span>}
+    </p>
+  );
+}
+
+// ветер: линия прогноза на сутки и столбики под ней, выбранный час светлый
+function WindSpark({ hours, sel }: { hours: HourWx[]; sel: number }) {
+  const from = Math.max(0, Math.min(sel, hours.length - 24));
+  const h = hours.slice(from, from + 24);
+  if (h.length < 2) return <div className="h-12" />;
+  const max = Math.max(5, ...h.map((x) => x.wind));
+  const W = 96;
+  const x = (i: number) => (i / (h.length - 1)) * W;
+  const y = (v: number) => 20 - (v / max) * 17;
+  const d = h.map((p, i) => `${i ? 'L' : 'M'}${x(i).toFixed(1)} ${y(p.wind).toFixed(1)}`).join(' ');
+  return (
+    <svg viewBox={`0 0 ${W} 36`} className="h-12 w-full" preserveAspectRatio="none" aria-hidden>
+      <path d={d} fill="none" stroke="var(--color-ink-2)" strokeWidth="1.25" vectorEffect="non-scaling-stroke" strokeLinejoin="round" />
+      {h.map((p, i) => {
+        const on = from + i === sel;
+        const bh = 2 + (p.wind / max) * 9;
+        return <rect key={i} x={x(i) - 0.9} y={35 - bh} width="1.8" height={bh} rx="0.9" fill={on ? 'var(--color-ink)' : p.wind >= 1.3 && p.wind <= 4.5 ? 'var(--color-ink-3)' : 'var(--color-ink-4)'} />;
+      })}
+    </svg>
+  );
+}
+
+// окно вылета: полудуга суток как «восход и закат», окно зелёным, точка - выбранный час
+function WindowArc({ start, end, now, ban }: { start: number | null; end: number | null; now: number; ban: boolean }) {
+  const R = 40;
+  const pt = (hr: number) => {
+    const a = Math.PI * (1 - Math.min(24, Math.max(0, hr)) / 24);
+    return [48 + R * Math.cos(a), 44 - R * Math.sin(a)] as const;
+  };
+  const arc = (a: number, b: number) => {
+    const [x1, y1] = pt(a);
+    const [x2, y2] = pt(b);
+    return `M${x1.toFixed(1)} ${y1.toFixed(1)} A${R} ${R} 0 0 1 ${x2.toFixed(1)} ${y2.toFixed(1)}`;
+  };
+  const [nx, ny] = pt(now);
+  const e = start !== null && end !== null ? (end <= start ? 24 : end) : null;
+  return (
+    <svg viewBox="0 0 96 46" className="h-12 w-full" aria-hidden>
+      <path d={arc(0, 24)} fill="none" stroke="var(--color-ink-4)" strokeWidth="1.25" strokeDasharray="2 3" />
+      {e !== null && start !== null && !ban && <path d={arc(start, e)} fill="none" stroke="var(--color-leaf)" strokeWidth="2.5" strokeLinecap="round" />}
+      <line x1="4" y1="44.5" x2="92" y2="44.5" stroke="var(--color-line-2)" strokeWidth="1" />
+      <circle cx={nx} cy={ny} r="3.2" fill={ban ? 'var(--color-plume)' : 'var(--color-ink)'} />
+    </svg>
+  );
+}
+
+// риск для пчёл 0-100: дуга-гейдж, до 20 зелёная, до 50 светлая, выше коралловая
+function RiskGauge({ v }: { v: number | null }) {
+  const R = 40;
+  const len = Math.PI * R;
+  const p = v === null ? 0 : Math.min(100, Math.max(0, v)) / 100;
+  const c = v === null ? 'var(--color-ink-4)' : v > 50 ? 'var(--color-plume)' : v > 20 ? 'var(--color-ink)' : 'var(--color-leaf)';
+  const d = `M8 44 A${R} ${R} 0 0 1 88 44`;
+  return (
+    <svg viewBox="0 0 96 46" className="h-12 w-full" aria-hidden>
+      <path d={d} fill="none" stroke="var(--color-ink-4)" strokeWidth="5" strokeLinecap="round" />
+      {v !== null && <path d={d} fill="none" stroke={c} strokeWidth="5" strokeLinecap="round" strokeDasharray={`${Math.max(0.01, p * len)} ${len}`} />}
+    </svg>
   );
 }

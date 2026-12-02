@@ -529,7 +529,7 @@ export default function MapStage(p: Props) {
     // рамка на всю колонку: левый край совпадает с заголовком и полосой ветра; на lg высота не больше экрана,
     // снимок со всеми слоями лежит во внутреннем «мире» с родной пропорцией и обрезается сверху и снизу поровну
     <div
-      className={`relative w-full overflow-hidden rounded-[14px] bg-night select-none lg:max-h-[max(340px,calc(100svh-260px))] ${p.addingHive ? 'cursor-crosshair' : ''}`}
+      className={`relative w-full overflow-hidden rounded-[24px] bg-night select-none lg:max-h-[max(340px,calc(100svh-270px))] ${p.addingHive ? 'cursor-crosshair' : ''}`}
       style={{ aspectRatio: `${scene.widthM} / ${scene.heightM}` }}
     >
     <div
@@ -754,16 +754,16 @@ export default function MapStage(p: Props) {
         })()}
       </svg>
 
-      {/* тег сдвига: стекло со стрелкой по направлению выпуска */}
+      {/* тег сдвига: Badge outline gluestack со стрелкой по направлению выпуска */}
       {shiftTag && (
         <motion.div
-          className="glass pointer-events-none absolute z-10 flex items-center gap-1.5 whitespace-nowrap rounded-full py-1 pl-1.5 pr-3 text-[13px] font-medium text-ink"
+          className="gs-badge pointer-events-none absolute z-10 flex items-center gap-1.5 whitespace-nowrap py-1 pl-1 pr-2.5 text-[13px] font-medium"
           style={{ left: `${shiftTag.x}%`, top: `${shiftTag.y}%`, translateX: '-50%', translateY: shiftTag.above ? '-140%' : '40%' }}
           initial={{ opacity: 0 }}
           animate={{ opacity: 1 }}
           transition={{ delay: reduce ? 0 : shiftTag.delay, duration: 0.3 }}
         >
-          <span className="grid size-5 place-items-center rounded-full bg-ink text-bg">
+          <span className="grid size-5 place-items-center rounded-[4px] bg-ink text-bg">
             <svg width="11" height="11" viewBox="-6 -6 12 12" style={{ transform: `rotate(${shiftTag.angle}deg)` }} aria-hidden>
               <path d="M-4 0H4M1 -3L4 0L1 3" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" />
             </svg>
@@ -774,7 +774,7 @@ export default function MapStage(p: Props) {
       {/* точка выпуска под курсором: номер и литры */}
       {hoverPt !== null && vision && routePts[hoverPt] && mode === 'smart' && stage === 'plan' && (
         <div
-          className="glass pointer-events-none absolute z-20 whitespace-nowrap rounded-full px-2.5 py-0.5 text-[13px] num"
+          className="gs-tip pointer-events-none absolute z-20 whitespace-nowrap px-2.5 py-1 text-[13px] num"
           style={{ left: `${((routePts[hoverPt].col + 0.5) / vision.grid.cols) * 100}%`, top: `${((routePts[hoverPt].row + 0.5) / vision.grid.rows) * 100}%`, transform: 'translate(-50%, calc(-100% - 12px))' }}
         >
           <span className="font-medium text-ink">Точка {hoverPt + 1}</span>
@@ -783,7 +783,9 @@ export default function MapStage(p: Props) {
       )}
     </div>
       {/* легенда по наведению: на карте только сама картинка */}
-      <div className="glass absolute bottom-2 right-2 rounded-full" onClick={(e) => e.stopPropagation()}>
+      <div className="gs-surface absolute bottom-3 right-3 flex items-center gap-2 rounded-full py-1 pl-3 pr-1 max-sm:pl-1 text-[12.5px] text-ink-2" onClick={(e) => e.stopPropagation()}>
+        <span className="flex items-center gap-1.5 max-sm:hidden" aria-hidden><i className="h-[3px] w-5 rounded-full bg-leaf" />в цель</span>
+        <span className="flex items-center gap-1.5 max-sm:hidden" aria-hidden><i className="h-[3px] w-5 rounded-full" style={{ background: 'repeating-linear-gradient(90deg, var(--color-plume) 0 4px, transparent 4px 6px)' }} />мимо</span>
         <Hint label="Легенда карты" up>
           <span className="grid gap-1.5 py-0.5">
             <Key c="var(--color-leaf)" t="точки выпуска и маршрут" />
@@ -800,12 +802,12 @@ export default function MapStage(p: Props) {
           </span>
         </Hint>
       </div>
-      <div className="glass pointer-events-none absolute bottom-2 left-2 flex flex-col gap-1 rounded-[12px] px-2.5 pb-1.5 pt-2 text-[13px] text-ink">
+      <div className="gs-surface pointer-events-none absolute bottom-3 left-3 flex flex-col gap-1 rounded-xl px-2.5 pb-1.5 pt-2 text-[13px]">
         <div className="h-[5px] border-x-2 border-b-2 border-ink/90" style={{ width: `${(scaleM / scene.widthM) * 100}%`, minWidth: 28 }} />
         <span className="num">{scaleM} м</span>
       </div>
       {p.addingHive && (
-        <div className="glass pointer-events-none absolute inset-x-0 top-3 mx-auto w-fit rounded-full px-3.5 py-1.5 text-[13.5px] font-medium">
+        <div className="gs-surface pointer-events-none absolute inset-x-0 top-3 mx-auto w-fit rounded-md px-3 py-1.5 text-[13.5px] font-medium">
           Нажмите на снимок, где стоит улей
         </div>
       )}

@@ -1,24 +1,24 @@
 @import "tailwindcss";
 
-/* DriftWise: палитра «Ночная смена» (design/brief-creative.md, 02.12). Строго: без авроры, стекла и курсива.
-   Ночной синий и ледяной текст. Две смысловые краски:
+/* DriftWise: палитра «Ночная смена» (design/brief-creative.md, 02.12; 02.12 вечер - графитовая основа по рефам design/refs/app).
+   Строго: без авроры, стекла и курсива. Графит и светлый текст, как SF Pro / CarPlay. Две смысловые краски:
    зелёный #2BF08A = «в цель» (маршрут, точки выпуска, осевший препарат, безопасное окно, число DriftWise),
    коралл #FF6B5B = «мимо» (облако сноса, сплошная обработка, риск, ошибки). Между ними контраст 1,9:
    «мимо» всегда дублируется пунктиром или штриховкой. Очаги, ульи, ветер, вода - ледяные контуры.
    Все цвета интерфейса, карты, канваса и 3D берутся отсюда: смена палитры = правка этого блока. */
 @theme {
-  --color-bg: #000412;
-  --color-surface: #0A1126;
-  --color-surface-2: #14213D;
-  --color-line: rgba(230,238,242,0.10);
-  --color-line-2: rgba(230,238,242,0.18);
-  --color-line-3: rgba(230,238,242,0.45);
-  --color-ink: #E6EEF2;
-  --color-ink-2: #A9B6C6;
-  --color-ink-3: #93A0B5;
-  --color-ink-4: #3E4C66;
-  --color-night: #000412;
-  --color-night-2: #050B1E;
+  --color-bg: #0E0F12;
+  --color-surface: #17181C;
+  --color-surface-2: #1E2025;
+  --color-line: rgba(255,255,255,0.06);
+  --color-line-2: rgba(255,255,255,0.11);
+  --color-line-3: rgba(255,255,255,0.38);
+  --color-ink: #F2F3F5;
+  --color-ink-2: #A6AAB2;
+  --color-ink-3: #8D929B;
+  --color-ink-4: #3A3D44;
+  --color-night: #0E0F12;
+  --color-night-2: #121317;
   /* в цель */
   --color-leaf: #2BF08A;
   --color-leaf-hover: #62F5A8;
@@ -31,40 +31,35 @@
   --color-rust: #FF6B5B;
   --color-rust-soft: rgba(255,107,91,0.14);
   /* ледяные смысловые: очаги контуром текста, ульи и ветер холодно-серые */
-  --color-focus: #E6EEF2;
-  --color-necrosis: #E6EEF2;
-  --color-mildew: #C3CEDA;
-  --color-weed: #7F8DA3;
-  --color-pollen: #C3CEDA;
-  --color-pollen-ink: #E6EEF2;
-  --color-pollen-glow: #E6EEF2;
-  --color-pollen-soft: rgba(195,206,218,0.10);
-  --color-wind: #C3CEDA;
-  --color-water: #7F8DA3;
-  --color-mist: #7F8DA3;
-  --color-mist-soft: rgba(127,141,163,0.14);
+  --color-focus: #F2F3F5;
+  --color-necrosis: #F2F3F5;
+  --color-mildew: #C9CDD3;
+  --color-weed: #858B95;
+  --color-pollen: #C9CDD3;
+  --color-pollen-ink: #F2F3F5;
+  --color-pollen-glow: #F2F3F5;
+  --color-pollen-soft: rgba(201,205,211,0.10);
+  --color-wind: #C9CDD3;
+  --color-water: #858B95;
+  --color-mist: #858B95;
+  --color-mist-soft: rgba(133,139,149,0.14);
   --color-forest: #2BF08A;
-  --color-tip: #14213D;
+  --color-tip: #1E2025;
   /* главная кнопка: ледяная пилюля */
-  --color-btn: #E6EEF2;
+  --color-btn: #F2F3F5;
   --color-btn-hover: #FFFFFF;
-  --color-btn-ink: #000412;
-  --color-forest-ink: #000412;
-  --color-forest-btn: #000412;
+  --color-btn-ink: #0E0F12;
+  --color-forest-ink: #0E0F12;
+  --color-forest-btn: #0E0F12;
   --color-error: #FF6B5B;
   /* снимок поля под ночную палитру: синяя вуаль до 30% */
-  --color-veil: rgba(0,4,18,0.30);
-  /* liquid glass для данных поверх карты (решение пользователя 02.12): панели строгие, плавающее стекло */
-  --color-glass-top: rgba(20,33,61,0.58);
-  --color-glass-bottom: rgba(0,4,18,0.42);
-  --color-glass-edge: rgba(230,238,242,0.16);
-  --color-glass-glint: rgba(255,255,255,0.24);
+  --color-veil: rgba(14,15,18,0.30);
   /* 3D: холодный верхний свет и синее окружение */
   --color-sky: #BFD0FF;
-  --color-ground: #050B1E;
+  --color-ground: #121317;
 
-  --font-sans: "Onest", ui-sans-serif, system-ui, sans-serif;
-  --font-display: "Onest", ui-sans-serif, system-ui, sans-serif;
+  --font-sans: -apple-system, BlinkMacSystemFont, "SF Pro Display", "SF Pro Text", Inter, "Onest", system-ui, sans-serif;
+  --font-display: -apple-system, BlinkMacSystemFont, "SF Pro Display", Inter, "Onest", system-ui, sans-serif;
   --font-mono: "JetBrains Mono", ui-monospace, monospace;
 
   --shadow-card: 0 0 #0000;
@@ -122,47 +117,38 @@ button:disabled { cursor: default; }
   .sb-range::-moz-range-thumb { width: 24px; height: 24px; }
 }
 
-/* liquid glass (решение пользователя 02.12): все переключатели и мелкие детали интерфейса, данные поверх карты.
-   Размытие с насыщением, светлая кромка-блик сверху, лёгкий внутренний градиент, тонкая обводка, без тяжёлых теней.
-   Тот же рецепт, что у стекла лендинга (src/landing/landing.css), но классы свои: лендинг не трогаем. */
+/* Компоненты в стиле gluestack-ui (https://gluestack.io, MIT; решение пользователя 02.12 вместо liquid glass).
+   Перенесены рецепты классов: Button outline (rounded-md, border, hover bg, ring-2 при фокусе, disabled 40%),
+   ButtonGroup/Tabs (дорожка bg-muted p-1 rounded-lg, активный пункт - плоский фон), Badge outline, Tooltip, Popover (bg + border + shadow-md).
+   Сплошные поверхности --color-surface / --color-surface-2, тонкая обводка, без blur, бликов и внутренних градиентов. */
 @layer components {
-.glass, .lg-chip, .lg-seg {
-  position: relative; isolation: isolate;
-  background: linear-gradient(180deg, rgba(36,54,96,0.46) 0%, rgba(20,33,61,0.36) 55%, rgba(14,24,48,0.5) 100%);
-  -webkit-backdrop-filter: blur(16px) saturate(180%); backdrop-filter: blur(16px) saturate(180%);
-  border: 1px solid var(--color-glass-edge);
-  box-shadow: inset 0 1px 0 var(--color-glass-glint), inset 0 -1px 0 rgba(230,238,242,0.04), inset 0 0 18px rgba(191,208,255,0.05);
-  color: var(--color-ink);
+/* поверхность поверх карты: легенда, масштаб, группа слоёв, пресеты 3D */
+.gs-surface { background: var(--color-surface); border: 1px solid var(--color-line-2); color: var(--color-ink); box-shadow: 0 1px 2px rgba(0,0,0,0.5), 0 6px 16px -8px rgba(0,0,0,0.7); }
+/* ButtonGroup / Tabs: дорожка */
+.gs-group { background: var(--color-surface); border: 1px solid var(--color-line); border-radius: 8px; }
+/* активный пункт: плоский фон и обводка, переезжает между пунктами */
+.gs-ind { position: absolute; inset: 0; border-radius: 6px; background: var(--color-surface-2); border: 1px solid var(--color-line-2); }
+/* Button outline */
+.gs-btn { background: var(--color-surface); border: 1px solid var(--color-line-2); transition: background-color 150ms, border-color 150ms, color 150ms, transform 120ms var(--ease-out); }
+.gs-btn:hover:not(:disabled) { background: var(--color-surface-2); }
+.gs-btn[aria-pressed="true"], .gs-btn[aria-current="true"] { background: var(--color-surface-2); border-color: var(--color-line-3); color: var(--color-ink); }
+/* Button ghost внутри группы: фон только при наведении и нажатии */
+.gs-ghost { border: 1px solid transparent; transition: background-color 150ms, border-color 150ms, color 150ms, transform 120ms var(--ease-out); }
+.gs-ghost:hover:not(:disabled) { background: var(--color-surface-2); }
+.gs-ghost[aria-pressed="true"] { background: var(--color-surface-2); border-color: var(--color-line-3); color: var(--color-ink); }
+/* Badge outline: тег на карте */
+.gs-badge { background: var(--color-surface); border: 1px solid var(--color-line-2); border-radius: 6px; color: var(--color-ink); box-shadow: 0 1px 2px rgba(0,0,0,0.5), 0 6px 16px -8px rgba(0,0,0,0.7); }
+/* Tooltip: значение над бегунком, точка маршрута */
+.gs-tip { background: var(--color-surface-2); border: 1px solid var(--color-line-2); border-radius: 6px; color: var(--color-ink); box-shadow: 0 1px 2px rgba(0,0,0,0.5); }
 }
-.glass::before, .lg-chip::before, .lg-drop::before {
-  content: ""; position: absolute; inset: 0; border-radius: inherit; pointer-events: none; z-index: -1;
-  background: radial-gradient(120% 70% at 30% -20%, rgba(255,255,255,0.14), transparent 60%);
-}
-/* дорожка сегментов: тише кнопки, капля внутри ярче */
-.lg-seg { background: linear-gradient(180deg, rgba(20,33,61,0.5), rgba(5,11,30,0.42)); box-shadow: inset 0 1px 0 rgba(255,255,255,0.10), inset 0 1px 6px rgba(0,4,18,0.35); }
-/* активный пункт: стеклянная капля, переезжает между пунктами (layoutId) */
-.lg-drop {
-  position: absolute; inset: 0; border-radius: 999px; isolation: isolate;
-  background: linear-gradient(180deg, rgba(120,146,200,0.34) 0%, rgba(52,74,124,0.30) 60%, rgba(36,54,96,0.42) 100%);
-  border: 1px solid rgba(230,238,242,0.24);
-  box-shadow: inset 0 1px 0 rgba(255,255,255,0.42), inset 0 -1px 0 rgba(255,255,255,0.08), 0 4px 14px -6px rgba(0,4,18,0.8);
-}
-.lg-chip { transition: background-color 200ms, border-color 200ms, color 200ms, transform 120ms var(--ease-out); }
-.lg-chip:hover:not(:disabled) { border-color: rgba(230,238,242,0.28); }
-.lg-chip[aria-pressed="true"], .lg-chip[aria-current="true"] { background: linear-gradient(180deg, rgba(120,146,200,0.32), rgba(36,54,96,0.42)); border-color: rgba(230,238,242,0.28); box-shadow: inset 0 1px 0 rgba(255,255,255,0.42), inset 0 -1px 0 rgba(255,255,255,0.08); }
-@supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
-  .glass, .lg-chip, .lg-seg { background: var(--color-surface-2); }
-}
-}
-/* подсветка за стеклом: на сплошном синем стекло не читается, поэтому под шапкой и панелью едва заметный свет */
-body {
-  background:
-    radial-gradient(60% 40% at 82% -8%, rgba(43,79,191,0.16), transparent 70%),
-    radial-gradient(40% 30% at 8% -6%, rgba(43,79,191,0.10), transparent 70%),
-    var(--color-bg);
-  background-attachment: fixed;
-}
-.panel-glow { background: radial-gradient(120% 60% at 100% 0%, rgba(43,79,191,0.10), transparent 60%), var(--color-surface); }
+/* карточки как в Weathry: радиус 24 px, очень мягкий градиент сверху вниз внутри, без blur и стекла */
+.panel-glow { background: linear-gradient(180deg, rgba(255,255,255,0.035), rgba(255,255,255,0) 45%), var(--color-surface); }
+/* плитка-метрика правой колонки */
+.tile { background: linear-gradient(180deg, rgba(255,255,255,0.04), rgba(255,255,255,0.01)), var(--color-surface-2); border: 1px solid var(--color-line); border-radius: 18px; }
+/* круглая плавающая кнопка карты (слои, улей, сброс) */
+.gs-fab { background: var(--color-surface); border: 1px solid var(--color-line-2); color: var(--color-ink-2); box-shadow: 0 1px 2px rgba(0,0,0,0.5), 0 6px 16px -8px rgba(0,0,0,0.7); transition: background-color 150ms, border-color 150ms, color 150ms, transform 120ms var(--ease-out); }
+.gs-fab:hover:not(:disabled) { background: var(--color-surface-2); color: var(--color-ink); }
+.gs-fab[aria-pressed="true"] { background: var(--color-ink); border-color: var(--color-ink); color: var(--color-bg); }
 
 /* таблица в стиле shadcn/ui: без рамок клеток, тонкие разделители строк, hover, числа вправо */
 .dt { width: 100%; border-collapse: collapse; font-size: 13.5px; }
@@ -175,19 +161,18 @@ body {
 .dt th:last-child, .dt td:last-child { padding-right: 4px; }
 .dt .r { text-align: right; font-variant-numeric: tabular-nums; }
 
-/* слайдер Radix: дорожка с заливкой, значение в стеклянной пилюле над бегунком */
+/* Slider gluestack на Radix: дорожка 6 px, сплошная заливка, бегунок с кольцом при наведении и фокусе, значение в тултипе */
 .rs-root { position: relative; display: flex; align-items: center; height: 28px; touch-action: none; user-select: none; }
-.rs-track { position: relative; flex: 1; height: 4px; border-radius: 99px; background: var(--color-line-2); overflow: hidden; }
-.rs-range { position: absolute; height: 100%; border-radius: 99px; background: linear-gradient(90deg, rgba(195,206,218,0.35), var(--color-wind)); }
-.rs-thumb { display: block; width: 18px; height: 18px; border-radius: 50%; background: var(--color-ink); box-shadow: 0 0 0 4px rgba(20,33,61,0.9), 0 2px 8px rgba(0,4,18,0.6); transition: transform 120ms var(--ease-out); outline: none; }
-.rs-thumb:hover { transform: scale(1.08); }
-.rs-thumb:active { transform: scale(1.14); }
-.rs-thumb:focus-visible { box-shadow: 0 0 0 4px rgba(20,33,61,0.9), 0 0 0 6px var(--color-focus); }
-.rs-pill { position: absolute; bottom: calc(100% + 8px); left: 50%; transform: translateX(-50%); padding: 2px 8px; border-radius: 99px; font-size: 13px; font-weight: 500; line-height: 18px; white-space: nowrap; font-variant-numeric: tabular-nums; pointer-events: none; }
+.rs-track { position: relative; flex: 1; height: 6px; border-radius: 99px; background: var(--color-surface-2); overflow: hidden; }
+.rs-range { position: absolute; height: 100%; border-radius: 99px; background: var(--color-wind); }
+.rs-thumb { display: block; width: 18px; height: 18px; border-radius: 50%; background: var(--color-ink); border: 1px solid var(--color-line-3); box-shadow: 0 1px 2px rgba(0,0,0,0.6); transition: box-shadow 150ms var(--ease-out); outline: none; }
+.rs-thumb:hover, .rs-thumb:active { box-shadow: 0 1px 2px rgba(0,0,0,0.6), 0 0 0 4px rgba(230,238,242,0.16); }
+.rs-thumb:focus-visible { box-shadow: 0 0 0 2px var(--color-surface), 0 0 0 4px var(--color-focus); }
+.rs-pill { position: absolute; bottom: calc(100% + 8px); left: 50%; transform: translateX(-50%); padding: 1px 8px; font-size: 13px; font-weight: 500; line-height: 18px; white-space: nowrap; font-variant-numeric: tabular-nums; pointer-events: none; }
 @media (max-width: 1023px) { .rs-root { height: 40px; } .rs-thumb { width: 26px; height: 26px; } }
 
-/* подсказка: детали прячутся сюда вместо серых абзацев */
-.hint-pop { position: absolute; z-index: 40; width: max-content; max-width: min(260px, 72vw); padding: 10px 12px; border-radius: 14px; background: linear-gradient(180deg, var(--color-glass-top), var(--color-glass-bottom)), var(--color-glass-bottom); -webkit-backdrop-filter: blur(18px) saturate(180%); backdrop-filter: blur(18px) saturate(180%); color: var(--color-ink); font-size: 13.5px; line-height: 1.45; border: 1px solid var(--color-glass-edge); box-shadow: inset 0 1px 0 var(--color-glass-glint); opacity: 0; transform: translateY(4px); pointer-events: none; transition: opacity 150ms var(--ease-out), transform 150ms var(--ease-out); }
+/* подсказка (Popover gluestack): сплошная поверхность, обводка, shadow-md; детали прячутся сюда вместо серых абзацев */
+.hint-pop { position: absolute; z-index: 40; width: max-content; max-width: min(260px, 72vw); padding: 10px 12px; border-radius: 8px; background: var(--color-surface); color: var(--color-ink); font-size: 13.5px; line-height: 1.45; border: 1px solid var(--color-line-2); box-shadow: 0 4px 6px -1px rgba(0,0,0,0.6), 0 12px 28px -8px rgba(0,0,0,0.8); opacity: 0; transform: translateY(4px); pointer-events: none; transition: opacity 150ms var(--ease-out), transform 150ms var(--ease-out); }
 .hint:hover .hint-pop, .hint:focus-within .hint-pop { opacity: 1; transform: none; }
 /* на телефоне подсказка во всю ширину экрана, по вертикали остаётся у своей кнопки */
 @media (max-width: 1023px) { .hint-pop { position: fixed; left: 16px !important; right: 16px !important; width: auto; max-width: none; } }

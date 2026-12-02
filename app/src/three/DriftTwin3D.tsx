@@ -1157,7 +1157,7 @@ export default function DriftTwin3D(p: TwinProps) {
 
   return (
     <div
-      className={`relative w-full overflow-hidden rounded-[14px] bg-night select-none max-lg:aspect-square! lg:max-h-[max(340px,calc(100svh-260px))] ${addingHive ? 'cursor-crosshair' : 'cursor-grab active:cursor-grabbing'}`}
+      className={`relative w-full overflow-hidden rounded-[24px] bg-night select-none max-lg:aspect-square! lg:max-h-[max(340px,calc(100svh-270px))] ${addingHive ? 'cursor-crosshair' : 'cursor-grab active:cursor-grabbing'}`}
       style={{ aspectRatio: `${scene.widthM} / ${scene.heightM}`, ['--ar' as string]: scene.widthM / scene.heightM }}
       role="img"
       aria-label={`Трёхмерная модель поля «${scene.title}»: очаги, ульи, дрон и облако препарата`}
@@ -1198,7 +1198,7 @@ export default function DriftTwin3D(p: TwinProps) {
       </Canvas>
 
       {/* пресеты камеры */}
-      <div className="glass absolute bottom-2 left-2 flex gap-1 rounded-full p-1" role="group" aria-label="Камера">
+      <div className="gs-surface absolute bottom-2 left-2 flex gap-0.5 rounded-lg p-[3px]" role="group" aria-label="Камера">
         {presets.map((b) => {
           const on = preset.k === b.k;
           return (
@@ -1209,7 +1209,7 @@ export default function DriftTwin3D(p: TwinProps) {
               aria-pressed={on}
               aria-label={b.label}
               title={b.label}
-              className={`press focus-ring flex h-8 items-center gap-1.5 rounded-full px-3 text-[13px] max-lg:size-9 max-lg:justify-center max-lg:px-0 ${on ? 'bg-ink text-bg' : 'text-ink-2 hover:text-ink'}`}
+              className={`gs-ghost press focus-ring flex h-8 items-center gap-1.5 rounded-md px-3 text-[13px] font-medium max-lg:size-9 max-lg:justify-center max-lg:px-0 ${on ? 'text-ink' : 'text-ink-2 hover:text-ink'}`}
             >
               {b.icon}
               <span className="max-lg:hidden">{b.label}</span>
@@ -1217,7 +1217,7 @@ export default function DriftTwin3D(p: TwinProps) {
           );
         })}
       </div>
-      <div className="glass absolute bottom-2 right-2 rounded-full">
+      <div className="gs-surface absolute bottom-2 right-2 rounded-md p-0.5">
         <Hint label="Легенда 3D" up>
           <span className="grid gap-1.5 py-0.5">
             <span>Тяните, чтобы вращать, колесо или два пальца приближают.</span>
@@ -1226,7 +1226,7 @@ export default function DriftTwin3D(p: TwinProps) {
         </Hint>
       </div>
       {addingHive && (
-        <div className="glass pointer-events-none absolute inset-x-0 top-3 mx-auto w-fit rounded-full px-3.5 py-1.5 text-[13.5px] font-medium">Нажмите на поле, где стоит улей</div>
+        <div className="gs-surface pointer-events-none absolute inset-x-0 top-3 mx-auto w-fit rounded-md px-3 py-1.5 text-[13.5px] font-medium">Нажмите на поле, где стоит улей</div>
       )}
     </div>
   );

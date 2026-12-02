@@ -75,7 +75,7 @@ export default function GreenhouseMode({ house: base = DEMO_HOUSE, climate: seri
               ))}
             </span>
             {step > 0 && (
-              <button type="button" onClick={() => go(step - 1)} aria-label="Назад" className="lg-chip press focus-ring grid size-8 shrink-0 place-items-center rounded-full text-ink-2 hover:text-ink max-lg:size-10">
+              <button type="button" onClick={() => go(step - 1)} aria-label="Назад" className="gs-btn press focus-ring grid size-8 shrink-0 place-items-center rounded-md text-ink-2 hover:text-ink max-lg:size-10">
                 <ChevronLeft size={16} />
               </button>
             )}
@@ -96,7 +96,7 @@ export default function GreenhouseMode({ house: base = DEMO_HOUSE, climate: seri
           </div>
         )}
       </div>
-      <aside className="panel-glow self-start rounded-[14px] border border-line p-4 sm:p-5">
+      <aside className="panel-glow self-start rounded-[24px] border border-line p-4 sm:p-5">
         <GreenhousePanel
           step={step}
           house={base}

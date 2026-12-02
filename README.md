@@ -62,3 +62,7 @@ node --experimental-strip-types scripts/engine-check.ts   # проверки ф�
 
 ## Дальше
 Дообучить сегментатор на других полях и культурах, набор болезней с разметкой с воздуха, проверка сноса в поле по ISO 22866, загрузка маршрута в DJI SmartFarm, пилот теплицы с датчиками микроклимата.
+
+## Источники интерфейса
+
+- Переключатели, кнопки, тултипы, подсказки и слайдер приложения сделаны по рецептам [gluestack-ui](https://gluestack.io) (MIT, https://github.com/gluestack/gluestack-ui): Button outline, ButtonGroup/Tabs, Badge, Tooltip, Popover, Slider. gluestack написан под React Native + NativeWind, поэтому файлы не копировались: перенесены классы и состояния (радиусы, обводки, hover/active/focus/disabled) на наши токены в `app/src/index.css` и `app/src/components/gs.tsx`.

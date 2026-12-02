@@ -9,7 +9,7 @@ import { dirName } from '../engine/weather';
 import { PROT } from '../engine/optimize';
 import type { Mode, Stage } from './MapStage';
 import { Hint } from './ui';
-import { GlassSlider, Segmented } from './glass';
+import { Segmented, Slider as GsSlider } from './gs';
 import { DataTable, type Col } from './DataTable';
 
 const ru = (x: number, d = 0) => x.toLocaleString('ru-RU', { maximumFractionDigits: d, minimumFractionDigits: d });
@@ -229,7 +229,7 @@ export function DriftCard(p: DriftProps) {
       hint={<>{vent ? 'Поток вентиляции' : 'Ветер'} {p.wind.toFixed(1).replace('.', ',')} м/с, откуда {dirName(p.windDir)}. Упрощённая модель: 2 400 капель, логнормальный спектр, оседание по размеру, профиль ветра, турбулентность и поток от винтов. Не заменяет AGDISP.</>}
       right={
         p.manual && (
-          <button type="button" onClick={p.onAuto} className="press focus-ring rounded-full border border-line-2 px-2.5 py-1 text-[13px] text-ink-2 hover:bg-surface-2 max-lg:min-h-9">
+          <button type="button" onClick={p.onAuto} className="gs-btn press focus-ring rounded-md px-2.5 py-1 text-[13px] text-ink-2 hover:text-ink max-lg:min-h-9">
             по прогнозу
           </button>
         )
@@ -256,7 +256,7 @@ function Slider({ label, value, min, max, step, unit, onChange }: { label: strin
   return (
     <div className="grid grid-cols-[64px_minmax(0,1fr)] items-end gap-3 pt-6">
       <span className="pb-1 text-[14px] text-ink-2">{label}</span>
-      <GlassSlider value={value} min={min} max={max} step={step} onChange={onChange} label={label} valueText={`${value.toFixed(1).replace('.', ',')} ${unit}`} />
+      <GsSlider value={value} min={min} max={max} step={step} onChange={onChange} label={label} valueText={`${value.toFixed(1).replace('.', ',')} ${unit}`} />
     </div>
   );
 }
@@ -324,7 +324,7 @@ export function PlanCard({ plan, scene, stage, onExport, riskB, riskS, riskN, co
       )}
       {isPlan && (
         <div className="mt-4 flex flex-wrap items-center gap-2">
-          <button type="button" onClick={journal} className="lg-chip press focus-ring flex h-8 items-center gap-1.5 rounded-full px-3 text-[13px] font-medium text-ink hover:text-ink">
+          <button type="button" onClick={journal} className="gs-btn press focus-ring flex h-8 items-center gap-1.5 rounded-md px-3 text-[13px] font-medium text-ink hover:text-ink">
             {copied ? <Check size={14} className="text-leaf" /> : <ClipboardCopy size={14} />}
             {copied ? 'Скопировано' : 'Журнал пасечнику'}
           </button>

@@ -1,7 +1,7 @@
 import { lazy, Suspense, useCallback, useEffect, useId, useMemo, useRef, useState } from 'react';
 import { AnimatePresence, motion } from 'motion/react';
-import { AlertTriangle, ArrowUpRight, Ban, LoaderCircle, Sprout, Camera, Download, Eye, Hexagon, Layers, Plane, RotateCcw, Upload, Wind } from 'lucide-react';
-import { Chip, Segmented } from './components/glass';
+import { AlertTriangle, ArrowUpRight, Ban, LoaderCircle, Sprout, Camera, Download, Eye, Hexagon, Layers, MapPin, Plane, RotateCcw, Upload, Wind } from 'lucide-react';
+import { Chip, Segmented } from './components/gs';
 import MapStage, { type Mode, type Stage } from './components/MapStage';
 import FlightCard from './components/FlightCard';
 import WindBar, { type Anemo } from './components/WindBar';
@@ -316,9 +316,9 @@ export default function App() {
                   }}
                   aria-current={on}
                   title={s.title}
-                  className="lg-chip press focus-ring flex shrink-0 items-center gap-2 rounded-full py-[3px] pl-[3px] pr-3 text-[13px] font-medium text-ink-2 hover:text-ink aria-[current=true]:text-ink"
+                  className="gs-btn press focus-ring flex shrink-0 items-center gap-2 rounded-md py-[3px] pl-[3px] pr-3 text-[13px] font-medium text-ink-2 hover:text-ink aria-[current=true]:text-ink"
                 >
-                  <img src={s.image} alt="" className="size-6 rounded-full object-cover" />
+                  <img src={s.image} alt="" className="size-6 rounded-[4px] object-cover" />
                   {s.short}
                 </button>
               );
@@ -345,8 +345,18 @@ export default function App() {
         <div className="min-w-0">
           {/* ряд действий одной строкой: кнопки есть всегда, меняется только их состояние, карта не прыгает */}
           <div className="flex flex-wrap items-center gap-x-3 gap-y-2 pb-3 pt-1 text-ink">
-            <h1 className="min-w-0 truncate text-[17px] font-medium tracking-[-0.02em] sm:text-[19px]">{scene.title}</h1>
-            <span className="hidden min-w-0 truncate text-[13.5px] text-ink-3 2xl:inline">{scene.place}</span>
+            {/* блок места как в Weathry: иконка, название поля, ниже мелко площадь, область и час */}
+            <div className="flex min-w-0 items-center gap-2.5">
+              <span className="grid size-9 shrink-0 place-items-center rounded-full border border-line-2 bg-surface text-ink-2" aria-hidden><MapPin size={16} /></span>
+              <div className="min-w-0">
+                <h1 className="truncate text-[17px] font-medium leading-tight tracking-[-0.015em]">{scene.title.split(',')[0]}</h1>
+                <p className="truncate text-[13px] leading-tight text-ink-3 num">
+                  {scene.title.split(',').slice(1).join(',').trim()}
+                  <span className="max-sm:hidden">, {scene.place.split(',')[0]}</span>
+                  {hours[hourIdx] && <span>, {new Date(hours[hourIdx].t).toLocaleDateString('ru-RU', { day: 'numeric', month: 'long' })} {String(hours[hourIdx].hour).padStart(2, '0')}:00</span>}
+                </p>
+              </div>
+            </div>
             <div className="ml-auto flex shrink-0 items-center gap-1.5">
               <Segmented
                 value={view}
@@ -405,11 +415,11 @@ export default function App() {
                 </Suspense>
               </div>
             )}
-            {/* слои карты живут на карте: стеклянная группа в левом верхнем углу (второй стеклянный блок экрана после легенды) */}
+            {/* слои карты: круглые плавающие кнопки справа, как зум и слои в Weathry */}
             {!(upload && upInfo && stage === 'pick') && (
-              <div role="toolbar" aria-label="Слои карты" className="glass absolute left-2 top-2 z-10 flex items-center gap-0.5 rounded-full p-1" onClick={(e) => e.stopPropagation()}>
-                <button type="button" disabled={!vision} onClick={() => setShowMask((v) => !v)} aria-pressed={showMask && !!vision} aria-label="Маска" title="Маска очагов" className="press focus-ring flex h-8 items-center gap-1.5 rounded-full px-3 hover:bg-ink/10 aria-pressed:bg-ink/15 text-[13px] font-medium text-ink-2 hover:text-ink aria-pressed:text-ink disabled:opacity-40 max-lg:size-9 max-lg:justify-center max-lg:px-0">
-                  <Layers size={14} /> <span className="max-lg:hidden">Маска</span>
+              <div role="toolbar" aria-label="Слои карты" className="absolute right-3 top-3 z-10 flex flex-col items-center gap-2 max-sm:right-2 max-sm:top-2 max-sm:gap-1.5" onClick={(e) => e.stopPropagation()}>
+                <button type="button" disabled={!vision} onClick={() => setShowMask((v) => !v)} aria-pressed={showMask && !!vision} aria-label="Маска" title="Маска очагов" className="gs-fab press focus-ring grid size-10 place-items-center rounded-full disabled:opacity-40 max-sm:size-9">
+                  <Layers size={17} />
                 </button>
                 {showMask && vision && (
                   <button
@@ -419,16 +429,16 @@ export default function App() {
                     aria-pressed={showNn && nnState === 'ready'}
                     aria-label="Сорняки (нейросеть)"
                     title={nnState === 'ready' ? `Сорняки (нейросеть): ${Math.round((nn?.weedShare ?? 0) * 100)}% кадра` : nnState === 'loading' ? 'Нейросеть загружается' : 'Нейросеть недоступна'}
-                    className="press focus-ring flex h-8 items-center gap-1.5 rounded-full px-3 hover:bg-ink/10 aria-pressed:bg-ink/15 text-[13px] font-medium text-ink-2 hover:text-ink aria-pressed:text-ink disabled:opacity-40 max-lg:size-9 max-lg:justify-center max-lg:px-0"
+                    className="gs-fab press focus-ring grid size-10 place-items-center rounded-full disabled:opacity-40 max-sm:size-9"
                   >
-                    {nnState === 'loading' ? <LoaderCircle size={14} className="animate-spin" /> : <Sprout size={14} />} <span className="max-lg:hidden">Сорняки</span>
+                    {nnState === 'loading' ? <LoaderCircle size={17} className="animate-spin" /> : <Sprout size={17} />}
                   </button>
                 )}
-                <button type="button" disabled={stage === 'scan'} onClick={() => setAddingHive((v) => !v)} aria-pressed={addingHive} aria-label="Добавить улей" title="Добавить улей" className="press focus-ring flex h-8 items-center gap-1.5 rounded-full px-3 hover:bg-ink/10 aria-pressed:bg-ink/15 text-[13px] font-medium text-ink-2 hover:text-ink aria-pressed:text-ink disabled:opacity-40 max-lg:size-9 max-lg:justify-center max-lg:px-0">
-                  <Hexagon size={14} /> <span className="max-lg:hidden">Улей +</span>
+                <button type="button" disabled={stage === 'scan'} onClick={() => setAddingHive((v) => !v)} aria-pressed={addingHive} aria-label="Добавить улей" title="Добавить улей" className="gs-fab press focus-ring grid size-10 place-items-center rounded-full disabled:opacity-40 max-sm:size-9">
+                  <Hexagon size={17} />
                 </button>
-                <button type="button" disabled={stage === 'pick' || stage === 'scan'} onClick={() => setStage('pick')} aria-label="Начать заново" title="Начать заново" className="press focus-ring grid size-8 place-items-center rounded-full hover:bg-ink/10 text-ink-2 hover:text-ink disabled:opacity-40 max-lg:size-9">
-                  <RotateCcw size={14} />
+                <button type="button" disabled={stage === 'pick' || stage === 'scan'} onClick={() => setStage('pick')} aria-label="Начать заново" title="Начать заново" className="gs-fab press focus-ring grid size-10 place-items-center rounded-full disabled:opacity-40 max-sm:size-9">
+                  <RotateCcw size={17} />
                 </button>
               </div>
             )}
@@ -437,7 +447,7 @@ export default function App() {
               <div role="alert" className="absolute inset-x-3 top-3 z-20 mx-auto flex max-w-[460px] items-start gap-2 rounded-[14px] border border-line-2 bg-night/95 p-3 text-[14px] leading-snug text-ink">
                 <AlertTriangle size={16} className="mt-0.5 shrink-0 text-plume" />
                 <span className="min-w-0 flex-1">{upErr}</span>
-                <button type="button" onClick={() => setUpErr(null)} className="focus-ring -m-1 rounded-full px-2 py-1 text-[13px] font-medium text-ink-2 hover:text-ink">Закрыть</button>
+                <button type="button" onClick={() => setUpErr(null)} className="focus-ring -m-1 rounded-md px-2 py-1 text-[13px] font-medium text-ink-2 hover:bg-surface-2 hover:text-ink">Закрыть</button>
               </div>
             )}
             {dragOver && (
@@ -463,7 +473,7 @@ export default function App() {
 
         {/* правая колонка: итог, риск, окно и детали по вкладкам; высота колонки не больше экрана */}
         <aside className="order-2 flex min-w-0 flex-col lg:order-none lg:col-start-2 lg:row-span-2 lg:row-start-1 lg:max-h-[calc(100svh-84px)]" aria-label="Итог">
-          <div className="panel-glow flex min-h-0 flex-col divide-y divide-line rounded-[14px] border border-line">
+          <div className="panel-glow flex min-h-0 flex-col divide-y divide-line rounded-[24px] border border-line">
             <FlightCard
               plan={plan}
               stage={stage}
@@ -556,7 +566,7 @@ function UploadPanel({ info, stage, onWidth }: { info: UploadInfo; stage: Stage;
   const bad = val !== '' && (!Number.isFinite(n) || n < MIN_WIDTH_M || n > 5000);
   return (
     <form
-      className="absolute left-3 top-3 z-10 grid w-[min(340px,calc(100%-24px))] gap-3 rounded-[14px] border border-line-2 bg-night/90 p-4 text-[14px] text-ink backdrop-blur"
+      className="absolute left-3 top-3 z-10 grid w-[min(340px,calc(100%-24px))] gap-3 rounded-lg border border-line-2 bg-surface p-4 text-[14px] text-ink"
       onSubmit={(e) => {
         e.preventDefault();
         if (!bad && val) onWidth(Math.round(n));

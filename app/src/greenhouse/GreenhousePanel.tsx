@@ -12,7 +12,7 @@ import type { GhCrop, GhPlan, House, VentMode } from '../engine/greenhouse/types
 import { ACTION_COLOR, CROP_LABEL, GH_CLASS, MODE_LABEL, PRODUCT_SHORT, ru } from './labels.ts';
 
 // сегменты теплицы - та же стеклянная капля, что в поле
-import { Segmented } from '../components/glass';
+import { Segmented } from '../components/gs';
 import { DataTable } from '../components/DataTable';
 export { Segmented };
 
@@ -37,7 +37,7 @@ const dayMark = (x: number) => (x >= 24 ? ` +${Math.floor(x / 24)}` : '');
 
 function Stepper({ value, onChange, min, max, step, label, fmt }: { value: number; onChange: (v: number) => void; min: number; max: number; step: number; label: string; fmt: (v: number) => string }) {
   const set = (v: number) => onChange(Math.min(max, Math.max(min, Math.round(v / step) * step)));
-  const btn = 'lg-chip press focus-ring grid size-7 place-items-center rounded-full text-ink-2 hover:text-ink disabled:opacity-40 max-lg:size-10';
+  const btn = 'gs-btn press focus-ring grid size-7 place-items-center rounded-md text-ink-2 hover:text-ink disabled:opacity-40 max-lg:size-10';
   return (
     <div className="flex items-center gap-2" role="group" aria-label={label}>
       <button type="button" className={btn} onClick={() => set(value - step)} disabled={value <= min} aria-label="Меньше"><Minus size={14} /></button>
