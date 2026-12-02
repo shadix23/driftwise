@@ -1,0 +1,9 @@
+{
+  "name": "driftwise-promo60",
+  "version": "1.0.0",
+  "private": true,
+  "scripts": {
+    "studio": "remotion studio src/index.ts",
+    "render": "remotion render src/index.ts Promo60 out/video.mp4 --muted"
+  }
+}
