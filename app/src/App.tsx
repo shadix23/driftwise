@@ -398,12 +398,12 @@ export default function App() {
           </span>
         }
         right={
-          <div className="relative h-full lg:overflow-hidden lg:rounded-[30px]">
-            <div className={`h-full ${view === '3d' ? 'hidden' : ''}`}>
+          <div className="relative lg:h-full lg:overflow-hidden lg:rounded-[30px]">
+            <div className={`lg:h-full ${view === '3d' ? 'hidden' : ''}`}>
               <MapStage scene={scene} vision={vision} stage={stage} zones={zones} plan={plan} blanketMask={blanketMask} mode={mode} drift={drift} spotR={spotR} addingHive={addingHive} onAddHive={addHive} showMask={showMask} nnMask={showMask && showNn ? nn : null} />
             </div>
             {twinOn && (
-              <div className={`h-full ${view === '3d' ? '' : 'hidden'}`}>
+              <div className={`lg:h-full ${view === '3d' ? '' : 'hidden'}`}>
                 <Suspense fallback={<div className="grid aspect-square h-full w-full place-items-center rounded-[24px] bg-night text-[14px] text-ink-3 lg:aspect-auto">Загружаю 3D</div>}>
                   <DriftTwin3D scene={scene} img={img} vision={vision} stage={stage} zones={zones} plan={plan} blanketMask={blanketMask} mode={mode} drift={drift} spotR={spotR} showMask={showMask} addingHive={addingHive} onAddHive={addHive} active={view === '3d'} />
                 </Suspense>
@@ -429,7 +429,7 @@ export default function App() {
               </div>
             )}
             {/* поля как California / Texas / Florida: чипы снизу слева */}
-            <div role="group" aria-label="Снимок поля" className="scrollbar-none flex gap-2 max-lg:mt-3 max-lg:overflow-x-auto lg:absolute lg:bottom-4 lg:left-4 lg:z-10">
+            <div role="group" aria-label="Снимок поля" className={`scrollbar-none flex gap-2 max-lg:mt-3 max-lg:overflow-x-auto lg:absolute lg:bottom-4 lg:left-4 lg:z-10 ${view === '3d' ? 'lg:hidden' : ''}`}>
               {sorted.map((sc) => (
                 <SceneChip key={sc.id} on={!upload && sceneId === sc.id} onClick={() => pickScene(sc.id)} icon={sceneIcon(sc.id)} title={sc.short} sub={REGION[sc.id] ?? sc.place.split(',')[0]} />
               ))}

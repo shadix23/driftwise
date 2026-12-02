@@ -2,7 +2,7 @@
 // три большие карточки (ветер, риск для пчёл, окно вылета) и три маленькие (очаги, покрытие, без учёта ветра).
 // Числа белые тонкие, цвет только мелкими метками.
 import type { ReactNode } from 'react';
-import { AlertTriangle, CalendarDays, ChevronDown, Droplets, Leaf, MapPin, Plane, SlidersHorizontal, Wind } from 'lucide-react';
+import { AlertTriangle, CalendarDays, ChevronDown, Droplets, Flower2, Leaf, MapPin, Plane, SlidersHorizontal, Wind } from 'lucide-react';
 import type { HourWx, Plan, Scene, VisionResult } from '../engine/types';
 import { riskLabel } from '../engine/optimize';
 import { windows } from '../engine/weather';
@@ -25,6 +25,20 @@ const STAGE_ICON: Record<Stage, [string, ReactNode]> = {
   plan: ['droplet', <Droplets size={44} strokeWidth={1.2} />],
 };
 
+// фаза растения продуктовыми словами: главное для цветения и для пчёл
+const PHASE: Record<string, { t: string; tone: 'ok' | 'block' | 'warn' }> = {
+  sunflower: { t: 'Бутонизация, до цветения около 14 дней', tone: 'ok' },
+  wheat: { t: 'Колошение, пчёлы на посеве не кормятся', tone: 'ok' },
+  orchard: { t: 'Цветение: обработка запрещена', tone: 'block' },
+};
+function phaseOf(scene: Scene) {
+  const known = PHASE[scene.id];
+  if (known) return known;
+  if (scene.cropFlowering) return { t: 'Цветение: обработка запрещена', tone: 'block' as const };
+  if (scene.cropFlowering === false) return { t: 'До цветения: окно для лечения открыто', tone: 'ok' as const };
+  return { t: 'Фаза не указана: если посев цветёт, не опрыскиваем', tone: 'warn' as const };
+}
+
 type HeroProps = { plan: Plan | null; stage: Stage; mode: Mode; onMode: (m: Mode) => void; scene: Scene; hours: HourWx[]; selected: number; action: ReactNode };
 
 // hero как «28°C»: объёмная иконка, огромное тонкое число, строка смысла, тонкая линия, место и час; действие в углу
@@ -35,6 +49,7 @@ export function Hero(p: HeroProps) {
   const region = p.scene.place.split(',')[0];
   const h = p.hours[p.selected];
   const [icon, fb] = STAGE_ICON[p.stage];
+  const phase = phaseOf(p.scene);
   return (
     <section aria-label="Итог" className="hero-card relative flex h-full flex-col rounded-[30px] p-7 max-sm:p-5">
       <div className="flex items-start justify-between gap-3">
@@ -50,6 +65,12 @@ export function Hero(p: HeroProps) {
             <span className="min-w-0 truncate">
               {crop}
               {region && region !== crop && <span className="text-ink-2">, {region}</span>}
+            </span>
+          </li>
+          <li className="flex min-w-0 items-center gap-3">
+            <Flower2 size={18} strokeWidth={1.6} className={`shrink-0 ${phase.tone === 'block' ? 'text-plume' : 'text-ink-2'}`} aria-hidden />
+            <span className={`min-w-0 truncate ${phase.tone === 'ok' ? '' : 'text-plume'}`} title={phase.t}>
+              {phase.t}
             </span>
           </li>
           {h && (

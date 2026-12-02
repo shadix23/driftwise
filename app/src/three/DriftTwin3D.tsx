@@ -1198,7 +1198,7 @@ export default function DriftTwin3D(p: TwinProps) {
       </Canvas>
 
       {/* пресеты камеры */}
-      <div className="gs-surface absolute bottom-2 left-2 flex gap-0.5 rounded-lg p-[3px]" role="group" aria-label="Камера">
+      <div className="gs-surface absolute bottom-2 left-2 z-[5] flex gap-0.5 rounded-lg p-[3px] lg:bottom-4 lg:left-4" role="group" aria-label="Камера">
         {presets.map((b) => {
           const on = preset.k === b.k;
           return (
@@ -1217,8 +1217,8 @@ export default function DriftTwin3D(p: TwinProps) {
           );
         })}
       </div>
-      <div className="gs-surface absolute bottom-2 right-2 rounded-md p-0.5">
-        <Hint label="Легенда 3D" up>
+      <div className="gs-surface absolute right-2 top-2 rounded-md p-0.5 lg:right-3 lg:top-3">
+        <Hint label="Легенда 3D">
           <span className="grid gap-1.5 py-0.5">
             <span>Тяните, чтобы вращать, колесо или два пальца приближают.</span>
             <span className="text-ink">Следы показывают путь капель по ветру, тень облака лежит на поле, кольца очагов зеленеют, когда препарат на них лёг.</span>

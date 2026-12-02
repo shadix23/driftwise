@@ -96,7 +96,10 @@ export default function HeroStory() {
     <section ref={section} id="top" className="relative" style={{ height: `${N * 90}svh` }} aria-label="Как DriftWise меняет обработку поля">
       <div className={POSTER_MODE ? 'fixed inset-0 z-[200] bg-bg' : 'sticky top-0 h-svh overflow-hidden bg-bg'}>
         {/* постер виден с первого кадра и остаётся подложкой */}
-        <img src={posterSrc} alt="" fetchPriority="high" className="absolute inset-0 h-full w-full object-cover max-md:-translate-y-[72px]" />
+        {/* сумеречная подложка: пока грузятся снимки, первый экран не пустой и не чёрный */}
+        {!POSTER_MODE && <div className="hero-dusk absolute inset-0" aria-hidden />}
+        {/* на первом кадре постер закрыт фото дрона: не отнимает у него канал */}
+        <img src={posterSrc} alt="" fetchPriority={POSTER_MODE ? 'high' : 'low'} className="absolute inset-0 h-full w-full object-cover max-md:-translate-y-[72px]" />
         {video ? (
           <ScrubVideo video={video} timeRef={videoT} still={reduced} />
         ) : gl ? (
@@ -126,6 +129,7 @@ export default function HeroStory() {
                 src="/landing/drone-dusk.webp"
                 alt=""
                 fetchPriority="high"
+                decoding="async"
                 className="pointer-events-none absolute inset-0 h-full w-full object-cover object-[50%_30%] brightness-[0.82] saturate-[0.85] transition-opacity duration-700 ease-[cubic-bezier(.16,1,.3,1)] motion-reduce:transition-none"
                 style={{ opacity: cloud ? 1 : 0 }}
               />

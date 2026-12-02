@@ -235,3 +235,10 @@ html.lenis, html.lenis body { height: auto; }
   .faq details::details-content { transition: none; }
 }
 }
+
+/* подложка первого экрана до загрузки фото: сумеречное небо и тёмное поле, как на снимке дрона */
+.hero-dusk {
+  background:
+    radial-gradient(120% 60% at 70% 34%, rgb(176 132 150 / 0.32), transparent 60%),
+    linear-gradient(180deg, #2a3348 0%, #4a4a63 30%, #6f5f73 40%, #1f2a24 46%, #111814 72%, var(--color-bg) 100%);
+}
