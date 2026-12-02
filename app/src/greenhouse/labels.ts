@@ -31,3 +31,10 @@ export const ACTION_COLOR: Record<ActionKind, string> = {
 };
 
 export const ru = (x: number, d = 1) => x.toFixed(d).replace('.', ',');
+
+export const PRODUCT_LABEL: Record<ProductCat, { short: string; long: string }> = {
+  compatible: { short: 'Совместим', long: 'Совместим со шмелями' },
+  close: { short: 'Закрыть', long: 'Закрыть летки' },
+  remove: { short: 'Вынести', long: 'Вынести ульи' },
+  incompatible: { short: 'Нельзя', long: 'Нельзя при шмелях' },
+};

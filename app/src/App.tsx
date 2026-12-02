@@ -62,7 +62,9 @@ export default function App() {
   const [windOpen, setWindOpen] = useState(false);
   const [view, setView] = useState<'2d' | '3d'>('2d');
   const [twinOn, setTwinOn] = useState(false);
-  const [world, setWorld] = useState<'field' | 'greenhouse'>('field');
+  const [world, setWorld] = useState<'field' | 'greenhouse'>(() => (location.hash.startsWith('#greenhouse') ? 'greenhouse' : 'field'));
+  // в теплице «Загрузить фото» открывает выбор снимка теплицы, а не поля
+  const ghPick = useRef<(() => void) | null>(null);
   const [upInfo, setUpInfo] = useState<UploadInfo | null>(null);
   const [dragOver, setDragOver] = useState(false);
   const [upErr, setUpErr] = useState<string | null>(null);
@@ -282,7 +284,7 @@ export default function App() {
 
   const navActive: NavId = world === 'greenhouse' ? 'greenhouse' : view === '3d' ? '3d' : 'field';
   const onNav = (id: NavId) => {
-    if (id === 'upload') return fileRef.current?.click();
+    if (id === 'upload') return world === 'greenhouse' && ghPick.current ? ghPick.current() : fileRef.current?.click();
     if (id === 'greenhouse') return setWorld('greenhouse');
     setWorld('field');
     setView(id === '3d' ? '3d' : '2d');
@@ -308,7 +310,7 @@ export default function App() {
       <Shell rail={rail}>
         {fileInput}
         <Suspense fallback={<div className="grid flex-1 place-items-center rounded-[30px] border border-line bg-surface text-[14px] text-ink-3" role="status">Загружаю теплицу</div>}>
-          <GreenhouseMode />
+          <GreenhouseMode pickRef={ghPick} />
         </Suspense>
       </Shell>
     );
