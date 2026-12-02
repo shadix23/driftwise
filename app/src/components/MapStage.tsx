@@ -529,7 +529,7 @@ export default function MapStage(p: Props) {
     // рамка на всю колонку: на lg высота до низа экрана,
     // снимок со всеми слоями лежит во внутреннем «мире» с родной пропорцией и обрезается сверху и снизу поровну
     <div
-      className={`relative w-full overflow-hidden rounded-[24px] bg-night select-none lg:h-[max(420px,calc(100svh-136px))] ${p.addingHive ? 'cursor-crosshair' : ''}`}
+      className={`relative w-full overflow-hidden rounded-[24px] bg-night select-none lg:h-full ${p.addingHive ? 'cursor-crosshair' : ''}`}
       style={{ aspectRatio: `${scene.widthM} / ${scene.heightM}` }}
     >
     {/* на широком экране рамка выше снимка: поля сверху и снизу заполняет тот же снимок, размытый и притушенный */}
@@ -784,11 +784,14 @@ export default function MapStage(p: Props) {
         </div>
       )}
     </div>
-      {/* легенда по наведению: на карте только сама картинка */}
-      <div className="gs-surface absolute bottom-3 right-3 flex items-center gap-2 rounded-full py-1 pl-3 pr-1 max-sm:pl-1 text-[12.5px] text-ink-2" onClick={(e) => e.stopPropagation()}>
-        <span className="flex items-center gap-1.5 max-sm:hidden" aria-hidden><i className="h-[3px] w-5 rounded-full bg-leaf" />в цель</span>
-        <span className="flex items-center gap-1.5 max-sm:hidden" aria-hidden><i className="h-[3px] w-5 rounded-full" style={{ background: 'repeating-linear-gradient(90deg, var(--color-plume) 0 4px, transparent 4px 6px)' }} />мимо</span>
-        <Hint label="Легенда карты" up>
+      {/* легенда как «Precipitation» в Weathry: карточка слева сверху, градиентная полоска от «в цель» к «мимо» */}
+      <div className="gs-surface absolute left-3 top-3 z-[5] flex items-start gap-2 rounded-[16px] py-2.5 pl-3.5 pr-1.5 text-[12.5px] text-ink-2 max-sm:left-2 max-sm:top-2 max-sm:py-1.5 max-sm:pl-2.5" onClick={(e) => e.stopPropagation()}>
+        <span className="grid gap-1.5" aria-hidden>
+          <span className="text-[13px] text-ink max-sm:hidden">Куда ляжет препарат</span>
+          <i className="block h-[4px] w-[176px] rounded-full max-sm:w-[112px]" style={{ background: 'linear-gradient(90deg, var(--color-leaf), #9FE8C4 38%, #C9CDD3 55%, var(--color-plume))' }} />
+          <span className="flex justify-between"><span>в цель</span><span>мимо</span></span>
+        </span>
+        <Hint label="Легенда карты" side="right">
           <span className="grid gap-1.5 py-0.5">
             <Key c="var(--color-leaf)" t="точки выпуска и маршрут" />
             <Key c="var(--color-leaf)" t="препарат осел на очаге" soft />
@@ -804,8 +807,8 @@ export default function MapStage(p: Props) {
           </span>
         </Hint>
       </div>
-      <div className="gs-surface pointer-events-none absolute bottom-3 left-3 flex flex-col gap-1 rounded-xl px-2.5 pb-1.5 pt-2 text-[13px]">
-        <div className="h-[5px] border-x-2 border-b-2 border-ink/90" style={{ width: `${(scaleM / scene.widthM) * 100}%`, minWidth: 28 }} />
+      <div className="gs-surface pointer-events-none absolute right-3 top-3 flex flex-col items-end gap-1 rounded-xl px-2.5 pb-1.5 pt-2 text-[13px] max-sm:right-2 max-sm:top-2" style={{ width: `max(52px, calc(${(scaleM / scene.widthM) * 100}% + 20px))` }}>
+        <div className="h-[5px] w-full border-x-2 border-b-2 border-ink/90" />
         <span className="num">{scaleM} м</span>
       </div>
       {p.addingHive && (

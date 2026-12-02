@@ -181,3 +181,13 @@ button:disabled { cursor: default; }
 
 /* капительная метка: название группы панели, до четырёх на экран; единственный текст мельче 13 px */
 .cap { font-size: 12px; font-weight: 500; line-height: 16px; letter-spacing: 0.2em; text-transform: uppercase; color: var(--color-ink-2); }
+
+/* сетка Weathry (02.12, круг 4): навигация-рельс, плита «Сегодня» и карточки внутри неё. Сплошные поверхности, без стекла */
+.rail { background: linear-gradient(180deg, #1A1C21, #141519); border: 1px solid var(--color-line); }
+.today-plate { background: radial-gradient(90% 120% at 100% 0%, rgba(150,170,200,0.06), rgba(150,170,200,0) 60%), linear-gradient(180deg, #1A1C20, #15161A); border: 1px solid var(--color-line); }
+.hl-card { background: linear-gradient(180deg, rgba(255,255,255,0.035), rgba(255,255,255,0.008) 70%), #121317; border: 1px solid var(--color-line); border-radius: 20px; min-width: 0; }
+.press-soft { transition: background-color 180ms, border-color 180ms, transform 140ms var(--ease-out); }
+.press-soft:hover { border-color: var(--color-line-2); }
+.press-soft:active { transform: scale(0.985); }
+.list-card { background: linear-gradient(180deg, #1A1C20, #15161A); border: 1px solid var(--color-line); }
+.hero-card { border: 1px solid var(--color-line); }

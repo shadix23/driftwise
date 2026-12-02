@@ -1157,7 +1157,7 @@ export default function DriftTwin3D(p: TwinProps) {
 
   return (
     <div
-      className={`relative w-full overflow-hidden rounded-[24px] bg-night select-none max-lg:aspect-square! lg:h-[max(420px,calc(100svh-136px))] ${addingHive ? 'cursor-crosshair' : 'cursor-grab active:cursor-grabbing'}`}
+      className={`relative w-full overflow-hidden rounded-[24px] bg-night select-none max-lg:aspect-square! lg:h-full ${addingHive ? 'cursor-crosshair' : 'cursor-grab active:cursor-grabbing'}`}
       style={{ aspectRatio: `${scene.widthM} / ${scene.heightM}`, ['--ar' as string]: scene.widthM / scene.heightM }}
       role="img"
       aria-label={`Трёхмерная модель поля «${scene.title}»: очаги, ульи, дрон и облако препарата`}
