@@ -13,7 +13,7 @@ Abai Bol Hackathon 2026, кейс 2 «Smart Bloom». Команда: Shadil Nurm
 | Сайт | https://driftwise.vercel.app |
 | Продукт (работает в браузере, на ноутбуке и телефоне) | https://driftwise.vercel.app/app |
 | Презентация (10 слайдов) | [pitch/DriftWise-pitch.pdf](pitch/DriftWise-pitch.pdf) |
-| Pitch-видео | YOUTUBE_LINK |
+| Pitch-видео | [DriftWise-pitch-video.mp4](pitch/DriftWise-pitch-video.mp4) (1:58, файл в репозитории) |
 | Код | этот репозиторий, https://github.com/shadix23/driftwise |
 
 ## Три числа демо-поля
