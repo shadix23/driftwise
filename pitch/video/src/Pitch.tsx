@@ -72,13 +72,13 @@ const sub = (id: string, i: number) => V(id).subs[i].a
 // WOV: фраза «Ветер усилился» начинается ещё на 3D-плане (без мёртвой тишины), заходит на него на WOV с
 const VSUM = segs.reduce((a, x) => a + x.dur, 0), PADS = 7.65, WOV = 2.4, OVER = Math.max(0, VSUM - WOV + PADS + 6 - 117.7)
 const D3 = Math.max(3.5, 6 - OVER), PK = Math.max(.45, 1 - Math.max(0, OVER - 2.5) / PADS), p = (x: number) => x * PK
-const mapC = { x: 548, y: 425 } // при z=1.4 карта без полоски правой панели
+const mapC = { x: 1058, y: 655 } // новая сетка (12.2026): карта поля внизу справа
 const blocks: B[] = []
 // 1. боль: снимок поля -> крупно ульи -> облако Blender уходит к пасеке
 {
   const pre = p(.5), dur = pre + d('pain') + p(.35), cut = pre + sub('pain', 2) - .15
   blocks.push({ id: 'pain', dur, voice: 'pain', vAt: pre, el: () => <>
-    <Sequence durationInFrames={Math.round(cut * FPS)}><Screen src="rec-app.mp4" from={1.0} to={1.0 + cut} dur={cut} freeze keys={[{ t: 1, z: 1.0, x: 768, y: 432 }, { t: 1 + Math.min(2.2, cut * .35), z: 1.0, x: 768, y: 432 }, { t: 1 + cut - .2, z: 1.75, x: 260, y: 440 }]} /></Sequence>
+    <Sequence durationInFrames={Math.round(cut * FPS)}><Screen src="rec-app.mp4" from={1.0} to={1.0 + cut} dur={cut} freeze keys={[{ t: 1, z: 1.0, x: 768, y: 432 }, { t: 1 + Math.min(2.2, cut * .35), z: 1.0, x: 768, y: 432 }, { t: 1 + cut - .2, z: 1.6, x: 1000, y: 660 }]} /></Sequence>
     <Sequence from={Math.round(cut * FPS)}><OffthreadVideo src={staticFile('story-1080.mp4')} playbackRate={5.5 / (dur - cut)} muted style={{ width: 1920, height: 1080 }} /></Sequence>
   </> })
 }
@@ -90,52 +90,58 @@ const blocks: B[] = []
     <IdeaTitle at={p(.3) + sub('idea', 2) - .1} />
   </> })
 }
-// 3. анализ снимка
+// 3. анализ снимка: 2,2 с hero лендинга («Это DriftWise»), затем приложение двумя кусками:
+// до слоя сорняков (анализ в браузере ускорен) и после (сорняки на «нейросеть», «Диагноз» на «агроном»)
 {
-  const from = A('analyze') - 1.0, to = A('diag') + 4.6, dur = d('analyze') + p(.6)
-  const keys: K[] = [{ t: from, z: 1, x: 768, y: 432 }, { t: A('analyze') + .6, z: 1, x: 768, y: 432 }, { t: A('analyze') + 2.6, z: 1.4, ...mapC }, { t: A('diag') - .4, z: 1.4, ...mapC }, { t: A('diag') + 1.0, z: 1.6, x: 1300, y: 470 }]
-  blocks.push({ id: 'analyze', dur, voice: 'analyze', vAt: .25, wipeIn: true, el: dd => <Screen src="rec-app.mp4" from={from} to={to} dur={dd} keys={keys} /> })
+  const dur = d('analyze') + p(.6), L = 2.2, W1 = 6.85, aT = A('analyze'), wT = A('weeds'), r2 = 1.3
+  const s1From = aT - .6, s2To = wT + (dur - W1) * r2
+  const k1: K[] = [{ t: s1From, z: 1, x: 768, y: 432 }, { t: aT + .5, z: 1, x: 768, y: 432 }, { t: aT + 3, z: 1.4, ...mapC }, { t: wT - .9, z: 1.4, ...mapC }, { t: wT, z: 1.6, x: 780, y: 560 }]
+  const k2: K[] = [{ t: wT, z: 1.6, x: 780, y: 560 }, { t: A('diagBtn') - .3, z: 1.6, x: 780, y: 560 }, { t: A('diag') + .5, z: 1.9, x: 1300, y: 200 }]
+  blocks.push({ id: 'analyze', dur, voice: 'analyze', vAt: .25, wipeIn: true, el: dd => <>
+    <Sequence durationInFrames={Math.round(L * FPS)}><Screen src="rec-land.mp4" from={.4} to={.4 + L} dur={L} keys={[{ t: .4, z: 1, x: 768, y: 432 }, { t: .4 + L, z: 1.06, x: 700, y: 432 }]} /></Sequence>
+    <Sequence from={Math.round(L * FPS)} durationInFrames={Math.round((W1 - L) * FPS)}><Screen src="rec-app.mp4" from={s1From} to={wT} dur={W1 - L} keys={k1} /></Sequence>
+    <Sequence from={Math.round(W1 * FPS)}><Screen src="rec-app.mp4" from={wT} to={s2To} dur={dd - W1} keys={k2} /></Sequence>
+  </> })
 }
-// 4. сплошная
+// 4. сплошная: сначала 101 л в hero, на «облако доходит до ульев» наезд на карту
 {
   const from = A('blanket') - .9, to = A('plan') - .7, dur = d('blanket') + p(.5)
-  const keys: K[] = [{ t: from, z: 1, x: 768, y: 432 }, { t: A('blanket') + .8, z: 1, x: 768, y: 432 }, { t: A('blanket') + 3.2, z: 1.5, x: 512, y: 430 }]
+  const keys: K[] = [{ t: from, z: 1, x: 768, y: 432 }, { t: A('blanket') + 3.6, z: 1, x: 768, y: 432 }, { t: A('blanket') + 5.2, z: 1.5, x: 900, y: 650 }]
   blocks.push({ id: 'blanket', dur, voice: 'blanket', vAt: .2, el: dd => <><Screen src="rec-app.mp4" from={from} to={to} dur={dd} keys={keys} /><Note>Расчёт модели на демо-снимке, не полевое измерение</Note></> })
 }
-// 5. предписание
+// 5. предписание, запись в реальном темпе: карта -> «выпуск на 10 м против ветра» -> 12,6 л и 94 % -> карточка «Без учёта ветра» (83 %)
 {
-  const from = A('plan') - .9, to = A('calc') - .6, dur = d('plan') + p(.6)
-  // панель с 12,6 л в кадре к моменту, когда диктор говорит «двенадцать и шесть десятых» (строка 3 субтитров)
-  const pS = (dt: number) => Math.max(A('plan') + 3.7, from + (.25 + sub('plan', 3) + dt) * (to - from) / dur)
-  const keys: K[] = [{ t: from, z: 1, x: 768, y: 432 }, { t: A('plan') + 1.8, z: 1, x: 768, y: 432 }, { t: A('plan') + 3.6, z: 1.75, x: 400, y: 360 }, { t: pS(-1.3), z: 1.75, x: 400, y: 360 }, { t: pS(-.15), z: 1.7, x: 1250, y: 150 }]
+  const dur = d('plan') + p(.6), from = A('plan') - .9, to = from + dur, b = (x: number) => from + x
+  const keys: K[] = [{ t: from, z: 1, x: 768, y: 432 }, { t: b(2.0), z: 1, x: 768, y: 432 }, { t: b(3.4), z: 1.5, ...mapC }, { t: b(4.4), z: 1.5, ...mapC }, { t: b(5.3), z: 2.0, x: 800, y: 520 },
+    { t: b(7.4), z: 2.0, x: 800, y: 520 }, { t: b(8.4), z: 1.3, x: 650, y: 260 }, { t: b(11.8), z: 1.3, x: 650, y: 260 }, { t: b(12.7), z: 1.3, x: 1100, y: 300 }]
   blocks.push({ id: 'plan', dur, voice: 'plan', vAt: .25, el: dd => <><Screen src="rec-app.mp4" from={from} to={to} dur={dd} keys={keys} /><Note>Расчёт модели на демо-снимке, не полевое измерение</Note></> })
 }
-// 6. расчёт: три столбца
+// 6. расчёт: вкладка «Расчёт» боковой панели, три столбца (сплошная, точечная, DriftWise)
 {
-  const from = A('calc') - .3, to = A('3d') - .4, dur = d('calc') + p(.4)
-  const keys: K[] = [{ t: from, z: 1.75, x: 1300, y: 560 }]
+  const dur = d('calc') + p(.4), from = A('calc') - .4, to = from + dur
+  const keys: K[] = [{ t: from, z: 1.3, x: 1100, y: 300 }, { t: A('calc') + .6, z: 1.9, x: 1300, y: 235 }]
   blocks.push({ id: 'calc', dur, voice: 'calc', vAt: .2, el: dd => <><Screen src="rec-app.mp4" from={from} to={to} dur={dd} keys={keys} /><Note>Расчёт модели на демо-снимке, не полевое измерение</Note></> })
 }
-// 7. 3D, без голоса
+// 7. 3D, голос «Ветер усилился» заходит на WOV с: карточка «Ветер» и ползунок прямо в 3D
 {
-  const from = A('presetWind') - .5, to = A('presetDrone') + 5.5, dur = D3
-  const keys: K[] = [{ t: from, z: 1.4, ...mapC }]
+  const from = A('windcard') - 1.8, to = A('dragEnd') + .2, dur = D3
+  const keys: K[] = [{ t: from, z: 1.2, x: 1060, y: 520 }]
   blocks.push({ id: '3d', dur, voice: 'wind', vAt: dur - WOV, el: dd => <Screen src="rec-app.mp4" from={from} to={to} dur={dd} keys={keys} /> })
 }
-// 8. ветер усилился, KML
+// 8. пересчитанное предписание (13,4 л при 6,8 м/с), «Скачать задание KML»
 {
-  const from = A('drag') - .4, to = A('kml') + 2.0, dur = d('wind') - WOV + p(1.0)
-  const keys: K[] = [{ t: from, z: 1.45, x: 450, y: 640 }, { t: A('drag') + .5, z: 1.45, x: 450, y: 640 }, { t: A('dragEnd') + .6, z: 1.4, ...mapC }, { t: A('kml') - 1.2, z: 1.4, ...mapC }, { t: A('kml') - .2, z: 1.7, x: 964, y: 120 }]
+  const dur = d('wind') - WOV + p(1.0), from = A('dragEnd') + .2, to = from + dur
+  const keys: K[] = [{ t: from, z: 1.2, x: 1060, y: 520 }, { t: A('kml') - 1.1, z: 1.2, x: 1060, y: 520 }, { t: A('kml') - .2, z: 1.6, x: 520, y: 200 }]
   blocks.push({ id: 'wind', dur, el: dd => <Screen src="rec-app.mp4" from={from} to={to} dur={dd} keys={keys} /> })
 }
-// 9. теплица, затем слой нейросети
+// 9. теплица, 5 шагов, затем слой «Сорняки (нейросеть)» на чистом снимке поля
 {
   const dur = d('gh') + p(.6), cut = .25 + sub('gh', 2) - .1
-  const gFrom = G('step1') - .6, gTo = G('step3') + 3.5
-  const wFrom = A('weeds') - .3, wTo = A('weedsOff') - .25
+  const gFrom = G('step0') - .5, gTo = G('step3') + 2.3
+  const wFrom = G('weeds2') - .2, wTo = wFrom + (dur - cut) * .9
   blocks.push({ id: 'gh', dur, voice: 'gh', vAt: .25, el: dd => <>
-    <Sequence durationInFrames={Math.round(cut * FPS)}><Screen src="rec-gh.mp4" from={gFrom} to={gTo} dur={cut} keys={[{ t: gFrom, z: 1.12, x: 640, y: 420 }]} /></Sequence>
-    <Sequence from={Math.round(cut * FPS)}><Screen src="rec-app.mp4" from={wFrom} to={wTo} dur={dd - cut} keys={[{ t: wFrom, z: 1.5, x: 470, y: 400 }, { t: wTo, z: 1.62, x: 470, y: 400 }]} />
+    <Sequence durationInFrames={Math.round(cut * FPS)}><Screen src="rec-gh.mp4" from={gFrom} to={gTo} dur={cut} keys={[{ t: gFrom, z: 1.05, x: 768, y: 432 }]} /></Sequence>
+    <Sequence from={Math.round(cut * FPS)}><Screen src="rec-gh.mp4" from={wFrom} to={wTo} dur={dd - cut} keys={[{ t: wFrom, z: 1.5, x: 880, y: 600 }, { t: wTo, z: 1.65, x: 840, y: 580 }]} />
       <IoU at={sub('gh', 4) - sub('gh', 2) + .1} /></Sequence>
   </> })
 }
