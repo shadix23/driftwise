@@ -95,16 +95,18 @@ export const Chip = forwardRef<HTMLButtonElement, ButtonHTMLAttributes<HTMLButto
 });
 
 /** Slider gluestack на Radix: дорожка 6 px, сплошная заливка, значение в тултипе над бегунком */
-export function Slider({ value, min, max, step, onChange, label, valueText, fill }: { value: number; min: number; max: number; step: number; onChange: (v: number) => void; label: string; valueText: string; fill?: string }) {
+export function Slider({ value, min, max, step, onChange, label, valueText, fill, pill = true }: { value: number; min: number; max: number; step: number; onChange: (v: number) => void; label: string; valueText: string; fill?: string; pill?: boolean }) {
   return (
     <RSlider.Root className="rs-root" value={[value]} min={min} max={max} step={step} onValueChange={(v) => onChange(v[0])} aria-label={label}>
       <RSlider.Track className="rs-track">
         <RSlider.Range className="rs-range" style={fill ? { background: fill } : undefined} />
       </RSlider.Track>
       <RSlider.Thumb className="rs-thumb relative" aria-label={label} aria-valuetext={valueText}>
-        <span className="rs-pill gs-tip" aria-hidden>
-          {valueText}
-        </span>
+        {pill && (
+          <span className="rs-pill gs-tip" aria-hidden>
+            {valueText}
+          </span>
+        )}
       </RSlider.Thumb>
     </RSlider.Root>
   );

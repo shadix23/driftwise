@@ -526,12 +526,14 @@ export default function MapStage(p: Props) {
   })();
 
   return (
-    // рамка на всю колонку: левый край совпадает с заголовком и полосой ветра; на lg высота не больше экрана,
+    // рамка на всю колонку: на lg высота до низа экрана,
     // снимок со всеми слоями лежит во внутреннем «мире» с родной пропорцией и обрезается сверху и снизу поровну
     <div
-      className={`relative w-full overflow-hidden rounded-[24px] bg-night select-none lg:max-h-[max(340px,calc(100svh-270px))] ${p.addingHive ? 'cursor-crosshair' : ''}`}
+      className={`relative w-full overflow-hidden rounded-[24px] bg-night select-none lg:h-[max(420px,calc(100svh-136px))] ${p.addingHive ? 'cursor-crosshair' : ''}`}
       style={{ aspectRatio: `${scene.widthM} / ${scene.heightM}` }}
     >
+    {/* на широком экране рамка выше снимка: поля сверху и снизу заполняет тот же снимок, размытый и притушенный */}
+    {scene.image && <img src={scene.image} alt="" aria-hidden draggable={false} className="pointer-events-none absolute inset-0 hidden h-full w-full scale-110 object-cover lg:block" style={{ filter: 'blur(22px) saturate(0.35) brightness(0.42)' }} />}
     <div
       ref={wrapRef}
       onClick={onClick}

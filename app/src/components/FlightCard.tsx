@@ -1,11 +1,10 @@
-// Карточка вылета: итог одним крупным тонким числом, задание тремя плитками-метриками (как в Weathry), тонкая шкала 48 ч.
+// Карточка вылета: hero с итогом одним крупным тонким числом и местом, ниже задание тремя плитками-метриками (как в Weathry).
 // Как посадочный талон: без капительных подписей, без полосок риска, без дублей с вкладкой «Расчёт».
-import { AlertTriangle } from 'lucide-react';
+import { AlertTriangle, CalendarDays, MapPin } from 'lucide-react';
 import type { HourWx, Plan, Scene } from '../engine/types';
 import { riskLabel } from '../engine/optimize';
 import { windows } from '../engine/weather';
 import type { Mode, Stage } from './MapStage';
-import WeatherStrip from './WeatherStrip';
 
 type Props = {
   plan: Plan | null;
@@ -20,10 +19,6 @@ type Props = {
   hours: HourWx[];
   scene: Scene;
   selected: number;
-  onSelect: (i: number) => void;
-  live: boolean;
-  liveState: 'off' | 'loading' | 'on' | 'error';
-  onLive: (v: boolean) => void;
 };
 
 const hh = (h: number) => String(h).padStart(2, '0');
@@ -35,77 +30,123 @@ const hivesWord = (n: number) => (n % 10 === 1 && n % 100 !== 11 ? 'улей' : 
 
 export default function FlightCard(p: Props) {
   return (
-    <section aria-label="Карточка вылета" className="px-5 pb-4 pt-5">
-      <Summary plan={p.plan} stage={p.stage} mode={p.mode} onMode={p.onMode} />
+    <>
+      <Hero {...p} />
       <Facts {...p} />
-      <div className="mt-4">
-        <WeatherStrip hours={p.hours} scene={p.scene} selected={p.selected} onSelect={p.onSelect} live={p.live} liveState={p.liveState} onLive={p.onLive} />
-      </div>
+    </>
+  );
+}
+
+// hero как «28°C» в Weathry: крупное тонкое число, одна строка смысла, тонкая линия, ниже место и час
+function Hero(p: Props) {
+  const parts = p.scene.title.split(',');
+  const crop = parts[0];
+  const area = parts.slice(1).join(',').trim();
+  const region = p.scene.place.split(',')[0];
+  const h = p.hours[p.selected];
+  return (
+    <section aria-label="Итог" className="hero-card shrink-0 rounded-[28px] border border-line p-6 max-sm:p-5">
+      <Summary plan={p.plan} stage={p.stage} mode={p.mode} onMode={p.onMode} area={area} />
+      <div className="my-4 h-px bg-line-2" aria-hidden />
+      <ul className="grid gap-2 text-[15px] leading-tight text-ink">
+        <li className="flex min-w-0 items-center gap-2.5">
+          <MapPin size={17} className="shrink-0 text-ink-2" aria-hidden />
+          <span className="min-w-0">
+            {crop}
+            {area && <span className="num">, {area}</span>}
+            {region && region !== crop && <span className="text-ink-2">, {region}</span>}
+          </span>
+        </li>
+        {h && (
+          <li className="flex items-center gap-2.5 num">
+            <CalendarDays size={17} className="shrink-0 text-ink-2" aria-hidden />
+            <span>
+              {new Date(h.t).toLocaleDateString('ru-RU', { day: 'numeric', month: 'long' })} <b className="font-semibold">{hh(h.hour)}:00</b>
+            </span>
+          </li>
+        )}
+      </ul>
     </section>
   );
 }
 
-// одно число и одна фраза. До анализа - подсказка, после сплошной - её литры, после предписания - литры DriftWise.
-function Summary({ plan, stage, mode, onMode }: { plan: Plan | null; stage: Stage; mode: Mode; onMode: (m: Mode) => void }) {
-  const big = 'flex items-baseline text-[76px] font-light leading-[0.9] tracking-[-0.035em] num';
+// одно число и одна фраза. До анализа - что будет, после сплошной - её литры, после предписания - литры DriftWise.
+function Summary({ plan, stage, mode, onMode, area }: { plan: Plan | null; stage: Stage; mode: Mode; onMode: (m: Mode) => void; area: string }) {
+  const big = 'flex items-baseline text-[64px] font-light leading-[0.95] tracking-[-0.04em] num lg:text-[72px]';
+  const unit = <span className="ml-2 text-[24px] font-light tracking-normal text-ink-2">л</span>;
+  const line = 'mt-3 flex items-center gap-2.5 text-[16px] leading-snug text-ink';
+  // до расчёта: площадь поля тем же крупным числом, высота hero не прыгает после анализа
   if (!plan || (stage !== 'drift' && stage !== 'plan')) {
+    const m = area.match(/^([\d,.]+)\s*(.*)$/);
     return (
-      <p className="min-h-[84px] max-w-[320px] text-[15px] leading-snug text-ink-2">
-        {stage === 'vision' ? 'Очаги найдены. Дальше посмотрим, куда ветер унесёт сплошную обработку.' : 'Сначала найдём очаги на снимке, потом сравним сплошную обработку с точечной.'}
-      </p>
+      <div>
+        {m && (
+          <p className={`${big} text-ink`}>
+            {m[1]}
+            <span className="ml-2 text-[24px] font-light tracking-normal text-ink-2">{m[2]}</span>
+          </p>
+        )}
+        <p className={line}>
+          <i className={`size-2 shrink-0 rounded-full ${stage === 'vision' ? 'bg-leaf' : 'bg-ink-2'}`} aria-hidden />
+          {stage === 'vision' ? 'очаги найдены, дальше снос' : stage === 'scan' ? 'ищем очаги на снимке' : 'снимок готов к анализу'}
+        </p>
+      </div>
     );
   }
   const b = plan.blanket.liters;
   if (stage === 'drift') {
     return (
-      <div className="min-h-[84px]">
+      <div>
         <p className={`${big} text-ink`}>
           {liters(b)}
-          <span className="ml-2 text-[22px] font-normal tracking-normal text-ink-2">л</span>
+          {unit}
         </p>
-        <p className="mt-2 flex items-center gap-2 text-[15px] leading-snug text-ink-2"><i className="h-[3px] w-4 shrink-0 rounded-full" style={{ background: 'repeating-linear-gradient(90deg, var(--color-plume) 0 4px, transparent 4px 6px)' }} aria-hidden />уйдёт при сплошной обработке</p>
+        <p className={line}>
+          <i className="h-[3px] w-4 shrink-0 rounded-full" style={{ background: 'repeating-linear-gradient(90deg, var(--color-plume) 0 4px, transparent 4px 6px)' }} aria-hidden />
+          уйдёт при сплошной обработке
+        </p>
       </div>
     );
   }
   // цветение: план не выдаётся, число нейтральное, без зелёного «успеха»
   if (plan.bloom?.level === 'block') {
     return (
-      <div className="min-h-[84px]">
+      <div>
         <p className={`${big} text-ink-3`} aria-label={`${liters(plan.smart.liters)} литров, план не выдаётся`}>
           {liters(plan.smart.liters)}
-          <span className="ml-2 text-[22px] font-normal tracking-normal text-ink-2">л</span>
+          {unit}
         </p>
-        <p className="mt-2 flex items-center gap-2 text-[15px] font-medium leading-snug text-plume">
-          <AlertTriangle size={15} className="shrink-0" />
+        <p className={line}>
+          <AlertTriangle size={16} className="shrink-0 text-plume" />
           план не выдаётся: цветение
         </p>
-        <p className="mt-1.5 text-[13px] leading-snug text-ink-2">{plan.bloom.text}</p>
+        <p className="mt-1.5 line-clamp-2 text-[13.5px] leading-snug text-ink-2">{plan.bloom.text}</p>
       </div>
     );
   }
   const smart = mode === 'smart';
   return (
-    <div className="min-h-[84px]" role="radiogroup" aria-label="Что показать на карте">
-      <button type="button" role="radio" aria-checked={smart} onClick={() => onMode('smart')} className={`press focus-ring -mx-1 block rounded-[10px] px-1 text-left transition-opacity duration-200 ${smart ? '' : 'opacity-50 hover:opacity-80'}`}>
+    <div role="radiogroup" aria-label="Что показать на карте">
+      <button type="button" role="radio" aria-checked={smart} onClick={() => onMode('smart')} className={`press focus-ring -mx-1 block rounded-[12px] px-1 text-left transition-opacity duration-200 ${smart ? '' : 'opacity-50 hover:opacity-80'}`}>
         <span className={`${big} text-ink`}>
           {liters(plan.smart.liters)}
-          <span className="ml-2 text-[22px] font-normal tracking-normal text-ink-2">л</span>
+          {unit}
         </span>
       </button>
-      <p className="mt-2 flex flex-wrap items-center gap-x-2 text-[15px] leading-snug text-ink-2">
+      <p className={`${line} flex-wrap gap-x-2.5`}>
         <i className="h-[3px] w-4 shrink-0 rounded-full bg-leaf" aria-hidden />
         <span>
-        на очаги, вместо{' '}
-        <button
-          type="button"
-          role="radio"
-          aria-checked={!smart}
-          onClick={() => onMode('blanket')}
-          className={`focus-ring rounded-[4px] text-ink underline decoration-1 underline-offset-[5px] transition-colors num ${smart ? 'decoration-dotted decoration-plume/70 hover:decoration-solid' : 'font-medium decoration-plume decoration-solid'}`}
-        >
-          {liters(b)} л
-        </button>{' '}
-        при сплошной
+          на очаги, вместо{' '}
+          <button
+            type="button"
+            role="radio"
+            aria-checked={!smart}
+            onClick={() => onMode('blanket')}
+            className={`focus-ring rounded-[4px] text-ink underline decoration-1 underline-offset-[5px] transition-colors num ${smart ? 'decoration-dotted decoration-plume/70 hover:decoration-solid' : 'font-medium decoration-plume decoration-solid'}`}
+          >
+            {liters(b)} л
+          </button>{' '}
+          при сплошной
         </span>
       </p>
     </div>
@@ -120,32 +161,38 @@ function Facts({ hours, scene, wind, windDir, hives, risk, ready, plan, selected
   const vent = scene.windSource === 'ventilation';
   const day = first ? (midnight > 0 && first.start >= midnight ? 'завтра' : 'сегодня') : '';
   const lvl = riskLabel(risk);
-  const riskTone = !ready ? 'text-ink-2' : risk > 50 ? 'text-plume' : risk > 20 ? 'text-ink' : 'text-leaf';
+  const riskTone = ready && risk > 50 ? 'text-plume' : 'text-ink-2';
   return (
-    <div className="mt-5 grid grid-cols-3 gap-2">
+    <div className="grid shrink-0 grid-cols-2 gap-2.5">
       <Tile label={vent ? 'Вентиляция' : 'Ветер'}>
         <WindSpark hours={hours} sel={selected} />
         <Num v={ru1(wind)} u="м/с" />
-        <p className="truncate text-[12.5px] text-ink-2">{vent ? 'в теплице' : dirFrom(windDir)}</p>
+        <p className="text-[14px] leading-tight text-ink-2">{vent ? 'в теплице' : dirFrom(windDir)}</p>
       </Tile>
-      <Tile label={day ? `Вылет ${day === 'сегодня' ? 'вечером' : 'завтра'}` : 'Вылет'} title={ban ? 'Культура цветёт: вылет на обработку запрещён до конца цветения.' : 'Можно: вечер и ночь, ветер 1,3-4,5 м/с, без дождя (рекомендации extension-служб США). На шкале ниже окна выделены.'}>
+      <Tile label={day ? `Вылет ${day === 'сегодня' ? 'вечером' : 'завтра'}` : 'Вылет'} title={ban ? 'Культура цветёт: вылет на обработку запрещён до конца цветения.' : 'Можно: вечер и ночь, ветер 1,3-4,5 м/с, без дождя (рекомендации extension-служб США). На шкале часов окна выделены.'}>
         <WindowArc start={first ? hours[first.start].hour : null} end={first ? hours[first.end].hour + 1 : null} now={hours[selected]?.hour ?? 0} ban={ban} />
-        {ban ? <Num v="нет" tone="text-plume" /> : first ? <Num v={`${hours[first.start].hour}-${hours[first.end].hour + 1}`} u="ч" /> : <Num v="нет" tone="text-plume" />}
-        <p className="text-[12.5px] leading-tight text-ink-2">{ban ? 'цветение' : first ? 'пчёлы в ульях' : 'окна 48 ч'}</p>
+        {ban || !first ? <Num v="нет" /> : <Num v={`${hours[first.start].hour}-${hours[first.end].hour + 1}`} u="ч" />}
+        <p className={`text-[14px] leading-tight ${ban || !first ? 'text-plume' : 'text-ink-2'}`}>{ban ? 'цветение' : first ? 'пчёлы в ульях' : 'окон 48 ч нет'}</p>
       </Tile>
-      <Tile label="Пасека" title={ban ? 'Пчёлы кормятся на цветущей культуре: обработка запрещена.' : ready ? `Риск для пчёл ${risk} из 100: доля препарата у ульев и цветения с поправкой на лёт пчёл. До 20 низкий, до 50 средний.` : undefined}>
-        <RiskGauge v={ready ? risk : null} />
-        <Num v={String(hives)} u={hivesWord(hives)} />
-        <p className={`text-[12.5px] leading-tight ${ban ? 'text-plume' : riskTone}`}>{ban ? 'запрет' : hives === 0 ? 'не отмечены' : ready ? `риск ${lvl.t}` : 'риск после плана'}</p>
-      </Tile>
+      {/* пасека широкой плиткой, как нижний ряд Weathry: слева число, справа гейдж риска */}
+      <div className="tile col-span-2 flex items-center gap-4 px-5 py-4" title={ban ? 'Пчёлы кормятся на цветущей культуре: обработка запрещена.' : ready ? `Риск для пчёл ${risk} из 100: доля препарата у ульев и цветения с поправкой на лёт пчёл. До 20 низкий, до 50 средний.` : undefined}>
+        <div className="min-w-0 flex-1">
+          <p className="text-[15px] text-ink">Пасека</p>
+          <Num v={String(hives)} u={hivesWord(hives)} />
+        </div>
+        <p className={`max-w-[150px] text-right text-[14px] leading-snug ${ban ? 'text-plume' : riskTone}`}>{ban ? 'обработка запрещена' : hives === 0 ? 'ульи не отмечены' : ready ? `риск для пчёл ${lvl.t}` : 'риск после расчёта'}</p>
+        <div className="w-[88px] shrink-0">
+          <RiskGauge v={ready ? risk : null} />
+        </div>
+      </div>
     </div>
   );
 }
 
 function Tile({ label, title, children }: { label: string; title?: string; children: React.ReactNode }) {
   return (
-    <div className="tile flex min-w-0 flex-col gap-1.5 px-3.5 pb-3 pt-3.5" title={title}>
-      <p className="text-[13px] text-ink-2">{label}</p>
+    <div className="tile flex min-w-0 flex-col gap-1.5 px-4 pb-4 pt-3.5 lg:px-5 lg:pt-4" title={title}>
+      <p className="text-[15px] text-ink">{label}</p>
       {children}
     </div>
   );
@@ -153,9 +200,9 @@ function Tile({ label, title, children }: { label: string; title?: string; child
 
 function Num({ v, u, tone = 'text-ink' }: { v: string; u?: string; tone?: string }) {
   return (
-    <p className={`flex items-baseline gap-1 whitespace-nowrap text-[30px] font-light leading-none tracking-[-0.03em] num ${tone}`}>
+    <p className={`mt-1 flex items-baseline gap-1 whitespace-nowrap text-[30px] font-light leading-none tracking-[-0.035em] num ${tone}`}>
       {v}
-      {u && <span className="text-[12.5px] font-normal tracking-normal text-ink-2">{u}</span>}
+      {u && <span className="text-[13px] font-normal tracking-normal text-ink-2">{u}</span>}
     </p>
   );
 }

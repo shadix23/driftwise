@@ -24,30 +24,28 @@ const ru1 = (x: number) => x.toFixed(1).replace('.', ',');
 
 export default function WindBar({ value, fromForecast, vent, onChange, onReset, showMeasure, onMeasure }: Props) {
   return (
-    <section className="panel-glow rounded-[24px] border border-line px-5 py-3" aria-label="Ветер">
-      <div className="flex flex-col gap-3 md:flex-row md:items-center md:gap-6">
-        <div className="flex items-center gap-2 md:w-[96px] md:shrink-0 md:flex-col md:items-start">
-          <span className="flex items-center gap-2 text-[14px] font-medium text-ink">
-            <Wind size={15} className="text-wind" /> Ветер
+    <section className="gs-surface rounded-[18px] px-4 py-3 lg:py-2" aria-label="Ветер">
+      <div className="flex flex-col gap-3 lg:flex-row lg:items-center lg:gap-5">
+        <div className="flex items-center gap-2">
+          <span className="flex items-center gap-2 text-[15px] text-ink">
+            <Wind size={15} className="text-ink-2" aria-hidden /> {vent ? 'Поток' : 'Ветер'}
           </span>
-          <div className="ml-auto flex items-center gap-1 md:ml-0">
-            <Chip onClick={() => onMeasure(!showMeasure)} aria-pressed={showMeasure} aria-label="Ручной замер анемометра" title="Замер" className="size-8 max-lg:size-9" icon={<Gauge size={14} />} />
-            {!fromForecast && <Chip onClick={onReset} aria-label="Вернуть прогноз" title="Вернуть прогноз" className="size-8 max-lg:size-9" icon={<RotateCcw size={14} />} />}
+          <div className="ml-auto flex items-center gap-1 lg:hidden">
+            <Tools {...{ fromForecast, onReset, showMeasure, onMeasure }} />
           </div>
         </div>
-
-        <div className="grid min-w-0 flex-1 gap-x-6 gap-y-1 sm:grid-cols-2">
-          <Range label={vent ? 'Поток' : 'Скорость'} v={value.wind} min={0.2} max={vent ? 2 : 9} step={0.1} on={(x) => onChange({ wind: x, gust: Math.max(value.gust, x) })} />
-          <Range label="Порывы" v={value.gust} min={0.2} max={vent ? 3 : 14} step={0.1} on={(x) => onChange({ gust: Math.max(x, value.wind) })} />
-        </div>
-
-        <div className="flex items-center gap-3.5 border-line md:border-l md:pl-6">
+        <Range label={vent ? 'Поток' : 'Скорость'} v={value.wind} min={0.2} max={vent ? 2 : 9} step={0.1} on={(x) => onChange({ wind: x, gust: Math.max(value.gust, x) })} />
+        <Range label="Порывы" v={value.gust} min={0.2} max={vent ? 3 : 14} step={0.1} on={(x) => onChange({ gust: Math.max(x, value.wind) })} />
+        <div className="flex items-center gap-3 lg:border-l lg:border-line-2 lg:pl-5">
           <Compass dir={value.dir} onChange={(d) => onChange({ dir: d })} />
-          <div className="min-w-[64px] leading-tight">
-            <div className="text-[26px] font-medium tracking-[-0.03em] text-ink num">
+          <p className="min-w-[96px] leading-tight">
+            <span className="block text-[15px] text-ink num">
               <NumberFlow value={Math.round(value.dir)} suffix="°" />
-            </div>
-            <div className="mt-0.5 whitespace-nowrap text-[13px] text-ink-2">{vent ? 'вентиляция' : fromName(value.dir)}</div>
+            </span>
+            <span className="block whitespace-nowrap text-[13px] text-ink-2">{vent ? 'вентиляция' : fromName(value.dir)}</span>
+          </p>
+          <div className="ml-auto hidden items-center gap-1 lg:flex">
+            <Tools {...{ fromForecast, onReset, showMeasure, onMeasure }} />
           </div>
         </div>
       </div>
@@ -55,7 +53,7 @@ export default function WindBar({ value, fromForecast, vent, onChange, onReset, 
       <AnimatePresence initial={false}>
         {showMeasure && (
           <motion.div initial={{ height: 0, opacity: 0 }} animate={{ height: 'auto', opacity: 1 }} exit={{ height: 0, opacity: 0 }} transition={{ duration: 0.24, ease: [0.16, 1, 0.3, 1] }} className="overflow-hidden">
-            <div className="mt-3 grid grid-cols-2 gap-2 border-t border-line pt-3 sm:grid-cols-5">
+            <div className="mb-1 mt-3 grid grid-cols-2 gap-2 border-t border-line pt-3 sm:grid-cols-5">
               <Num label="Ветер, м/с" v={value.wind} step={0.1} on={(x) => onChange({ wind: x })} />
               <Num label="Порывы, м/с" v={value.gust} step={0.1} on={(x) => onChange({ gust: x })} />
               <Num label="Откуда, °" v={value.dir} step={1} on={(x) => onChange({ dir: ((x % 360) + 360) % 360 })} />
@@ -69,12 +67,26 @@ export default function WindBar({ value, fromForecast, vent, onChange, onReset, 
   );
 }
 
-// ползунок Radix: подпись слева, значение в стеклянной пилюле над бегунком
+function Tools({ fromForecast, onReset, showMeasure, onMeasure }: Pick<Props, 'fromForecast' | 'onReset' | 'showMeasure' | 'onMeasure'>) {
+  return (
+    <>
+      <Chip onClick={() => onMeasure(!showMeasure)} aria-pressed={showMeasure} aria-label="Ручной замер анемометра" title="Замер" className="size-8 max-lg:size-9" icon={<Gauge size={14} />} />
+      {!fromForecast && <Chip onClick={onReset} aria-label="Вернуть прогноз" title="Вернуть прогноз" className="size-8 max-lg:size-9" icon={<RotateCcw size={14} />} />}
+    </>
+  );
+}
+
+// ползунок: подпись обычным регистром, дорожка, значение белым справа; на телефоне во всю ширину
 function Range({ label, v, min, max, step, on }: { label: string; v: number; min: number; max: number; step: number; on: (x: number) => void }) {
   return (
-    <div className="grid grid-cols-[64px_minmax(0,1fr)] items-end gap-3 pt-6">
-      <span className="pb-1 text-[14px] text-ink-2">{label}</span>
-      <Slider value={v} min={min} max={max} step={step} onChange={on} label={label} valueText={`${ru1(v)} м/с`} />
+    <div className="flex min-w-0 items-center gap-3">
+      <span className="w-[68px] shrink-0 text-[14px] text-ink-2 lg:w-auto">{label}</span>
+      <div className="min-w-0 flex-1 lg:w-[104px] lg:flex-none">
+        <Slider value={v} min={min} max={max} step={step} onChange={on} label={label} valueText={`${ru1(v)} м/с`} pill={false} />
+      </div>
+      <span className="w-[58px] shrink-0 whitespace-nowrap text-[15px] text-ink num">
+        {ru1(v)} <span className="text-[13px] text-ink-2">м/с</span>
+      </span>
     </div>
   );
 }
@@ -96,8 +108,8 @@ function Compass({ dir, onChange }: { dir: number; onChange: (d: number) => void
   return (
     <svg
       ref={ref}
-      width="80"
-      height="80"
+      width="44"
+      height="44"
       viewBox="-44 -44 88 88"
       role="slider"
       tabIndex={0}
@@ -116,17 +128,16 @@ function Compass({ dir, onChange }: { dir: number; onChange: (d: number) => void
     >
       <defs>
         <radialGradient id="cmp-bg" cx="50%" cy="30%" r="75%">
-          <stop offset="0%" stopColor="rgba(52,74,124,0.55)" />
-          <stop offset="100%" stopColor="rgba(10,17,38,0.9)" />
+          <stop offset="0%" stopColor="#2A2C32" />
+          <stop offset="100%" stopColor="#17181C" />
         </radialGradient>
       </defs>
-      <circle r="42" fill="url(#cmp-bg)" stroke="rgba(230,238,242,0.18)" />
-      <path d="M-30 -29 A42 42 0 0 1 30 -29" fill="none" stroke="rgba(255,255,255,0.28)" strokeWidth="1" strokeLinecap="round" />
-      {Array.from({ length: 72 }, (_, i) => (
-        <line key={i} x1="0" y1={-41} x2="0" y2={i % 18 === 0 ? -35 : i % 2 ? -39.5 : -38} stroke={i % 18 === 0 ? 'var(--color-ink-2)' : 'var(--color-ink-4)'} strokeWidth={i % 18 === 0 ? 1.4 : 0.7} transform={`rotate(${i * 5})`} />
+      <circle r="42" fill="url(#cmp-bg)" stroke="rgba(255,255,255,0.11)" />
+      {Array.from({ length: 24 }, (_, i) => (
+        <line key={i} x1="0" y1={-40} x2="0" y2={i % 6 === 0 ? -33 : -37} stroke={i % 6 === 0 ? 'var(--color-ink-2)' : 'var(--color-ink-4)'} strokeWidth={i % 6 === 0 ? 2.4 : 1.4} transform={`rotate(${i * 15})`} />
       ))}
       {['С'].map((l, i) => (
-        <text key={l} x={[0, 26, 0, -26][i]} y={[-22, 4, 30, 4][i]} fontSize="11" textAnchor="middle" fill={i === 0 ? 'var(--color-ink)' : 'var(--color-ink-3)'} fontFamily="Onest" fontWeight={600}>
+        <text key={l} x={[0, 26, 0, -26][i]} y={[-15, 4, 30, 4][i]} fontSize="17" textAnchor="middle" fill={i === 0 ? 'var(--color-ink)' : 'var(--color-ink-3)'} fontFamily="Onest" fontWeight={600}>
           {l}
         </text>
       ))}
