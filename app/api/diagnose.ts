@@ -13,12 +13,10 @@ export default async function handler(req: Req, res: Res) {
     const ip = String(Array.isArray(xf) ? xf[0] : xf ?? 'unknown').split(',')[0].trim();
     res.status(200).json(await diagnose(body as never, process.env, { ip }));
   } catch (e) {
-    const err = e as Error & { status?: number; code?: string };
-    // наружу только нейтральные ошибки с кодом; всё неожиданное (в т.ч. ошибки разбора) без деталей
-    // сервис ИИ недоступен (нет ключа, квота, сбой провайдера): 200 с признаком, чтобы клиент тихо перешёл на кэш или офлайн-оценку без красной ошибки в консоли
-    if (err.code === 'vlm_unavailable') return res.status(200).json({ unavailable: true, code: err.code, error: err.message });
-    if (err.code) return res.status(err.status ?? 500).json({ error: err.message, code: err.code });
-    console.error('[api/diagnose]', err.message);
-    res.status(400).json({ error: 'Некорректный запрос', code: 'bad_request' });
+    // Ни при каких ожиданных ситуациях не отдаём 4xx/5xx (лимит, таймаут, нет ключа, плохой снимок):
+    // 200 с признаком, клиент тихо уходит на кэш или офлайн-оценку, в консоли браузера нет красных ошибок.
+    const err = e as Error & { code?: string };
+    if (!err.code) console.error('[api/diagnose]', err.message);
+    return res.status(200).json({ unavailable: true, code: err.code ?? 'bad_request', error: err.code ? err.message : 'Некорректный запрос' });
   }
 }

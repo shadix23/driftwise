@@ -69,7 +69,7 @@ async function callVlm(input: DiagnoseInput, env: Env) {
   const base = (env.VLM_BASE_URL || 'https://api.groq.com/openai/v1').replace(/\/$/, '');
   const model = env.VLM_MODEL || 'qwen/qwen3.8-27b';
   const ctrl = new AbortController();
-  const timer = setTimeout(() => ctrl.abort(), 24000);
+  const timer = setTimeout(() => ctrl.abort(), 12000) // общий бюджет на запрос с ретраем; функция живёт до 30 с;
   try {
     const send = () => fetch(`${base}/chat/completions`, {
       method: 'POST',
@@ -97,7 +97,7 @@ async function callVlm(input: DiagnoseInput, env: Env) {
     // суточный лимит (TPD) повтором не лечится: сразу отказ, без 8 с ожидания
     if (r.status === 429 && /per day|TPD/.test(await r.clone().text())) throw new Error('VLM 429 daily quota');
     if (r.status === 429) {
-      const wait = Math.min(8, Math.max(2, Number(r.headers.get('retry-after')) || 4));
+      const wait = Math.min(3, Math.max(1, Number(r.headers.get('retry-after')) || 2));
       await new Promise((ok) => setTimeout(ok, wait * 1000));
       r = await send();
     }

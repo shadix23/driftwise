@@ -41,7 +41,7 @@ export async function getDiagnosis(sceneId: string, img: HTMLImageElement, v: Vi
   if (CACHE[sceneId]) return { ...CACHE[sceneId], source: 'cache' };
   try {
     const ctrl = new AbortController();
-    const t = setTimeout(() => ctrl.abort(), 22000);
+    const t = setTimeout(() => ctrl.abort(), 15000);
     const r = await fetch('/api/diagnose', {
       method: 'POST',
       signal: ctrl.signal,

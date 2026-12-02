@@ -36,4 +36,30 @@ mode = 'ok';
 const codes: (number | string)[] = [];
 for (let i = 0; i < 7; i++) codes.push((await err(diagnose({ image: img('D' + i) }, env, { ip: '3.3.3.3' })))?.status ?? 'ok');
 ok(codes.slice(0, 5).every((c) => c === 'ok') && codes[5] === 429 && codes[6] === 429, `лимит 5 в минуту на адрес (${codes.join(',')})`);
+
+// обработчик Vercel: ни 4xx, ни 5xx на ожидаемые ситуации, всегда 200 с unavailable
+// Vercel собирает api/*.ts сам и ждёт импорт с .js; в Node это сопоставляем с .ts только для проверки
+const { registerHooks } = await import('node:module');
+registerHooks({ resolve: (spec, ctx, next) => next(/\/server\/diagnose\.js$/.test(spec) ? spec.replace(/\.js$/, '.ts') : spec, ctx) });
+const { default: handler } = await import('../api/diagnose.ts');
+const call = async (body: unknown, key: string | undefined) => {
+  if (key) process.env.VLM_API_KEY = key; else delete process.env.VLM_API_KEY;
+  let st = 0; let out: Record<string, unknown> = {};
+  const res = { status(n: number) { st = n; return res; }, json(b: unknown) { out = b as Record<string, unknown>; } };
+  await handler({ method: 'POST', body, headers: { 'x-forwarded-for': '9.9.' + Math.floor(Math.random() * 250) } }, res);
+  return { st, out };
+};
+let r = await call({ image: img('H') }, undefined);
+ok(r.st === 200 && r.out.unavailable === true, 'handler: нет ключа -> 200 unavailable');
+r = await call({ image: 'x' }, 'k');
+ok(r.st === 200 && r.out.unavailable === true, 'handler: плохой снимок -> 200 unavailable');
+r = await call('{не json', 'k');
+ok(r.st === 200 && r.out.unavailable === true, 'handler: битый JSON -> 200 unavailable');
+mode = '429';
+r = await call({ image: img('I') }, 'k');
+ok(r.st === 200 && r.out.unavailable === true, 'handler: лимит провайдера -> 200 unavailable');
+globalThis.fetch = ((_u: unknown, init?: { signal?: AbortSignal }) => new Promise((_ok, no) => init?.signal?.addEventListener('abort', () => no(new Error('aborted'))))) as typeof fetch;
+const t0 = Date.now();
+r = await call({ image: img('J') }, 'k');
+ok(r.st === 200 && r.out.unavailable === true && Date.now() - t0 < 14000, `handler: зависший провайдер -> 200 за ${Date.now() - t0} мс (< 14 с)`);
 process.exit(bad ? 1 : 0);

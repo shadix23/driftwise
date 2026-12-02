@@ -5,7 +5,7 @@
   "buildCommand": "npm run build && node scripts/vercel-layout.mjs",
   "outputDirectory": "dist",
   "functions": {
-    "api/diagnose.ts": { "maxDuration": 30 }
+    "api/diagnose.ts": { "maxDuration": 20 }
   },
   "rewrites": [
     { "source": "/app", "destination": "/app/index.html" },
